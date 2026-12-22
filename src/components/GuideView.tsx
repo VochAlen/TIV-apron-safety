@@ -1,12 +1,15 @@
 import React, { useMemo, useState } from 'react';
-import { FileText, Search, X } from 'lucide-react';
+import { FileText, Search, Volume2, X } from 'lucide-react';
 import {
   DEFLECTOR_STANDS,
   ENGINE_TEST_STEPS,
+  GA_STANDS_OFFICIAL,
   GUIDE_SECTIONS,
   JET_BLAST_META,
   JET_BLAST_TABLE,
+  MAIN_STANDS,
   NO_DEFLECTOR_STANDS,
+  PARKING_CHART_META,
   PROCEDURE_META,
   RADIO_SCENARIO_2,
   RADIO_SCENARIO_3,
@@ -14,8 +17,17 @@ import {
   WIDE_NARROWBODY_TYPES,
   ZONES,
 } from '../data/procedureData';
+import {
+  getActiveVoiceLabel,
+  getAvailableRegionalVoices,
+  isTtsSupported,
+  setPreferredVoiceURI,
+  speakText,
+  stopSpeech,
+} from '../utils/tts';
 import { JetBlastDiagramSVG } from './JetBlastDiagramSVG';
 import { MarshallerSignalSVG } from './MarshallerSignalSVG';
+import { SpeakButton } from './SpeakButton';
 
 type FilterCat = 'sve' | 'zone' | 'odlazak' | 'dolazak' | 'ga' | 'jet_blast' | 'odgovornosti';
 
@@ -33,6 +45,9 @@ export const GuideView: React.FC = () => {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<FilterCat>('sve');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [showVoiceSheet, setShowVoiceSheet] = useState(false);
+  const [activeVoiceLabel, setActiveVoiceLabel] = useState(() => getActiveVoiceLabel());
+  const ttsSupported = isTtsSupported();
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -54,7 +69,7 @@ export const GuideView: React.FC = () => {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-medium text-[#475569]">
-            {PROCEDURE_META.code} {PROCEDURE_META.edition} · {JET_BLAST_META.code} ({JET_BLAST_META.date})
+            {PROCEDURE_META.code} {PROCEDURE_META.edition} · {JET_BLAST_META.code} · {PARKING_CHART_META.code}
           </p>
           <h1 className="font-display text-3xl font-bold tracking-tight text-[#0E2439]">
             Priručnik procedura
@@ -65,20 +80,42 @@ export const GuideView: React.FC = () => {
             href={PROCEDURE_META.pdfPath}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#CBD5E1] bg-white px-3.5 text-xs font-semibold text-[#0B3B60] transition active:scale-[0.98]"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#CBD5E1] bg-white px-3 text-xs font-semibold text-[#0B3B60] transition active:scale-[0.98]"
           >
             <FileText className="h-4 w-4 shrink-0" />
-            <span className="whitespace-nowrap">PDF: Voženje (PRO.)</span>
+            <span className="whitespace-nowrap">PRO.</span>
           </a>
           <a
             href={JET_BLAST_META.pdfPath}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#FDBA74] bg-[#FFF7ED] px-3.5 text-xs font-semibold text-[#9A3412] transition active:scale-[0.98]"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#FDBA74] bg-[#FFF7ED] px-3 text-xs font-semibold text-[#9A3412] transition active:scale-[0.98]"
           >
             <FileText className="h-4 w-4 shrink-0" />
-            <span className="whitespace-nowrap">PDF: Jet blast (PRO.03.07)</span>
+            <span className="whitespace-nowrap">PRO.03.07</span>
           </a>
+          <a
+            href={PARKING_CHART_META.pdfPath}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#93C5FD] bg-[#EFF6FF] px-3 text-xs font-semibold text-[#1E40AF] transition active:scale-[0.98]"
+          >
+            <FileText className="h-4 w-4 shrink-0" />
+            <span className="whitespace-nowrap">Karta LYTV</span>
+          </a>
+          {ttsSupported && (
+            <button
+              type="button"
+              onClick={() => {
+                setActiveVoiceLabel(getActiveVoiceLabel());
+                setShowVoiceSheet(true);
+              }}
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#0B3B60] px-3 text-xs font-semibold text-white transition active:scale-[0.98]"
+            >
+              <Volume2 className="h-4 w-4 shrink-0" />
+              <span className="whitespace-nowrap">Glas (SR)</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -325,6 +362,77 @@ export const GuideView: React.FC = () => {
                 </div>
               ))}
             </div>
+            <SpeakButton
+              id="guide_radio_3"
+              text={RADIO_SCENARIO_3.map((l) => `${l.speaker}: ${l.text}`).join(' ')}
+              label="Pročitaj VHF primjer"
+              className="mt-3"
+            />
+          </div>
+        </section>
+      )}
+
+      {/* Official AD 2 LYTV 02.1-1 Chart Technical Card */}
+      {!query && (filter === 'sve' || filter === 'zone' || filter === 'ga') && (
+        <section className="mt-6 overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] bg-[#0B3B60] px-4 py-2.5 text-white">
+            <div className="text-xs font-semibold">
+              {PARKING_CHART_META.code} · {PARKING_CHART_META.date} · {PARKING_CHART_META.amdt}
+            </div>
+            <div className="font-mono-num text-[11px] opacity-90">
+              TWR/APP {PARKING_CHART_META.twrFreq} · APRON {PARKING_CHART_META.apronElev} · GA {PARKING_CHART_META.gaElev}
+            </div>
+          </div>
+          <div className="grid grid-cols-1 gap-4 p-4 md:grid-cols-2">
+            <div>
+              <div className="mb-2 text-xs font-bold text-[#0E2439]">Glavna platforma (APN) — {PARKING_CHART_META.apnPcn}</div>
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-left text-[11px]">
+                  <thead>
+                    <tr className="border-b border-[#E2E8F0] text-[#64748B]">
+                      <th className="py-1.5 font-semibold">Poz.</th>
+                      <th className="py-1.5 font-semibold">Max raspon</th>
+                      <th className="py-1.5 font-semibold">INS koordinate</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#F1F5F9]">
+                    {MAIN_STANDS.map((st) => (
+                      <tr key={st.id} className="text-[#0E2439]">
+                        <td className="font-mono-num py-1.5 font-bold">{st.id}</td>
+                        <td className="font-mono-num py-1.5 font-semibold text-[#0B3B60]">{st.maxWingspan} M</td>
+                        <td className="font-mono-num py-1.5 text-[#475569]">{st.coords}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div>
+              <div className="mb-2 text-xs font-bold text-[#0E2439]">GA platforma — {PARKING_CHART_META.gaPcn}</div>
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-left text-[11px]">
+                  <thead>
+                    <tr className="border-b border-[#E2E8F0] text-[#64748B]">
+                      <th className="py-1.5 font-semibold">Poz.</th>
+                      <th className="py-1.5 font-semibold">Max raspon</th>
+                      <th className="py-1.5 font-semibold">INS koordinate</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#F1F5F9]">
+                    {GA_STANDS_OFFICIAL.map((st) => (
+                      <tr key={st.id} className="text-[#0E2439]">
+                        <td className="font-mono-num py-1.5 font-bold">{st.id}</td>
+                        <td className="font-mono-num py-1.5 font-semibold text-[#0B3B60]">{st.maxWingspan} M</td>
+                        <td className="font-mono-num py-1.5 text-[#475569]">{st.coords}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="mt-3 rounded-xl bg-[#FEE2E2] p-2.5 text-[11px] font-medium text-[#7F1D1D]">
+                <strong>Hot Spot HS1:</strong> {PARKING_CHART_META.hotSpot}. Povećan oprez za sav dolazni i odlazni saobraćaj!
+              </div>
+            </div>
           </div>
         </section>
       )}
@@ -347,7 +455,7 @@ export const GuideView: React.FC = () => {
         </section>
       )}
 
-      {/* Detail Bottom Sheet */}
+      {/* Detail Bottom Sheet with Serbian Female TTS */}
       {activeSection && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#0E2439]/60 sm:items-center sm:p-4">
           <div className="animate-sheet-up max-h-[84dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 pb-8 shadow-2xl sm:rounded-2xl pb-safe">
@@ -357,11 +465,21 @@ export const GuideView: React.FC = () => {
               <button
                 type="button"
                 aria-label="Zatvori"
-                onClick={() => setSelectedId(null)}
+                onClick={() => {
+                  stopSpeech();
+                  setSelectedId(null);
+                }}
                 className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[#475569] active:scale-[0.98]"
               >
                 <X className="h-5 w-5" />
               </button>
+            </div>
+            <div className="mt-2">
+              <SpeakButton
+                id={`section_${activeSection.id}`}
+                text={`${activeSection.title}. ${activeSection.highlight ? activeSection.highlight + '. ' : ''}${activeSection.details.join(' ')}`}
+                label="Čitaj poglavlje (SR)"
+              />
             </div>
             {activeSection.highlight && (
               <div className="mt-3 rounded-xl bg-[#FEF3C7] p-3 text-xs font-semibold text-[#78350F]">
@@ -377,11 +495,82 @@ export const GuideView: React.FC = () => {
             </ul>
             <button
               type="button"
-              onClick={() => setSelectedId(null)}
+              onClick={() => {
+                stopSpeech();
+                setSelectedId(null);
+              }}
               className="mt-5 min-h-[48px] w-full rounded-xl bg-[#0B3B60] text-sm font-semibold text-white active:scale-[0.98]"
             >
               Zatvori
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Voice Selector Bottom Sheet (Web Speech API — Serbian Female Voice) */}
+      {showVoiceSheet && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#0E2439]/60 sm:items-center sm:p-4">
+          <div className="animate-sheet-up max-h-[82dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 pb-8 shadow-2xl sm:rounded-2xl pb-safe">
+            <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-[#CBD5E1] sm:hidden" />
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-display text-2xl font-bold text-[#0E2439]">Glas za čitanje (Web Speech API)</h3>
+              <button
+                type="button"
+                aria-label="Zatvori"
+                onClick={() => setShowVoiceSheet(false)}
+                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[#475569] active:scale-[0.98]"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <p className="mt-1 text-xs text-[#475569]">
+              Automatski se bira srpski ženski glas (<strong>sr-RS</strong>) ili najbliži regionalni glas dostupan u pretraživaču.
+            </p>
+            <div className="mt-3 rounded-xl bg-[#F1F5F9] p-3 text-xs text-[#0E2439]">
+              <div className="font-semibold text-[#64748B]">Trenutno aktivan glas:</div>
+              <div className="mt-0.5 font-bold">{activeVoiceLabel}</div>
+              <button
+                type="button"
+                onClick={() =>
+                  speakText(
+                    'Dobro došli na Aerodrom Tivat. Poštujte sigurnosno razdvajanje od četiri zarez pet metara i pratite znakove parkera signaliste.',
+                    'tts_test'
+                  )
+                }
+                className="mt-2.5 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#0B3B60] px-4 text-xs font-semibold text-white active:scale-[0.98]"
+              >
+                <Volume2 className="h-4 w-4" />
+                <span>Testiraj glas</span>
+              </button>
+            </div>
+
+            <div className="mt-3 space-y-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setPreferredVoiceURI(null);
+                  setActiveVoiceLabel(getActiveVoiceLabel());
+                }}
+                className="flex min-h-[44px] w-full items-center justify-between rounded-xl border border-[#E2E8F0] bg-white px-3 text-left text-xs font-semibold text-[#0B3B60] active:scale-[0.98]"
+              >
+                <span>Automatski (preporučen ženski SR glas)</span>
+              </button>
+              {getAvailableRegionalVoices().map((v) => (
+                <button
+                  key={v.voiceURI}
+                  type="button"
+                  onClick={() => {
+                    setPreferredVoiceURI(v.voiceURI);
+                    setActiveVoiceLabel(getActiveVoiceLabel());
+                    speakText('Izabrani glas je aktivan za čitanje procedure.', 'tts_pick');
+                  }}
+                  className="flex min-h-[44px] w-full items-center justify-between rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 text-left text-xs text-[#0E2439] active:scale-[0.98]"
+                >
+                  <span className="truncate font-medium">{v.name}</span>
+                  <span className="font-mono-num shrink-0 pl-2 text-[11px] text-[#64748B]">{v.lang}</span>
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       )}

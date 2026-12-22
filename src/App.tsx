@@ -17,6 +17,7 @@ import { TivatAirport3D } from './components/TivatAirport3D';
 import { JET_BLAST_META, MISSIONS, PROCEDURE_META } from './data/procedureData';
 import { apronAudio } from './utils/audio';
 import { clearProgress, loadProgress, saveProgress, StoredProgress } from './utils/progressStore';
+import { stopSpeech } from './utils/tts';
 
 type TabId = 'home' | 'game' | 'guide' | 'quiz';
 
@@ -105,6 +106,7 @@ export default function App() {
                 type="button"
                 onClick={() => {
                   apronAudio.playClick();
+                  stopSpeech();
                   setTab(t.id);
                 }}
                 className={`whitespace-nowrap shrink-0 text-sm font-semibold transition-colors ${
@@ -309,6 +311,7 @@ export default function App() {
                 type="button"
                 onClick={() => {
                   apronAudio.playClick();
+                  stopSpeech();
                   setTab(t.id);
                 }}
                 className={`relative flex min-h-[48px] flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition active:scale-[0.96] ${

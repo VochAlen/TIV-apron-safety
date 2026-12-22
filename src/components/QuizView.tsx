@@ -3,6 +3,7 @@ import { Award, CheckCircle2, RotateCcw, Trash2 } from 'lucide-react';
 import { MISSIONS, QUIZ_QUESTIONS } from '../data/procedureData';
 import { apronAudio } from '../utils/audio';
 import { StoredProgress } from '../utils/progressStore';
+import { SpeakButton } from './SpeakButton';
 
 interface QuizViewProps {
   progress: StoredProgress;
@@ -123,9 +124,17 @@ export const QuizView: React.FC<QuizViewProps> = ({
               />
             </div>
 
-            <h2 className="mt-4 text-base font-bold leading-snug text-[#0E2439]">
-              {currentQ.question}
-            </h2>
+            <div className="mt-4 flex items-start justify-between gap-2.5">
+              <h2 className="text-base font-bold leading-snug text-[#0E2439]">
+                {currentQ.question}
+              </h2>
+              <SpeakButton
+                id={`quiz_q_${currentQ.id}`}
+                text={`${currentQ.question} ${currentQ.options.map((o, i) => `${i + 1}: ${o}.`).join(' ')}`}
+                compact
+                label="Pročitaj pitanje"
+              />
+            </div>
 
             <div className="mt-4 space-y-2.5">
               {currentQ.options.map((opt, idx) => {
@@ -153,9 +162,12 @@ export const QuizView: React.FC<QuizViewProps> = ({
 
             {selected !== null && (
               <div className="mt-4 space-y-3">
-                <p className="rounded-xl bg-[#F1F5F9] p-3 text-xs leading-relaxed text-[#334155]">
-                  {currentQ.explanation}
-                </p>
+                <div className="flex items-start justify-between gap-2 rounded-xl bg-[#F1F5F9] p-3">
+                  <p className="text-xs leading-relaxed text-[#334155]">
+                    {currentQ.explanation}
+                  </p>
+                  <SpeakButton id={`quiz_exp_${currentQ.id}`} text={currentQ.explanation} compact label="Pročitaj objašnjenje" />
+                </div>
                 <button
                   type="button"
                   onClick={next}
@@ -205,7 +217,7 @@ export const QuizView: React.FC<QuizViewProps> = ({
           ) : null}
         </div>
         <div className="mt-3 divide-y divide-[#F1F5F9]">
-          {MISSIONS.slice(0, 5).map((m) => {
+          {MISSIONS.slice(0, -1).map((m) => {
             const done = progress.completedMissions[m.id];
             return (
               <button

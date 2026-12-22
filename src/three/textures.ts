@@ -8,8 +8,9 @@ function applyAnisotropy(tex: THREE.CanvasTexture, maxAniso: number) {
 }
 
 /**
- * Generates a high-resolution procedural asphalt ground map mirroring
- * the Tivat Airport ICAO Parking/Docking Chart (Page 12) and GA Apron (Page 14).
+ * Generates a high-resolution procedural ground map faithfully mirroring the official
+ * AIP Serbia/Montenegro AD 2 LYTV 02.1-1 (30 OCT 25) Aircraft Parking/Docking Chart — ICAO
+ * for Tivat Airport, plus GA Apron combined markings from PRO. p.14.
  * World footprint: width 260m (X: -130..+130), depth 140m (Z: -70..+70).
  */
 export function createApronTexture(maxAniso: number): THREE.CanvasTexture {
@@ -35,42 +36,132 @@ export function createApronTexture(maxAniso: number): THREE.CanvasTexture {
     ctx.fillRect(0, i * 26, W, 13);
   }
 
-  // Main paved airport apron (APN + GA APN)
-  ctx.fillStyle = '#4B525A';
-  ctx.fillRect(wx(-95), wz(-26), sx(212), sz(48));
+  // Gradišnica stream/river along northwest corner (AD 2 LYTV 02.1-1)
+  ctx.save();
+  ctx.fillStyle = '#3891B8';
+  ctx.beginPath();
+  ctx.moveTo(wx(-130), wz(-46));
+  ctx.quadraticCurveTo(wx(-116), wz(-52), wx(-105), wz(-70));
+  ctx.lineTo(wx(-92), wz(-70));
+  ctx.quadraticCurveTo(wx(-107), wz(-46), wx(-130), wz(-34));
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(224,242,254,0.45)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(wx(-128), wz(-40));
+  ctx.quadraticCurveTo(wx(-112), wz(-49), wx(-98), wz(-70));
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(224,242,254,0.88)';
+  ctx.font = 'italic bold 14px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('Gradišnica', wx(-112), wz(-58));
+  ctx.restore();
 
-  // Asphalt micro-noise
-  for (let i = 0; i < 6000; i++) {
-    const rx = wx(-95) + Math.random() * sx(212);
-    const ry = wz(-26) + Math.random() * sz(48);
-    ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.05)';
+  // Tivat – Budva main road (angled across north perimeter)
+  ctx.save();
+  ctx.strokeStyle = '#3B424A';
+  ctx.lineWidth = sz(5.6);
+  ctx.beginPath();
+  ctx.moveTo(wx(-52), wz(-69));
+  ctx.lineTo(wx(125), wz(-31));
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(248,250,252,0.68)';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([12, 12]);
+  ctx.beginPath();
+  ctx.moveTo(wx(-52), wz(-69));
+  ctx.lineTo(wx(125), wz(-31));
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = 'rgba(255,255,255,0.88)';
+  ctx.save();
+  ctx.translate(wx(8), wz(-56));
+  ctx.rotate(0.21);
+  ctx.font = 'bold 13px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('Tivat — Budva', 0, -10);
+  ctx.restore();
+  ctx.restore();
+
+  // Public Car Parks north of Terminal 1 & 2
+  ctx.fillStyle = '#474F58';
+  ctx.fillRect(wx(-62), wz(-54), sx(28), sz(12));
+  ctx.fillRect(wx(-28), wz(-53), sx(38), sz(11));
+  ctx.strokeStyle = 'rgba(241,245,249,0.38)';
+  ctx.lineWidth = 1.5;
+  for (let px = -58; px <= -36; px += 4) {
+    ctx.beginPath();
+    ctx.moveTo(wx(px), wz(-53));
+    ctx.lineTo(wx(px), wz(-48));
+    ctx.stroke();
+  }
+  for (let px = -24; px <= 6; px += 4) {
+    ctx.beginPath();
+    ctx.moveTo(wx(px), wz(-52));
+    ctx.lineTo(wx(px), wz(-47));
+    ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(241,245,249,0.75)';
+  ctx.font = 'bold 12px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('CAR PARK', wx(-48), wz(-44.5));
+  ctx.fillText('CAR PARK', wx(-9), wz(-44.5));
+
+  // Main paved airport apron (APN, PCN 64) + curved west shoulder around Stand 7
+  ctx.fillStyle = '#4B525A';
+  ctx.beginPath();
+  ctx.moveTo(wx(-96), wz(-22));
+  ctx.lineTo(wx(64), wz(-22));
+  ctx.lineTo(wx(64), wz(17));
+  ctx.lineTo(wx(-86), wz(17));
+  ctx.quadraticCurveTo(wx(-98), wz(15), wx(-96), wz(-22));
+  ctx.closePath();
+  ctx.fill();
+
+  // GA Apron (ELEV 15, PCN 69 — slightly brighter concrete asphalt)
+  ctx.fillStyle = '#565F68';
+  ctx.beginPath();
+  ctx.moveTo(wx(66), wz(-20));
+  ctx.lineTo(wx(117), wz(-20));
+  ctx.lineTo(wx(117), wz(17));
+  ctx.lineTo(wx(66), wz(17));
+  ctx.closePath();
+  ctx.fill();
+
+  // Asphalt micro-noise across apron
+  for (let i = 0; i < 6500; i++) {
+    const rx = wx(-96) + Math.random() * sx(213);
+    const ry = wz(-22) + Math.random() * sz(39);
+    ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.032)' : 'rgba(0,0,0,0.05)';
     ctx.fillRect(rx, ry, 2.5, 2.5);
   }
 
-  // Service Road strip (north edge of stands)
+  // Service Road strip (immediately north of all stands & terminals gap)
   ctx.fillStyle = '#3C434B';
-  ctx.fillRect(wx(-92), wz(-24), sx(206), sz(8.5));
+  ctx.fillRect(wx(-96), wz(-24.5), sx(213), sz(8.8));
 
   // Runway 14/32 (south side)
   ctx.fillStyle = '#383E46';
   ctx.fillRect(wx(-130), wz(34), sx(260), sz(26));
 
-  // Taxiway A (west curved/straight connector)
+  // West Stand 7 / TWY A curved loop connector (matches AD 2 LYTV 02.1-1)
   ctx.fillStyle = '#434A52';
   ctx.beginPath();
-  ctx.moveTo(wx(-84), wz(18));
-  ctx.lineTo(wx(-64), wz(18));
-  ctx.lineTo(wx(-70), wz(36));
-  ctx.lineTo(wx(-92), wz(36));
+  ctx.moveTo(wx(-94), wz(14));
+  ctx.quadraticCurveTo(wx(-102), wz(26), wx(-94), wz(35));
+  ctx.lineTo(wx(-68), wz(35));
+  ctx.quadraticCurveTo(wx(-68), wz(23), wx(-74), wz(14));
   ctx.closePath();
   ctx.fill();
 
-  // Taxiway B (east connector matching Page 12 chart)
+  // Iconic curved Taxiway B flare junction connecting Main Apron, GA Apron & RWY 14/32
+  ctx.fillStyle = '#454C55';
   ctx.beginPath();
-  ctx.moveTo(wx(44), wz(18));
-  ctx.lineTo(wx(64), wz(18));
-  ctx.lineTo(wx(58), wz(36));
-  ctx.lineTo(wx(38), wz(36));
+  ctx.moveTo(wx(30), wz(16.5));
+  ctx.quadraticCurveTo(wx(47), wz(18), wx(44), wz(34.5));
+  ctx.lineTo(wx(62), wz(34.5));
+  ctx.quadraticCurveTo(wx(59), wz(18), wx(78), wz(16.5));
   ctx.closePath();
   ctx.fill();
 
@@ -78,59 +169,88 @@ export function createApronTexture(maxAniso: number): THREE.CanvasTexture {
   ctx.strokeStyle = 'rgba(248, 250, 252, 0.85)';
   ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.moveTo(wx(-90), wz(-23.2));
-  ctx.lineTo(wx(112), wz(-23.2));
-  ctx.moveTo(wx(-90), wz(-15.8));
-  ctx.lineTo(wx(112), wz(-15.8));
+  ctx.moveTo(wx(-94), wz(-23.8));
+  ctx.lineTo(wx(115), wz(-23.8));
+  ctx.moveTo(wx(-94), wz(-16.1));
+  ctx.lineTo(wx(115), wz(-16.1));
   ctx.stroke();
 
   ctx.setLineDash([14, 14]);
   ctx.strokeStyle = 'rgba(248, 250, 252, 0.55)';
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(wx(-90), wz(-19.5));
-  ctx.lineTo(wx(112), wz(-19.5));
+  ctx.moveTo(wx(-94), wz(-19.95));
+  ctx.lineTo(wx(115), wz(-19.95));
   ctx.stroke();
   ctx.setLineDash([]);
 
-  // Restricted Service Road hatched zone in front of Stands 1, 2, 3 (Page 12 rule!)
+  // Restricted Service Road hatched zone in front of Stands 1, 2, 3 (PRO. p.12 rule)
   ctx.save();
-  ctx.strokeStyle = 'rgba(230, 57, 70, 0.65)';
+  ctx.strokeStyle = 'rgba(230, 57, 70, 0.72)';
   ctx.lineWidth = 3;
-  ctx.strokeRect(wx(8), wz(-23), sx(53), sz(7));
+  ctx.strokeRect(wx(8), wz(-23.5), sx(53), sz(7.2));
   ctx.beginPath();
   for (let x = 8; x < 61; x += 2.6) {
-    ctx.moveTo(wx(x), wz(-16));
-    ctx.lineTo(wx(x + 2.5), wz(-23));
+    ctx.moveTo(wx(x), wz(-16.3));
+    ctx.lineTo(wx(x + 2.5), wz(-23.5));
   }
   ctx.stroke();
   ctx.restore();
 
-  // Apron boundary yellow line
+  // Area of responsibility boundary line (AD Operator vs ATC) across TWY B neck
+  ctx.save();
+  ctx.strokeStyle = '#EF4444';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(wx(-105), wz(21.5));
+  ctx.lineTo(wx(122), wz(21.5));
+  ctx.stroke();
+  ctx.strokeStyle = '#22C55E';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(wx(-105), wz(20.8));
+  ctx.lineTo(wx(122), wz(20.8));
+  ctx.stroke();
+  ctx.restore();
+
+  // Yellow Apron boundary & ACFT Stand Taxilane centerline
   ctx.strokeStyle = '#F5B400';
   ctx.lineWidth = 4;
   ctx.beginPath();
-  ctx.moveTo(wx(-92), wz(17));
-  ctx.lineTo(wx(114), wz(17));
+  ctx.moveTo(wx(-90), wz(17));
+  ctx.lineTo(wx(116), wz(17));
   ctx.stroke();
 
-  // Stand taxilane centerline (yellow)
   ctx.strokeStyle = '#F5C400';
   ctx.lineWidth = 5;
   ctx.beginPath();
-  ctx.moveTo(wx(-74), wz(13));
-  ctx.lineTo(wx(54), wz(13));
+  ctx.moveTo(wx(-86), wz(13));
+  ctx.lineTo(wx(53), wz(13));
   ctx.stroke();
 
-  // Connectors A & B yellow centerlines
+  // Curved TWY A & West Stand 7 loop yellow centerline
   ctx.beginPath();
+  ctx.moveTo(wx(-86), wz(13));
+  ctx.quadraticCurveTo(wx(-96), wz(12), wx(-96), wz(2));
   ctx.moveTo(wx(-74), wz(13));
-  ctx.lineTo(wx(-78), wz(36));
-  ctx.moveTo(wx(54), wz(13));
-  ctx.lineTo(wx(48), wz(36));
+  ctx.quadraticCurveTo(wx(-78), wz(26), wx(-80), wz(35));
   ctx.stroke();
 
-  // Runway centerline dashes & threshold stripes
+  // Curved TWY B centerlines branching symmetrically into Stand 1 & GA Apron (AD 2 LYTV 02.1-1)
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(wx(53), wz(13));
+  ctx.quadraticCurveTo(wx(53), wz(25), wx(53), wz(34.5));
+  // West branch curving smoothly toward main apron stand taxilane
+  ctx.moveTo(wx(53), wz(32));
+  ctx.quadraticCurveTo(wx(52), wz(15), wx(38), wz(13));
+  // East branch curving smoothly into GA apron spine
+  ctx.moveTo(wx(53), wz(32));
+  ctx.quadraticCurveTo(wx(54), wz(15), wx(68), wz(13));
+  ctx.lineTo(wx(110), wz(13));
+  ctx.stroke();
+
+  // Runway 14/32 centerline dashes & edge lines
   ctx.strokeStyle = '#F8FAFC';
   ctx.lineWidth = 6;
   ctx.setLineDash([34, 28]);
@@ -140,7 +260,6 @@ export function createApronTexture(maxAniso: number): THREE.CanvasTexture {
   ctx.stroke();
   ctx.setLineDash([]);
 
-  // Runway edge lines
   ctx.lineWidth = 4;
   ctx.beginPath();
   ctx.moveTo(wx(-128), wz(35.2));
@@ -149,39 +268,55 @@ export function createApronTexture(maxAniso: number): THREE.CanvasTexture {
   ctx.lineTo(wx(128), wz(58.8));
   ctx.stroke();
 
-  // Runway aiming bars & piano keys
+  // Runway threshold piano keys & aiming point bars
   ctx.fillStyle = '#F8FAFC';
   for (let i = 0; i < 6; i++) {
     ctx.fillRect(wx(-124), wz(37 + i * 3.6), sx(12), sz(1.6));
     ctx.fillRect(wx(112), wz(37 + i * 3.6), sx(12), sz(1.6));
   }
+  ctx.fillRect(wx(-82), wz(38.2), sx(16), sz(2.4));
+  ctx.fillRect(wx(-82), wz(53.4), sx(16), sz(2.4));
+  ctx.fillRect(wx(66), wz(38.2), sx(16), sz(2.4));
+  ctx.fillRect(wx(66), wz(53.4), sx(16), sz(2.4));
 
-  // Stand holding/stop markings and labels for Main Apron (7..1)
+  // Stand markings matching AD 2 LYTV 02.1-1:
+  // Curved lead-in arcs, square stand number badges (7..1), INS diamonds
   const stands = [
-    { id: '7', x: -72, r: 9.5 },
-    { id: '6', x: -53, r: 8 },
-    { id: '5A', x: -35, r: 7.5 },
-    { id: '5', x: -20, r: 7.5 },
-    { id: '4', x: -2, r: 8 },
-    { id: '3', x: 16, r: 7.6 },
-    { id: '2', x: 34, r: 7.6 },
-    { id: '1', x: 52, r: 7.6 },
+    { id: '7', x: -72, r: 9.8, maxW: '52 M' },
+    { id: '6', x: -53, r: 8.1, maxW: '36 M' },
+    { id: '5A', x: -35, r: 7.5, maxW: '36 M' },
+    { id: '5', x: -20, r: 7.5, maxW: '36 M' },
+    { id: '4', x: -2, r: 7.8, maxW: '33 M' },
+    { id: '3', x: 16, r: 7.6, maxW: '33 M' },
+    { id: '2', x: 34, r: 7.6, maxW: '33 M' },
+    { id: '1', x: 52, r: 7.6, maxW: '33 M' },
   ];
 
   stands.forEach((s) => {
-    // Safety envelope dashed white/red circle
+    // Curved nose-in/nose-out parking bay outline
     ctx.save();
-    ctx.strokeStyle = s.id === '1' || s.id === '2' || s.id === '3' ? 'rgba(239, 68, 68, 0.7)' : 'rgba(241, 245, 249, 0.45)';
-    ctx.lineWidth = 2.5;
-    ctx.setLineDash([8, 8]);
-    ctx.strokeRect(wx(s.x - s.r), wz(-13.5), sx(s.r * 2), sz(21));
+    ctx.strokeStyle =
+      s.id === '1' || s.id === '2' || s.id === '3'
+        ? 'rgba(239, 68, 68, 0.72)'
+        : s.id === '5A'
+        ? 'rgba(248, 250, 252, 0.5)'
+        : 'rgba(241, 245, 249, 0.45)';
+    ctx.lineWidth = 2.4;
+    if (s.id === '5A') ctx.setLineDash([7, 6]);
+    ctx.beginPath();
+    ctx.moveTo(wx(s.x - s.r * 0.85), wz(7.5));
+    ctx.lineTo(wx(s.x - s.r * 0.85), wz(-7.5));
+    ctx.quadraticCurveTo(wx(s.x), wz(-14.5), wx(s.x + s.r * 0.85), wz(-7.5));
+    ctx.lineTo(wx(s.x + s.r * 0.85), wz(7.5));
+    ctx.stroke();
     ctx.restore();
 
-    // Yellow lead-in line
+    // Yellow lead-in curve + straight bar
     ctx.strokeStyle = '#F5C400';
     ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.moveTo(wx(s.x), wz(13));
+    ctx.moveTo(wx(s.x - 5), wz(13));
+    ctx.quadraticCurveTo(wx(s.x), wz(11.5), wx(s.x), wz(6));
     ctx.lineTo(wx(s.x), wz(-10));
     ctx.stroke();
 
@@ -191,36 +326,31 @@ export function createApronTexture(maxAniso: number): THREE.CanvasTexture {
     ctx.lineTo(wx(s.x + 2.6), wz(-9.5));
     ctx.stroke();
 
-    // Stand number circle
-    ctx.fillStyle = '#F5C400';
-    ctx.beginPath();
-    ctx.arc(wx(s.x), wz(9), 15, 0, Math.PI * 2);
-    ctx.fill();
+    // Authentic INS checkpoint diamond (center of stand)
+    ctx.save();
+    ctx.translate(wx(s.x), wz(-1.2));
+    ctx.rotate(Math.PI / 4);
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.fillStyle = '#0B3B60';
+    ctx.lineWidth = 2.2;
+    ctx.fillRect(-7, -7, 14, 14);
+    ctx.strokeRect(-7, -7, 14, 14);
+    ctx.restore();
+
+    // Authentic square stand badge (matches chart bottom squares 7..1)
+    ctx.fillStyle = '#F8FAFC';
+    ctx.strokeStyle = '#0E2439';
+    ctx.lineWidth = 2;
+    ctx.fillRect(wx(s.x) - 13, wz(9) - 12, 26, 24);
+    ctx.strokeRect(wx(s.x) - 13, wz(9) - 12, 26, 24);
     ctx.fillStyle = '#0E2439';
-    ctx.font = 'bold 18px "Barlow Condensed", sans-serif';
+    ctx.font = 'bold 16px "Barlow Condensed", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(s.id, wx(s.x), wz(9) + 1);
   });
 
-  // GA Apron (East side, matching Page 14 diagram)
-  const gaX0 = 67;
-  ctx.fillStyle = '#535A63';
-  ctx.fillRect(wx(gaX0), wz(-15), sx(48), sz(31));
-
-  // GA yellow frame markings for G2/G4/G6 (top row) and G1/G3/G5 (bottom row)
-  const gTop = [
-    { id: 'G2', x: 75 },
-    { id: 'G4', x: 91 },
-    { id: 'G6', x: 107 },
-  ];
-  const gBot = [
-    { id: 'G1', x: 75 },
-    { id: 'G3', x: 91 },
-    { id: 'G5', x: 107 },
-  ];
-
-  // GA dashed blue GA1..GA6 (top) and GA12..GA7 (bottom)
+  // GA dashed blue GA1..GA6 (top) and GA12..GA7 (bottom) per PRO. p.14
   ctx.save();
   ctx.strokeStyle = '#38BDF8';
   ctx.lineWidth = 2.5;
@@ -238,8 +368,15 @@ export function createApronTexture(maxAniso: number): THREE.CanvasTexture {
   }
   ctx.restore();
 
-  // G1-G6 stand circles
-  [...gTop.map((g) => ({ ...g, z: -6.5 })), ...gBot.map((g) => ({ ...g, z: 3.5 }))].forEach((g) => {
+  // G1-G6 stand circles + INS diamonds + subtle GA APN label
+  [
+    { id: 'G2', x: 75, z: -6.5 },
+    { id: 'G4', x: 91, z: -6.5 },
+    { id: 'G6', x: 107, z: -6.5 },
+    { id: 'G1', x: 75, z: 3.5 },
+    { id: 'G3', x: 91, z: 3.5 },
+    { id: 'G5', x: 107, z: 3.5 },
+  ].forEach((g) => {
     ctx.strokeStyle = '#F5C400';
     ctx.lineWidth = 3;
     ctx.beginPath();
@@ -252,25 +389,52 @@ export function createApronTexture(maxAniso: number): THREE.CanvasTexture {
     ctx.fillText(g.id, wx(g.x), wz(g.z));
   });
 
-  // Painted TWY A & TWY B labels
-  ctx.fillStyle = '#F5C400';
-  ctx.font = 'bold 28px "Barlow Condensed", sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('A', wx(-75), wz(26));
-  ctx.fillText('B', wx(52), wz(26));
+  // Chart painted markings: APN, GA APN ELEV 15, TWY B black circle, and RED Hot Spot HS1 circle!
+  ctx.fillStyle = 'rgba(248,250,252,0.72)';
+  ctx.font = 'bold 15px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('APN · ELEV 11 FT', wx(-93), wz(-13));
+  ctx.fillText('GA APN · ELEV 15 FT', wx(78), wz(15.5));
 
-  // Painted HS1 marking
+  // Painted black/white TWY B circle + TWY A label
+  ctx.fillStyle = '#F5C400';
+  ctx.font = 'bold 26px "Barlow Condensed", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('A', wx(-78), wz(26));
+
+  ctx.fillStyle = '#111827';
+  ctx.beginPath();
+  ctx.arc(wx(53), wz(26.5), 16, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#F5C400';
+  ctx.font = 'bold 22px sans-serif';
+  ctx.fillText('B', wx(53), wz(27.2));
+
+  // Iconic RED Hot Spot HS1 circle around TWY B / RWY 14/32 intersection (AD 2 LYTV 02.1-1)
+  ctx.save();
+  ctx.strokeStyle = 'rgba(220, 38, 38, 0.85)';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(wx(53), wz(26.5), sx(17.5), 0, Math.PI * 2);
+  ctx.stroke();
   ctx.fillStyle = '#DC2626';
-  ctx.fillRect(wx(46), wz(32), sx(12), sz(2.2));
+  ctx.fillRect(wx(61), wz(25.2), sx(10.5), sz(3.4));
   ctx.fillStyle = '#FFFFFF';
-  ctx.font = 'bold 13px sans-serif';
-  ctx.fillText('HS1', wx(52), wz(33.2));
+  ctx.font = 'bold 14px sans-serif';
+  ctx.fillText('HS1', wx(66.2), wz(27.1));
+  ctx.restore();
 
   // Painted RWY 14 / 32 markings
   ctx.fillStyle = 'rgba(248,250,252,0.88)';
   ctx.font = 'bold 34px "Barlow Condensed", sans-serif';
   ctx.fillText('14', wx(-102), wz(47));
   ctx.fillText('32', wx(102), wz(47));
+
+  // PAPI 3° MEHT 61 painted marker labels on north & south of RWY 14/32
+  ctx.fillStyle = 'rgba(254,240,138,0.88)';
+  ctx.font = 'bold 11px sans-serif';
+  ctx.fillText('PAPI 3° · MEHT 61', wx(-14), wz(32.5));
+  ctx.fillText('PAPI 3°', wx(-14), wz(61.5));
 
   const tex = new THREE.CanvasTexture(canvas);
   return applyAnisotropy(tex, maxAniso);

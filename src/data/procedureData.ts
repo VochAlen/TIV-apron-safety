@@ -35,6 +35,20 @@ export const JET_BLAST_META = {
   pdfPath: '/assets/aistudio/PRO.03.07_Procedura_jet_blast_i_testiranje_motora_komentar_f85b073c.pdf',
 };
 
+export const PARKING_CHART_META = {
+  code: 'AD 2 LYTV 02.1-1',
+  title: 'Aircraft Parking / Docking Chart — ICAO (Tivat)',
+  date: '30 OCT 25',
+  amdt: 'AIRAC AMDT 5/25',
+  twrFreq: '118.000 MHz',
+  apronElev: '11 FT',
+  gaElev: '15 FT',
+  apnPcn: 'PCN 64/F/B/X/T (PCR 450/F/C/X/T) ASPH',
+  gaPcn: 'PCN 69/F/B/X/T (PCR 850/F/B/X/T) ASPH',
+  hotSpot: 'HS1 — Raskrsnica TWY B, RWY 14/32, glavne i GA platforme',
+  pdfPath: '/assets/aistudio/tiv_parking_chart_bd8d3ce9.pdf',
+};
+
 export interface JetBlastSpec {
   aircraft: string;
   engine: string;
@@ -281,12 +295,21 @@ export interface StandSpec {
 export const MAIN_STANDS: StandSpec[] = [
   { id: '7', label: '7', maxWingspan: 52, x: -72, z: -2, coords: '42 24 46.46N 018 42 57.34E' },
   { id: '6', label: '6', maxWingspan: 36, x: -53, z: -2, coords: '42 24 44.81N 018 42 59.48E' },
-  { id: '5A', label: '5A', maxWingspan: 36, x: -35, z: -2, coords: '42 24 43.22N 018 43 00.95E' },
-  { id: '5', label: '5', maxWingspan: 36, x: -20, z: -2, coords: '42 24 42.03N 018 43 01.27E' },
-  { id: '4', label: '4', maxWingspan: 36, x: -2, z: -2, coords: '42 24 41.40N 018 43 02.97E' },
+  { id: '5A', label: '5A', maxWingspan: 36, x: -35, z: -2, coords: '42 24 43.22N 018 43 00.99E' },
+  { id: '5', label: '5', maxWingspan: 36, x: -20, z: -2, coords: '42 24 42.93N 018 43 01.27E' },
+  { id: '4', label: '4', maxWingspan: 33, x: -2, z: -2, coords: '42 24 41.42N 018 43 02.97E' },
   { id: '3', label: '3', maxWingspan: 33, x: 16, z: -2, coords: '42 24 39.88N 018 43 04.77E', restrictedArrivalRoad: true },
   { id: '2', label: '2', maxWingspan: 33, x: 34, z: -2, coords: '42 24 38.34N 018 43 06.58E', restrictedArrivalRoad: true },
   { id: '1', label: '1', maxWingspan: 33, x: 52, z: -2, coords: '42 24 36.81N 018 43 08.38E', restrictedArrivalRoad: true },
+];
+
+export const GA_STANDS_OFFICIAL: { id: string; maxWingspan: number; coords: string }[] = [
+  { id: 'G1', maxWingspan: 20, coords: '42 24 35.93N 018 43 09.25E' },
+  { id: 'G2', maxWingspan: 20, coords: '42 24 36.42N 018 43 10.01E' },
+  { id: 'G3', maxWingspan: 20, coords: '42 24 34.80N 018 43 10.57E' },
+  { id: 'G4', maxWingspan: 20, coords: '42 24 35.29N 018 43 11.33E' },
+  { id: 'G5', maxWingspan: 20, coords: '42 24 33.68N 018 43 11.90E' },
+  { id: 'G6', maxWingspan: 20, coords: '42 24 34.17N 018 43 12.65E' },
 ];
 
 export const WIDE_NARROWBODY_TYPES = ['B736', 'B737', 'B738', 'B37M', 'B38M', 'B39M', 'A319', 'A320', 'A321'];

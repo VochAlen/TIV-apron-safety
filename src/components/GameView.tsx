@@ -39,6 +39,8 @@ import {
 } from '../data/procedureData';
 import { MarshallerPose } from '../three/models';
 import { apronAudio } from '../utils/audio';
+import { stopSpeech } from '../utils/tts';
+import { SpeakButton } from './SpeakButton';
 import { CameraPreset, DriveInput, SceneMode, TivatAirport3D } from './TivatAirport3D';
 
 interface GameViewProps {
@@ -139,6 +141,10 @@ export const GameView: React.FC<GameViewProps> = ({
   useEffect(() => {
     setMissionId(initialMissionId);
   }, [initialMissionId]);
+
+  useEffect(() => {
+    return () => stopSpeech();
+  }, []);
 
   // Smooth arrival animation when all service-road vehicles are cleared
   useEffect(() => {
@@ -830,7 +836,8 @@ export const GameView: React.FC<GameViewProps> = ({
                   ) : (
                     <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
                   )}
-                  <span>{feedback.text}</span>
+                  <span className="flex-1">{feedback.text}</span>
+                  <SpeakButton id="game_feedback" text={feedback.text} compact label="Pročitaj poruku" />
                 </div>
               )}
 
@@ -1587,6 +1594,15 @@ export const GameView: React.FC<GameViewProps> = ({
               >
                 Zatvori
               </button>
+            </div>
+            <div className="mt-2">
+              <SpeakButton
+                id="game_radio_sheet"
+                text={(obsStep.startsWith('fuel') ? RADIO_SCENARIO_2 : RADIO_SCENARIO_3)
+                  .map((l) => `${l.speaker}: ${l.text}`)
+                  .join(' ')}
+                label="Pročitaj VHF (SR)"
+              />
             </div>
             <div className="mt-3 space-y-2.5">
               {(obsStep.startsWith('fuel') ? RADIO_SCENARIO_2 : RADIO_SCENARIO_3).map((line, i) => (

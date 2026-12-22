@@ -781,6 +781,43 @@ export function createTivatEnvironment(): THREE.Group {
   env.add(trunks);
   env.add(crowns);
 
+  // 3D PAPI 3° MEHT 61 light arrays on both sides of RWY 14/32 (AD 2 LYTV 02.1-1)
+  const papiHousingMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
+  const papiRedMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+  const papiWhiteMat = new THREE.MeshBasicMaterial({ color: 0xfef9c3 });
+  [-14].forEach((px) => {
+    [32.4, 61.2].forEach((pz) => {
+      for (let i = 0; i < 4; i++) {
+        const box = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.55, 0.7), papiHousingMat);
+        box.position.set(px - 3.6 + i * 2.4, 0.35, pz);
+        env.add(box);
+        const lens = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.7, 0.3),
+          i < 2 ? papiRedMat : papiWhiteMat
+        );
+        lens.position.set(px - 3.6 + i * 2.4, 0.38, pz + (pz < 45 ? 0.36 : -0.36));
+        lens.rotation.y = pz < 45 ? 0 : Math.PI;
+        env.add(lens);
+      }
+    });
+  });
+
+  // Elevated perimeter fence line behind Terminals / Fire Station / Hangar
+  const fencePostGeo = new THREE.BoxGeometry(0.18, 2.3, 0.18);
+  const fenceMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.6, metalness: 0.5 });
+  const fenceCount = 34;
+  const posts = new THREE.InstancedMesh(fencePostGeo, fenceMat, fenceCount);
+  for (let i = 0; i < fenceCount; i++) {
+    const fx = -96 + (i / (fenceCount - 1)) * 198;
+    const fz = -25.8;
+    dummy.position.set(fx, 1.15, fz);
+    dummy.scale.set(1, 1, 1);
+    dummy.updateMatrix();
+    posts.setMatrixAt(i, dummy.matrix);
+  }
+  posts.computeBoundingSphere();
+  env.add(posts);
+
   return env;
 }
 
