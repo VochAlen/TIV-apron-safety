@@ -1015,3 +1015,180 @@ export function createFuelBase(): THREE.Group {
   return group;
 }
 
+export const TOGA_SCALE = 0.72; // 1 real-world meter = 0.72 scene units (180 m = 129.6 units)
+
+export interface TogaCorridorHandle {
+  group: THREE.Group;
+  togaBand: THREE.Mesh;
+  reachBar: THREE.Mesh;
+  plumes: THREE.Mesh[];
+  shockRings: THREE.Mesh[];
+}
+
+function makeDistanceLabelPlane(text: string, bg: string, fg = '#FFFFFF'): THREE.Mesh {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 64;
+  const ctx = c.getContext('2d')!;
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  ctx.roundRect(6, 6, 244, 52, 12);
+  ctx.fill();
+  ctx.fillStyle = fg;
+  ctx.font = 'bold 28px monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, 128, 33);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(
+    new THREE.PlaneGeometry(10.5, 2.6),
+    new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide })
+  );
+  m.rotation.x = -Math.PI / 2;
+  return m;
+}
+
+/**
+ * Calibrated 3D Code C (A320 / B737) TO/GA Takeoff-Power Jet Blast corridor.
+ * Local space: aircraft nose faces +X, exhaust extends straight along -X (up to -180 m scaled).
+ */
+export function createTogaBlastCorridor(): TogaCorridorHandle {
+  const group = new THREE.Group();
+
+  const makeBand = (lenM: number, widthU: number, centerM: number, color: number, opacity: number) => {
+    const geo = new THREE.PlaneGeometry(lenM * TOGA_SCALE, widthU);
+    const mat = new THREE.MeshBasicMaterial({
+      color,
+      transparent: true,
+      opacity,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    });
+    const m = new THREE.Mesh(geo, mat);
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(-centerM * TOGA_SCALE, 0.16, 0);
+    return m;
+  };
+
+  // Exhaust hazard bands along -X (measured behind engine exhaust line x = 0)
+  group.add(makeBand(60, 15.5, 30, 0xef4444, 0.44)); // High Risk: 0–60 m
+  group.add(makeBand(40, 18.5, 80, 0xf59e0b, 0.36)); // Caution: 60–100 m
+  const togaBand = makeBand(80, 21.5, 140, 0xc2410c, 0.24); // TO/GA Takeoff Power: 100–180 m
+  group.add(togaBand);
+  group.add(makeBand(30, 21.5, 195, 0x16a34a, 0.3)); // Safe Zone: > 180 m
+
+  // Side turbulence strips (7.5 m each side around engines)
+  [-7.5 * TOGA_SCALE - 2.2, 7.5 * TOGA_SCALE + 2.2].forEach((sz) => {
+    const strip = new THREE.Mesh(
+      new THREE.PlaneGeometry(14, 3.6),
+      new THREE.MeshBasicMaterial({
+        color: 0xfacc15,
+        transparent: true,
+        opacity: 0.48,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    strip.rotation.x = -Math.PI / 2;
+    strip.position.set(1.5, 0.17, sz);
+    group.add(strip);
+  });
+
+  // Intake hazard triangle ahead of nose (7.5–15 m along +X)
+  const intakeShape = new THREE.Shape();
+  intakeShape.moveTo(15.5 * TOGA_SCALE, 0);
+  intakeShape.lineTo(3.5 * TOGA_SCALE, -5.6);
+  intakeShape.lineTo(3.5 * TOGA_SCALE, 5.6);
+  intakeShape.closePath();
+  const intakeGeo = new THREE.ShapeGeometry(intakeShape);
+  intakeGeo.rotateX(-Math.PI / 2);
+  const intakeMesh = new THREE.Mesh(
+    intakeGeo,
+    new THREE.MeshBasicMaterial({
+      color: 0x0ea5e9,
+      transparent: true,
+      opacity: 0.44,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    })
+  );
+  intakeMesh.position.set(0, 0.17, 0);
+  group.add(intakeMesh);
+
+  // Distance tick lines + crisp ground markers
+  const ticks: { m: number; label: string; bg: string; width: number }[] = [
+    { m: 0, label: '0 m', bg: '#0E2439', width: 16 },
+    { m: 35, label: '35 m IDLE', bg: '#D97706', width: 16 },
+    { m: 60, label: '60 m RISK', bg: '#DC2626', width: 17 },
+    { m: 100, label: '100 m', bg: '#EA580C', width: 19.5 },
+    { m: 150, label: '150 m', bg: '#9A3412', width: 22 },
+    { m: 180, label: '180 m TO/GA', bg: '#7C2D12', width: 22 },
+  ];
+  const tickMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.82, depthWrite: false });
+  ticks.forEach((tk) => {
+    const line = new THREE.Mesh(new THREE.PlaneGeometry(0.42, tk.width), tickMat);
+    line.rotation.x = -Math.PI / 2;
+    line.position.set(-tk.m * TOGA_SCALE, 0.21, 0);
+    group.add(line);
+
+    const lbl = makeDistanceLabelPlane(tk.label, tk.bg);
+    lbl.position.set(-tk.m * TOGA_SCALE, 0.23, tk.width / 2 + 2.2);
+    group.add(lbl);
+  });
+
+  // Live sliding blast reach indicator bar
+  const reachBar = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.9, 23),
+    new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.92, depthWrite: false })
+  );
+  reachBar.rotation.x = -Math.PI / 2;
+  reachBar.position.set(-38 * TOGA_SCALE, 0.26, 0);
+  group.add(reachBar);
+
+  // Dual-engine animated exhaust airflow cones
+  const plumes: THREE.Mesh[] = [];
+  const plumeMat = new THREE.MeshBasicMaterial({
+    color: 0xfef3c7,
+    transparent: true,
+    opacity: 0.34,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  [-2.6, 2.6].forEach((ez) => {
+    for (let i = 0; i < 4; i++) {
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(1.15 + i * 0.55, 6.2, 12, 1, true), plumeMat);
+      cone.rotation.z = -Math.PI / 2; // Point tip toward +X, flared mouth trailing toward -X
+      cone.position.set(-5 - i * 8, 1.8, ez);
+      cone.userData = { baseZ: ez, offset: i * 0.25 };
+      group.add(cone);
+      plumes.push(cone);
+    }
+  });
+
+  // Expanding horizontal blast shock rings sweeping down the corridor
+  const shockRings: THREE.Mesh[] = [];
+  const ringMat = new THREE.MeshBasicMaterial({
+    color: 0xfde047,
+    transparent: true,
+    opacity: 0.38,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  for (let i = 0; i < 4; i++) {
+    const ring = new THREE.Mesh(new THREE.RingGeometry(1.4, 2.0, 20), ringMat);
+    ring.rotation.y = Math.PI / 2;
+    ring.position.set(-6 - i * 16, 2.0, 0);
+    ring.userData = { offset: i * 0.25 };
+    group.add(ring);
+    shockRings.push(ring);
+  }
+
+  return { group, togaBand, reachBar, plumes, shockRings };
+}

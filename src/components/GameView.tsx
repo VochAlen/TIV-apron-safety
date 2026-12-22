@@ -17,6 +17,7 @@ import {
   VolumeX,
   AlertTriangle,
   Flame,
+  Gauge,
   ShieldAlert,
   Wind,
 } from 'lucide-react';
@@ -28,6 +29,11 @@ import {
   MISSIONS,
   RADIO_SCENARIO_2,
   RADIO_SCENARIO_3,
+  TOGA_AIRCRAFT_SPECS,
+  TOGA_HAZARD_SUBJECTS,
+  TOGA_ZONE_LABELS,
+  TogaAircraftId,
+  TogaZoneClass,
   ZoneAuthority,
   ZONES,
 } from '../data/procedureData';
@@ -112,7 +118,17 @@ export const GameView: React.FC<GameViewProps> = ({
   const [etFinished, setEtFinished] = useState(false);
   const [etScore, setEtScore] = useState(100);
 
-  // Mission 8: Free drive
+  // Mission 8: Code C TO/GA Blast Zone Simulation (PRO.03.07)
+  const [togaAircraft, setTogaAircraft] = useState<TogaAircraftId>('a320');
+  const [togaThrottle, setTogaThrottle] = useState<'idle' | 'half' | 'toga'>('idle');
+  const [togaSelectedId, setTogaSelectedId] = useState<string | null>('tug_25m');
+  const [togaClearedIds, setTogaClearedIds] = useState<string[]>([]);
+  const [togaClassifiedIds, setTogaClassifiedIds] = useState<string[]>([]);
+  const [togaBlastTestActive, setTogaBlastTestActive] = useState(false);
+  const [togaCompleted, setTogaCompleted] = useState(false);
+  const [togaScore, setTogaScore] = useState(100);
+
+  // Mission 9: Free drive
   const driveInputRef = useRef<DriveInput>({ forward: 0, turn: 0 });
   const [showJetBlastOverlay, setShowJetBlastOverlay] = useState(false);
   const [liveZone, setLiveZone] = useState<{ name: string; authority: ZoneAuthority }>({
@@ -192,6 +208,15 @@ export const GameView: React.FC<GameViewProps> = ({
       setEtActive(false);
       setEtFinished(false);
       setEtScore(100);
+    } else if (targetId === 'toga_blast') {
+      setTogaAircraft('a320');
+      setTogaThrottle('idle');
+      setTogaSelectedId('tug_25m');
+      setTogaClearedIds([]);
+      setTogaClassifiedIds([]);
+      setTogaBlastTestActive(false);
+      setTogaCompleted(false);
+      setTogaScore(100);
     }
   }, []);
 
@@ -529,6 +554,79 @@ export const GameView: React.FC<GameViewProps> = ({
     });
   };
 
+  // Mission 8 Handlers: Code C TO/GA Takeoff-Power Jet Blast (PRO.03.07)
+  const activeTogaSubject = TOGA_HAZARD_SUBJECTS.find((item) => item.id === togaSelectedId) ?? null;
+  const togaSpec = TOGA_AIRCRAFT_SPECS[togaAircraft];
+
+  const selectTogaSubject = (sid: string) => {
+    apronAudio.playClick();
+    setTogaSelectedId(sid);
+    setTogaBlastTestActive(false);
+  };
+
+  const classifyTogaZone = (choice: TogaZoneClass) => {
+    if (!activeTogaSubject || togaCompleted) return;
+    if (choice === activeTogaSubject.correctZone) {
+      apronAudio.playSuccess();
+      const nextClassified = togaClassifiedIds.includes(activeTogaSubject.id)
+        ? togaClassifiedIds
+        : [...togaClassifiedIds, activeTogaSubject.id];
+      setTogaClassifiedIds(nextClassified);
+
+      if (activeTogaSubject.mustClearForToga && !togaClearedIds.includes(activeTogaSubject.id)) {
+        setTogaClearedIds((prev) => [...prev, activeTogaSubject.id]);
+      }
+
+      setFeedback({
+        type: 'ok',
+        text: activeTogaSubject.mustClearForToga
+          ? `Tačno (${TOGA_ZONE_LABELS[choice].label})! ${activeTogaSubject.label} je uklonjen van zone opasnosti.`
+          : `Tačno! ${activeTogaSubject.explanation}`,
+      });
+
+      // Auto-advance selection to next unclassified subject
+      const nextItem = TOGA_HAZARD_SUBJECTS.find((it) => !nextClassified.includes(it.id));
+      if (nextItem) {
+        setTogaSelectedId(nextItem.id);
+      }
+    } else {
+      apronAudio.playWarning();
+      setTogaScore((s) => Math.max(40, s - 10));
+      setFeedback({
+        type: 'err',
+        text: `Nije tačno za „${activeTogaSubject.label}“ (${activeTogaSubject.distanceLabel}). ${activeTogaSubject.explanation}`,
+      });
+    }
+  };
+
+  const runTogaBlastTest = () => {
+    apronAudio.playRadioChirp();
+    setTogaThrottle('toga');
+    setTogaBlastTestActive(true);
+
+    const remainingHazards = TOGA_HAZARD_SUBJECTS.filter(
+      (s) => s.mustClearForToga && !togaClearedIds.includes(s.id)
+    );
+
+    if (remainingHazards.length > 0) {
+      apronAudio.playWarning();
+      setTogaScore((s) => Math.max(40, s - 10));
+      const names = remainingHazards.map((r) => `${r.label} (${r.distanceLabel})`).join(', ');
+      setFeedback({
+        type: 'err',
+        text: `TO/GA TEST UPOZORENJE (150–180 m)! Ugroženo: ${names}. Klasifikuj i ukloni ih pa ponovi test.`,
+      });
+    } else {
+      apronAudio.playSuccess();
+      setTogaCompleted(true);
+      onCompleteMission('toga_blast', togaScore);
+      setFeedback({
+        type: 'ok',
+        text: `Siguran TO/GA test za ${togaSpec.name} (${togaSpec.togaRangeM})! Samo je FOLLOW ME ostao na 195 m van zone. (${togaScore} bod.)`,
+      });
+    }
+  };
+
   const handle3DClick = useCallback(
     (tag: string) => {
       if (missionId === 'marshalling' && tag.startsWith('stand:')) {
@@ -544,10 +642,12 @@ export const GameView: React.FC<GameViewProps> = ({
         }
       } else if (missionId === 'engine_test' && tag.startsWith('stand:') && !etSelectedStand) {
         pickEngineTestStand(tag.replace('stand:', ''));
+      } else if (missionId === 'toga_blast' && tag.startsWith('toga:')) {
+        selectTogaSubject(tag.replace('toga:', ''));
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [missionId, marshalPhase, currentDepCase, clearedVehs, gaSelected, jbStep, etSelectedStand]
+    [missionId, marshalPhase, currentDepCase, clearedVehs, gaSelected, jbStep, etSelectedStand, togaClearedIds, togaClassifiedIds, togaCompleted]
   );
 
   // Mobile touch D-Pad helpers for Free Drive
@@ -622,6 +722,10 @@ export const GameView: React.FC<GameViewProps> = ({
           jetBlastFocusStand={jbFocusStand}
           engineTestStepsDone={etStepsDone}
           engineTestActive={etActive}
+          togaThrottle={togaThrottle}
+          togaClearedIds={togaClearedIds}
+          togaSelectedId={togaSelectedId}
+          togaBlastTestActive={togaBlastTestActive}
           driveInputRef={driveInputRef}
           onZoneChanged={(name, authority) => setLiveZone({ name, authority })}
           onObjectClicked={handle3DClick}
@@ -1243,6 +1347,150 @@ export const GameView: React.FC<GameViewProps> = ({
                       </p>
                       <button
                         type="button"
+                        onClick={() => switchMission('toga_blast')}
+                        className="min-h-[44px] rounded-xl bg-[#0B3B60] px-4 text-xs font-semibold text-white active:scale-[0.98]"
+                      >
+                        Misija 08: TO/GA test
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* MISSION 8: CODE C TO/GA JET BLAST HAZARD ZONES (PRO.03.07) */}
+              {missionId === 'toga_blast' && (
+                <div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5">
+                      <Gauge className="h-4 w-4 text-[#C2410C]" />
+                      <p className="text-sm font-bold text-[#0E2439]">
+                        {togaSpec.name} — TO/GA Jet Blast
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      {(['a320', 'b737'] as TogaAircraftId[]).map((aid) => (
+                        <button
+                          key={aid}
+                          type="button"
+                          onClick={() => {
+                            apronAudio.playClick();
+                            setTogaAircraft(aid);
+                          }}
+                          className={`min-h-[34px] rounded-lg px-2.5 text-[11px] font-bold transition active:scale-[0.96] ${
+                            togaAircraft === aid
+                              ? 'bg-[#0B3B60] text-white'
+                              : 'bg-[#F1F5F9] text-[#334155]'
+                          }`}
+                        >
+                          {TOGA_AIRCRAFT_SPECS[aid].shortName}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <p className="mt-0.5 text-[11px] text-[#64748B]">
+                    Motor: {togaSpec.engine} · IDLE <span className="font-mono-num font-semibold text-[#C2410C]">{togaSpec.idleRangeM}</span> · TO/GA <span className="font-mono-num font-semibold text-[#B91C1C]">{togaSpec.togaRangeM}</span>
+                  </p>
+
+                  {/* Interactive Throttle Level Switcher */}
+                  <div className="mt-2 grid grid-cols-3 gap-1.5">
+                    {(
+                      [
+                        { id: 'idle', label: 'IDLE · 38 m', bg: 'bg-[#D97706]' },
+                        { id: 'half', label: '50% · 95 m', bg: 'bg-[#EA580C]' },
+                        { id: 'toga', label: 'TO/GA · 180 m', bg: 'bg-[#B91C1C]' },
+                      ] as { id: 'idle' | 'half' | 'toga'; label: string; bg: string }[]
+                    ).map((lvl) => (
+                      <button
+                        key={lvl.id}
+                        type="button"
+                        onClick={() => {
+                          apronAudio.playRadioChirp();
+                          setTogaThrottle(lvl.id);
+                          setTogaBlastTestActive(lvl.id === 'toga');
+                        }}
+                        className={`min-h-[40px] rounded-lg font-mono-num text-[11px] font-bold transition active:scale-[0.96] ${
+                          togaThrottle === lvl.id
+                            ? `${lvl.bg} text-white`
+                            : 'bg-[#F1F5F9] text-[#334155]'
+                        }`}
+                      >
+                        {lvl.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Interactive 6-Object Strip (mirrors 3D raycast selection) */}
+                  <div className="no-scrollbar mt-2.5 flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                    {TOGA_HAZARD_SUBJECTS.map((sub) => {
+                      const sel = togaSelectedId === sub.id;
+                      const done = togaClassifiedIds.includes(sub.id);
+                      const cleared = togaClearedIds.includes(sub.id);
+                      return (
+                        <button
+                          key={sub.id}
+                          type="button"
+                          onClick={() => selectTogaSubject(sub.id)}
+                          className={`flex min-h-[44px] shrink-0 flex-col items-start justify-center rounded-xl px-2.5 text-left transition active:scale-[0.96] ${
+                            sel
+                              ? 'bg-[#0B3B60] text-white'
+                              : done
+                              ? 'bg-[#DCFCE7] text-[#14532D]'
+                              : 'bg-[#F1F5F9] text-[#0E2439]'
+                          }`}
+                        >
+                          <span className="text-[11px] font-bold leading-tight whitespace-nowrap">
+                            {sub.label} {cleared ? '✓' : done && !sub.mustClearForToga ? '✓' : ''}
+                          </span>
+                          <span className={`font-mono-num text-[10px] leading-tight ${sel ? 'text-[#BAE6FD]' : 'text-[#64748B]'}`}>
+                            {sub.distanceLabel}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Classification buttons for selected object */}
+                  {!togaCompleted && activeTogaSubject && (
+                    <div className="mt-2">
+                      <p className="text-xs text-[#475569]">
+                        Odredi zonu za <strong>{activeTogaSubject.label}</strong> ({activeTogaSubject.distanceLabel}):
+                      </p>
+                      <div className="mt-1.5 grid grid-cols-3 gap-1.5">
+                        {(['intake', 'side', 'high_risk', 'caution', 'toga_zone', 'safe'] as TogaZoneClass[]).map((zk) => (
+                          <button
+                            key={zk}
+                            type="button"
+                            onClick={() => classifyTogaZone(zk)}
+                            className="min-h-[44px] rounded-xl px-2 text-[11px] font-bold text-white transition active:scale-[0.96]"
+                            style={{ backgroundColor: TOGA_ZONE_LABELS[zk].colorHex }}
+                          >
+                            {TOGA_ZONE_LABELS[zk].short}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Run TO/GA Blast Verification Test */}
+                  {!togaCompleted ? (
+                    <button
+                      type="button"
+                      onClick={runTogaBlastTest}
+                      className="mt-2.5 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#B91C1C] px-4 text-xs font-bold text-white active:scale-[0.98]"
+                    >
+                      <Flame className="h-4 w-4 shrink-0" />
+                      <span>
+                        Pokreni TO/GA test ({togaClearedIds.length}/5 uklonjeno)
+                      </span>
+                    </button>
+                  ) : (
+                    <div className="mt-2.5 flex items-center justify-between gap-2">
+                      <p className="text-xs font-semibold text-[#15803D]">
+                        TO/GA zona čista! ({togaScore} bod.)
+                      </p>
+                      <button
+                        type="button"
                         onClick={() => switchMission('free_drive')}
                         className="min-h-[44px] rounded-xl bg-[#0B3B60] px-4 text-xs font-semibold text-white active:scale-[0.98]"
                       >
@@ -1253,7 +1501,7 @@ export const GameView: React.FC<GameViewProps> = ({
                 </div>
               )}
 
-              {/* MISSION 8: FREE DRIVE CONTROLS */}
+              {/* MISSION 9: FREE DRIVE CONTROLS */}
               {missionId === 'free_drive' && (
                 <div>
                   <div className="mb-2 flex flex-wrap items-center justify-between gap-2">

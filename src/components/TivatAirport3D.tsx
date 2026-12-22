@@ -5,6 +5,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import {
   DEFLECTOR_STANDS,
   MAIN_STANDS,
+  TOGA_HAZARD_SUBJECTS,
   ZoneAuthority,
   ZONES,
 } from '../data/procedureData';
@@ -22,7 +23,9 @@ import {
   createSecurityBooth,
   createStopBarrier,
   createTivatEnvironment,
+  createTogaBlastCorridor,
   MarshallerPose,
+  TOGA_SCALE,
   updateMarshallerPose,
 } from '../three/models';
 import {
@@ -41,6 +44,7 @@ export type SceneMode =
   | 'ga_combined'
   | 'jet_blast'
   | 'engine_test'
+  | 'toga_blast'
   | 'free_drive';
 
 export type CameraPreset = 'default' | 'tower' | 'top' | 'chase';
@@ -80,6 +84,11 @@ export interface SceneStateProps {
   jetBlastFocusStand?: string;
   engineTestStepsDone?: string[];
   engineTestActive?: boolean;
+  // Code C TO/GA Blast Mission
+  togaThrottle?: 'idle' | 'half' | 'toga';
+  togaClearedIds?: string[];
+  togaSelectedId?: string | null;
+  togaBlastTestActive?: boolean;
   // Free drive
   driveInputRef?: React.MutableRefObject<DriveInput>;
   onZoneChanged?: (zoneName: string, authority: ZoneAuthority) => void;
@@ -520,6 +529,45 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
     jetBlastHandle.group.visible = false;
     scene.add(jetBlastHandle.group);
 
+    // Dedicated Code C (A320/B737) TO/GA Takeoff-Power Corridor on Runway (z = 42)
+    const TOGA_ORIGIN_X = 74;
+    const TOGA_ORIGIN_Z = 42;
+    const togaCorridor = createTogaBlastCorridor();
+    togaCorridor.group.position.set(TOGA_ORIGIN_X, 0, TOGA_ORIGIN_Z);
+    togaCorridor.group.visible = false;
+    scene.add(togaCorridor.group);
+
+    // Clickable TO/GA hazard subjects positioned at exact PRO.03.07 scaled distances
+    const togaSelectionRing = new THREE.Mesh(
+      new THREE.RingGeometry(3.2, 4.2, 24),
+      new THREE.MeshBasicMaterial({ color: 0xfef08a, side: THREE.DoubleSide, transparent: true, opacity: 0.92, depthWrite: false })
+    );
+    togaSelectionRing.rotation.x = -Math.PI / 2;
+    togaSelectionRing.position.set(0, 0.25, 0);
+    togaSelectionRing.visible = false;
+    scene.add(togaSelectionRing);
+
+    const togaObjects: Record<string, { obj: THREE.Object3D; baseX: number; baseZ: number; clearZ: number; rotY: number }> = {};
+    const makeTogaObj = (id: string, obj: THREE.Object3D, x: number, z: number, clearZ: number, rotY: number) => {
+      obj.position.set(x, 0, z);
+      obj.rotation.y = rotY;
+      obj.visible = false;
+      obj.traverse((child) => {
+        child.userData = { clickTag: `toga:${id}` };
+      });
+      scene.add(obj);
+      clickables.push(obj);
+      togaObjects[id] = { obj, baseX: x, baseZ: z, clearZ, rotY };
+    };
+
+    const togaMarsh = createMarshaller();
+    makeTogaObj('marsh_intake', togaMarsh.group, TOGA_ORIGIN_X + 11 * TOGA_SCALE, TOGA_ORIGIN_Z, TOGA_ORIGIN_Z + 17, -Math.PI / 2);
+    makeTogaObj('tug_side', createBaggageTug(), TOGA_ORIGIN_X + 2 * TOGA_SCALE, TOGA_ORIGIN_Z - 7.5 * TOGA_SCALE - 2.1, TOGA_ORIGIN_Z - 17, Math.PI / 2);
+    makeTogaObj('tug_25m', createBaggageTug(), TOGA_ORIGIN_X - 25 * TOGA_SCALE, TOGA_ORIGIN_Z, TOGA_ORIGIN_Z + 17, Math.PI / 2);
+    makeTogaObj('catering_80m', createCateringTruck(), TOGA_ORIGIN_X - 80 * TOGA_SCALE, TOGA_ORIGIN_Z, TOGA_ORIGIN_Z - 17, Math.PI / 2);
+    makeTogaObj('container_135m', createFuelTanker(), TOGA_ORIGIN_X - 135 * TOGA_SCALE, TOGA_ORIGIN_Z, TOGA_ORIGIN_Z + 17, Math.PI / 2);
+    makeTogaObj('followme_195m', createFollowMeCar(checkeredTex).group, TOGA_ORIGIN_X - 195 * TOGA_SCALE, TOGA_ORIGIN_Z, TOGA_ORIGIN_Z, Math.PI / 2);
+
     // Pre-compile shaders on GPU for instant first frame
     if (!isSoftwareGl) {
       renderer.compile(scene, camera);
@@ -664,6 +712,11 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
       cateringTruck.visible = s.mode === 'departure_obstacle' || s.mode === 'free_drive';
       safetyRing.visible = false;
       jetBlastHandle.group.visible = false;
+      togaCorridor.group.visible = s.mode === 'toga_blast';
+      togaSelectionRing.visible = false;
+      Object.values(togaObjects).forEach((t) => {
+        t.obj.visible = s.mode === 'toga_blast';
+      });
       stopBarrier.visible = false;
       fuelBaseRing.visible = false;
       securityRing.visible = false;
@@ -982,6 +1035,70 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
 
         followMe.group.position.set(-58, 0, 13.5);
         followMe.group.rotation.y = -Math.PI / 2;
+      } else if (s.mode === 'toga_blast') {
+        const throttle = s.togaThrottle ?? 'idle';
+        const reachM = throttle === 'toga' ? 180 : throttle === 'half' ? 95 : 38;
+        const speedMult = throttle === 'toga' ? 3.8 : throttle === 'half' ? 2.1 : 1.0;
+        const blastTest = Boolean(s.togaBlastTestActive);
+        const cleared = s.togaClearedIds ?? [];
+
+        // Code C aircraft positioned on runway heading EAST (+X), exhaust sweeping WEST (-X)
+        heroJet.group.position.set(TOGA_ORIGIN_X, 0, TOGA_ORIGIN_Z);
+        heroJet.group.rotation.y = Math.PI / 2;
+        if (blastTest && throttle === 'toga') {
+          heroJet.group.position.y = Math.sin(elapsed * 40) * 0.08;
+        }
+        followMe.group.visible = false;
+
+        // Emphasize TO/GA band strongly as throttle rises
+        const togaMat = togaCorridor.togaBand.material as THREE.MeshBasicMaterial;
+        togaMat.opacity = throttle === 'toga' ? 0.56 + Math.sin(elapsed * 8) * 0.08 : throttle === 'half' ? 0.34 : 0.16;
+
+        // Slide live blast reach bar smoothly
+        const goalReachX = -reachM * TOGA_SCALE;
+        togaCorridor.reachBar.position.x = THREE.MathUtils.damp(togaCorridor.reachBar.position.x, goalReachX, 3.6, dt);
+
+        // Animate dual-engine exhaust cones along -X scaled to active throttle reach
+        const maxPlumeU = reachM * TOGA_SCALE * 0.92;
+        togaCorridor.plumes.forEach((p) => {
+          const cycle = (elapsed * speedMult + (p.userData.offset as number)) % 1;
+          p.position.x = -3 - cycle * maxPlumeU;
+          p.scale.setScalar(0.8 + cycle * (throttle === 'toga' ? 2.4 : throttle === 'half' ? 1.5 : 0.85));
+        });
+        togaCorridor.shockRings.forEach((r) => {
+          const cycle = (elapsed * (speedMult * 0.82) + (r.userData.offset as number)) % 1;
+          r.position.x = -3 - cycle * maxPlumeU;
+          r.scale.setScalar(0.75 + cycle * (throttle === 'toga' ? 3.1 : 1.7));
+          r.visible = throttle !== 'idle' || cycle < 0.7;
+        });
+
+        // Position & animate interactive hazard objects
+        updateMarshallerPose(togaMarsh, cleared.includes('marsh_intake') ? 'idle' : 'stop', elapsed);
+        TOGA_HAZARD_SUBJECTS.forEach((sub) => {
+          const item = togaObjects[sub.id];
+          if (!item) return;
+          const isCleared = cleared.includes(sub.id);
+          const inActiveBlast =
+            !isCleared &&
+            sub.mustClearForToga &&
+            ((sub.distanceM >= 0 && sub.distanceM <= reachM) || sub.distanceM < 0);
+
+          let targetX = item.baseX;
+          let targetZ = isCleared ? item.clearZ : item.baseZ;
+          if (blastTest && inActiveBlast && throttle === 'toga') {
+            // Physically rattle & push unsecured hazard items backward along -X
+            targetX = item.baseX + (sub.distanceM >= 0 ? -4.5 : 1.8) + Math.sin(elapsed * 42 + sub.distanceM) * 0.7;
+            targetZ = item.baseZ + Math.cos(elapsed * 34 + sub.distanceM) * 0.55;
+          }
+          item.obj.position.x = THREE.MathUtils.damp(item.obj.position.x, targetX, isCleared ? 2.6 : 5.5, dt);
+          item.obj.position.z = THREE.MathUtils.damp(item.obj.position.z, targetZ, 2.8, dt);
+
+          if (s.togaSelectedId === sub.id) {
+            togaSelectionRing.visible = true;
+            togaSelectionRing.position.set(item.obj.position.x, 0.25, item.obj.position.z);
+            togaSelectionRing.scale.setScalar(1 + Math.sin(elapsed * 6) * 0.08);
+          }
+        });
       }
 
       // Smooth scripted camera preset transitions (canceled on user orbit drag)
@@ -1012,6 +1129,9 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
         } else if (s.mode === 'engine_test') {
           _camGoal.set(-80, 38, 42);
           _targetPos.set(-82, 0, -18);
+        } else if (s.mode === 'toga_blast') {
+          _camGoal.set(20, 56, 128);
+          _targetPos.set(10, 0, 42);
         } else if (s.mode === 'zones') {
           _camGoal.set(0, 68, 72);
           _targetPos.set(0, 0, 8);
@@ -1111,6 +1231,34 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
           <div className="flex items-center gap-2">
             <span className="h-2.5 w-2.5 rounded-sm bg-[#38BDF8]" />
             <span>Intake (7,5–15 m)</span>
+          </div>
+        </div>
+      )}
+      {props.mode === 'toga_blast' && (
+        <div className="pointer-events-none absolute top-3 left-3 flex flex-col gap-1 rounded-xl bg-[#0E2439]/90 px-3 py-2 text-[11px] font-medium text-white shadow">
+          <div className="flex items-center gap-2">
+            <span className="h-2.5 w-2.5 rounded-sm bg-[#0EA5E9]" />
+            <span>Intake: 7,5–15 m ispred</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="h-2.5 w-2.5 rounded-sm bg-[#FACC15]" />
+            <span>Bočna: 7,5 m sa strane</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="h-2.5 w-2.5 rounded-sm bg-[#EF4444]" />
+            <span>High Risk: 0–60 m</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="h-2.5 w-2.5 rounded-sm bg-[#F59E0B]" />
+            <span>Caution: 60–100 m</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="h-2.5 w-2.5 rounded-sm bg-[#C2410C]" />
+            <span>TO/GA: 100–180 m</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="h-2.5 w-2.5 rounded-sm bg-[#16A34A]" />
+            <span>Sigurno: &gt; 180 m</span>
           </div>
         </div>
       )}

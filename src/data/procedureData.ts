@@ -83,6 +83,119 @@ export const ENGINE_TEST_STEPS: EngineTestStep[] = [
   },
 ];
 
+export type TogaAircraftId = 'a320' | 'b737';
+
+export interface TogaAircraftSpec {
+  id: TogaAircraftId;
+  name: string;
+  shortName: string;
+  engine: string;
+  idleRangeM: string;
+  togaRangeM: string;
+  maxBlastM: number;
+}
+
+export const TOGA_AIRCRAFT_SPECS: Record<TogaAircraftId, TogaAircraftSpec> = {
+  a320: {
+    id: 'a320',
+    name: 'Airbus A320',
+    shortName: 'A320',
+    engine: 'CFM56 / IAE V2500',
+    idleRangeM: '35–40 m',
+    togaRangeM: '150–180 m',
+    maxBlastM: 180,
+  },
+  b737: {
+    id: 'b737',
+    name: 'Boeing 737-800',
+    shortName: 'B737-800',
+    engine: 'CFM56-7B',
+    idleRangeM: '35–40 m',
+    togaRangeM: '150–180 m',
+    maxBlastM: 180,
+  },
+};
+
+export type TogaZoneClass = 'intake' | 'side' | 'high_risk' | 'caution' | 'toga_zone' | 'safe';
+
+export interface TogaHazardSubject {
+  id: string;
+  label: string;
+  distanceLabel: string;
+  distanceM: number; // positive = behind engines, negative = ahead of nose
+  sideOffsetM?: number;
+  correctZone: TogaZoneClass;
+  mustClearForToga: boolean;
+  explanation: string;
+}
+
+export const TOGA_ZONE_LABELS: Record<TogaZoneClass, { label: string; short: string; colorHex: string }> = {
+  intake: { label: 'Intake (7,5–15 m)', short: 'Intake', colorHex: '#0284C7' },
+  side: { label: 'Bočna (7,5 m)', short: 'Bočna', colorHex: '#CA8A04' },
+  high_risk: { label: 'High Risk (0–60 m)', short: '0–60 m', colorHex: '#DC2626' },
+  caution: { label: 'Caution (60–100 m)', short: '60–100 m', colorHex: '#EA580C' },
+  toga_zone: { label: 'TO/GA (100–180 m)', short: '100–180 m', colorHex: '#9A3412' },
+  safe: { label: 'Sigurno (> 180 m)', short: '> 180 m', colorHex: '#15803D' },
+};
+
+export const TOGA_HAZARD_SUBJECTS: TogaHazardSubject[] = [
+  {
+    id: 'marsh_intake',
+    label: 'Osoblje (usis)',
+    distanceLabel: '11 m ispred',
+    distanceM: -11,
+    correctZone: 'intake',
+    mustClearForToga: true,
+    explanation: 'Usisna zona ispred motora Code C prostire se 7,5–15 m — strogo zabranjen boravak osoblja pri radu motora.',
+  },
+  {
+    id: 'tug_side',
+    label: 'Traktor (bočno)',
+    distanceLabel: '6 m bočno',
+    distanceM: -2,
+    sideOffsetM: 6,
+    correctZone: 'side',
+    mustClearForToga: true,
+    explanation: 'Bočna zona turbulencije je 7,5 m od motora. Oprema mora biti van ove zone prije dodavanja snage.',
+  },
+  {
+    id: 'tug_25m',
+    label: 'Avio-traktor',
+    distanceLabel: '25 m iza',
+    distanceM: 25,
+    correctZone: 'high_risk',
+    mustClearForToga: true,
+    explanation: 'Na 25 m iza motora je zona High Risk (0–60 m) — ekstremna brzina mlaza čak i na IDLE snazi.',
+  },
+  {
+    id: 'catering_80m',
+    label: 'Ketering vozilo',
+    distanceLabel: '80 m iza',
+    distanceM: 80,
+    correctZone: 'caution',
+    mustClearForToga: true,
+    explanation: 'Na 80 m je zona Caution (60–100 m) — pri TO/GA snazi (150–180 m) vozilo je direktno ugroženo.',
+  },
+  {
+    id: 'container_135m',
+    label: 'Cistijerna / kontejner',
+    distanceLabel: '135 m iza',
+    distanceM: 135,
+    correctZone: 'toga_zone',
+    mustClearForToga: true,
+    explanation: 'Na TO/GA snazi za A320/B737 udarni mlaz doseže 150–180 m — i na 135 m oprema mora biti uklonjena.',
+  },
+  {
+    id: 'followme_195m',
+    label: 'FOLLOW ME',
+    distanceLabel: '195 m iza',
+    distanceM: 195,
+    correctZone: 'safe',
+    mustClearForToga: false,
+    explanation: 'Na 195 m iza motora vozilo je izvan maksimalne TO/GA zone (150–180 m) — može ostati na poziciji.',
+  },
+];
+
 export const STAKEHOLDERS = [
   'Operativni centar (OC)',
   'Prihvat i otprema vazduhoplova, putnika i stvari',
@@ -556,7 +669,7 @@ export interface MissionMeta {
   number: string;
   title: string;
   subtitle: string;
-  cameraPreset: 'overview' | 'main' | 'marshal' | 'arrival' | 'ga' | 'followme' | 'jet_blast' | 'engine_test';
+  cameraPreset: 'overview' | 'main' | 'marshal' | 'arrival' | 'ga' | 'followme' | 'jet_blast' | 'engine_test' | 'toga_blast';
   badgeText: string;
 }
 
@@ -618,8 +731,16 @@ export const MISSIONS: MissionMeta[] = [
     badgeText: 'PRO.03.07',
   },
   {
-    id: 'free_drive',
+    id: 'toga_blast',
     number: '08',
+    title: 'Jet Blast: TO/GA (Code C)',
+    subtitle: 'A320 / B737 na snazi za polijetanje (150–180 m)',
+    cameraPreset: 'toga_blast',
+    badgeText: 'TO/GA 180 m',
+  },
+  {
+    id: 'free_drive',
+    number: '09',
     title: 'Slobodna vožnja',
     subtitle: 'Vozi FOLLOW ME uz deflektore i blast zone',
     cameraPreset: 'followme',
