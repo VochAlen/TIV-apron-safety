@@ -1,0 +1,468 @@
+export type ZoneAuthority = 'free' | 'oc' | 'kl';
+
+export interface ZoneItem {
+  id: string;
+  name: string;
+  shortLabel: string;
+  authority: ZoneAuthority;
+  authorityLabel: string;
+  description: string;
+  colorHex: string;
+  owner: 'AD Tivat' | 'AKL Tivat';
+}
+
+export const PROCEDURE_META = {
+  code: 'PRO.',
+  title: 'Procedura o sigurnom voženju vazduhoplova na platformi Aerodroma Tivat',
+  operator: 'Aerodromi Crne Gore — Aerodrom Tivat',
+  date: '03SEP26',
+  edition: '01/00',
+  author: 'Goran Račeta (Šef operativnog centra)',
+  reviewer: 'Jelena Pavićević (Menadžer IMS-a)',
+  approver: 'Izvršni direktor Aerodromi Crne Gore',
+  pdfPath: '/assets/aistudio/PRO._Procedura_o_sigurnom_vo_enju_vazduhoplova_na_platformi_02OCT26_f4808205.pdf',
+};
+
+export const STAKEHOLDERS = [
+  'Operativni centar (OC)',
+  'Prihvat i otprema vazduhoplova, putnika i stvari',
+  'Vatrogasno-spasilačka služba',
+  'Služba bezbjednosti',
+  'Tehnička služba',
+  'Jugopetrol — snabdjevač gorivom',
+  'Snabdjevač hranom i pićem (ketering)',
+  'Tehnička služba Air Montenegro',
+  'JAT Tehnika i ostale organizacije zemaljskog opsluživanja',
+];
+
+export const ZONES: ZoneItem[] = [
+  {
+    id: 'service_road',
+    name: 'Servisna saobraćajnica',
+    shortLabel: 'Servisna cesta',
+    authority: 'free',
+    authorityLabel: 'Nije potrebno odobrenje',
+    description: 'Utvrđena ruta na operativnoj površini isključivo za kretanje vozila. U nadležnosti AD Tivat.',
+    colorHex: '#2E9E5B',
+    owner: 'AD Tivat',
+  },
+  {
+    id: 'stands',
+    name: 'Parking pozicije',
+    shortLabel: 'Pozicije 1–7, G1–G6',
+    authority: 'free',
+    authorityLabel: 'Nije potrebno odobrenje',
+    description: 'Površine za smještaj, ukrcaj/iskrcaj, snabdijevanje i održavanje vazduhoplova. U nadležnosti AD Tivat.',
+    colorHex: '#2E9E5B',
+    owner: 'AD Tivat',
+  },
+  {
+    id: 'stand_taxilane',
+    name: 'Rulna staza do parkirnog mjesta',
+    shortLabel: 'Stand taxilane',
+    authority: 'oc',
+    authorityLabel: 'Potrebno odobrenje OC',
+    description: 'Dio platforme namijenjen isključivo prilazu vazduhoplova parkirnim mjestima (glavna i GA platforma).',
+    colorHex: '#E5B400',
+    owner: 'AD Tivat',
+  },
+  {
+    id: 'twy_ab',
+    name: 'Rulne staze „A“ i „B“',
+    shortLabel: 'TWY A i B',
+    authority: 'kl',
+    authorityLabel: 'Potrebno odobrenje KL',
+    description: 'Spojnice manevarske površine u nadležnosti Aerodromske kontrole letenja (AKL Tivat).',
+    colorHex: '#E66B1F',
+    owner: 'AKL Tivat',
+  },
+  {
+    id: 'runway',
+    name: 'Poletno-sletna staza (PSS)',
+    shortLabel: 'RWY 14/32',
+    authority: 'kl',
+    authorityLabel: 'Potrebno odobrenje KL',
+    description: 'Glavna manevarska površina za polijetanje i slijetanje u nadležnosti AKL Tivat.',
+    colorHex: '#E66B1F',
+    owner: 'AKL Tivat',
+  },
+];
+
+export interface StandSpec {
+  id: string;
+  label: string;
+  maxWingspan: number;
+  x: number;
+  z: number;
+  coords: string;
+  restrictedArrivalRoad?: boolean;
+}
+
+/**
+ * Coordinates in our 3D Tivat Airport world (meters, simplified proportions
+ * mirroring the ICAO Aircraft Parking/Docking Chart on page 12 of the PDF).
+ * North = -Z (Terminals, TWR, Fire Station, Hangar, Service Road)
+ * South = +Z (Stand Taxilane, TWY A/B, Runway)
+ * West = -X (Stand 7 / TWY A / Adriatic bay), East = +X (Stand 1 / TWY B / GA Apron)
+ */
+export const MAIN_STANDS: StandSpec[] = [
+  { id: '7', label: '7', maxWingspan: 52, x: -72, z: -2, coords: '42 24 46.46N 018 42 57.34E' },
+  { id: '6', label: '6', maxWingspan: 36, x: -53, z: -2, coords: '42 24 44.81N 018 42 59.48E' },
+  { id: '5A', label: '5A', maxWingspan: 36, x: -35, z: -2, coords: '42 24 43.22N 018 43 00.95E' },
+  { id: '5', label: '5', maxWingspan: 36, x: -20, z: -2, coords: '42 24 42.03N 018 43 01.27E' },
+  { id: '4', label: '4', maxWingspan: 36, x: -2, z: -2, coords: '42 24 41.40N 018 43 02.97E' },
+  { id: '3', label: '3', maxWingspan: 33, x: 16, z: -2, coords: '42 24 39.88N 018 43 04.77E', restrictedArrivalRoad: true },
+  { id: '2', label: '2', maxWingspan: 33, x: 34, z: -2, coords: '42 24 38.34N 018 43 06.58E', restrictedArrivalRoad: true },
+  { id: '1', label: '1', maxWingspan: 33, x: 52, z: -2, coords: '42 24 36.81N 018 43 08.38E', restrictedArrivalRoad: true },
+];
+
+export const WIDE_NARROWBODY_TYPES = ['B736', 'B737', 'B738', 'B37M', 'B38M', 'B39M', 'A319', 'A320', 'A321'];
+
+export interface DepartureMarshallingCase {
+  id: string;
+  departingStand: string;
+  targetTwy: 'A' | 'B';
+  requiredMarshallerStand: string;
+  aircraftType: string;
+  wingspanM: number;
+  hazardScenario: 'clear_turn' | 'conflict_stop';
+  brief: string;
+}
+
+export const DEPARTURE_CASES: DepartureMarshallingCase[] = [
+  {
+    id: 'dep_2_b',
+    departingStand: '2',
+    targetTwy: 'B',
+    requiredMarshallerStand: '1',
+    aircraftType: 'A320',
+    wingspanM: 34.1,
+    hazardScenario: 'clear_turn',
+    brief: 'A320 (34,1 m) napušta poziciju 2 prema rulnoj stazi „B“. Postavi parkera-signalistu na susjednu poziciju.',
+  },
+  {
+    id: 'dep_3_b',
+    departingStand: '3',
+    targetTwy: 'B',
+    requiredMarshallerStand: '2',
+    aircraftType: 'B738',
+    wingspanM: 35.8,
+    hazardScenario: 'conflict_stop',
+    brief: 'B738 (35,8 m) napušta poziciju 3 prema rulnoj stazi „B“. Pazi na potencijalni kontakt sa parkiranim avionom.',
+  },
+  {
+    id: 'dep_2_a',
+    departingStand: '2',
+    targetTwy: 'A',
+    requiredMarshallerStand: '3',
+    aircraftType: 'B38M',
+    wingspanM: 35.9,
+    hazardScenario: 'clear_turn',
+    brief: 'B38M (35,9 m) napušta poziciju 2 prema rulnoj stazi „A“. Odredi poziciju parkera-signaliste.',
+  },
+  {
+    id: 'dep_5_b',
+    departingStand: '5',
+    targetTwy: 'B',
+    requiredMarshallerStand: '4',
+    aircraftType: 'A321',
+    wingspanM: 35.8,
+    hazardScenario: 'clear_turn',
+    brief: 'A321 (35,8 m) napušta poziciju 5 prema rulnoj stazi „B“. Postavi parkera-signalistu.',
+  },
+];
+
+export interface GAConflictRule {
+  stand: 'G1' | 'G2' | 'G3' | 'G4';
+  blockedBy: string[];
+  description: string;
+}
+
+export const GA_CONFLICT_RULES: GAConflictRule[] = [
+  {
+    stand: 'G1',
+    blockedBy: ['GA10', 'GA11', 'GA12'],
+    description: 'Parkiranje na poziciji G1 moguće je ako nisu parkirani vazduhoplovi na GA10, GA11 i GA12.',
+  },
+  {
+    stand: 'G2',
+    blockedBy: ['GA1', 'GA2', 'GA3', 'GA10', 'GA11', 'GA12'],
+    description: 'Parkiranje na poziciji G2 moguće je ako nisu parkirani vazduhoplovi na GA1, GA2, GA3, GA10, GA11 i GA12.',
+  },
+  {
+    stand: 'G3',
+    blockedBy: ['GA8', 'GA9', 'GA10', 'GA11', 'GA12'],
+    description: 'Parkiranje na poziciji G3 moguće je ako nisu parkirani vazduhoplovi na GA8, GA9, GA10, GA11 i GA12.',
+  },
+  {
+    stand: 'G4',
+    blockedBy: ['GA1', 'GA2', 'GA3', 'GA4', 'GA5', 'GA8', 'GA9', 'GA10', 'GA11', 'GA12'],
+    description: 'Parkiranje na poziciji G4 moguće je ako nisu parkirani na GA1–GA5 i GA8–GA12.',
+  },
+];
+
+export interface RadioLine {
+  speaker: 'KL' | 'FOLLOW ME' | 'Parker-signalista' | 'Vozač keteringa';
+  text: string;
+}
+
+export const RADIO_SCENARIO_2: RadioLine[] = [
+  { speaker: 'KL', text: '“FOLLOW ME”, toranj, potrebno je obezbijediti sigurno voženje vazduhoplova sa pozicije 6 do rulne staze “B”.' },
+  { speaker: 'FOLLOW ME', text: 'Toranj, imamo cistijernu kod parking-pozicije 3, po dolasku parkera-signaliste, biće odobreno voženje.' },
+  { speaker: 'FOLLOW ME', text: 'Parker-signalista, “FOLLOW ME”, potrebno je obezbijediti voženje pored vozila na parking poziciji 3.' },
+  { speaker: 'Parker-signalista', text: 'Toranj, parker-signalista stigao kod vozila na parking-poziciji 3, možete odobriti voženje.' },
+  { speaker: 'KL', text: 'Uredu, vazduhoplov sa pozicije 6 kreće prema “B”.' },
+];
+
+export const RADIO_SCENARIO_3: RadioLine[] = [
+  { speaker: 'KL', text: '“FOLLOW ME”, toranj, potrebno je obezbijediti sigurno voženje vazduhoplova sa pozicije 6 do rulne staze “B”.' },
+  { speaker: 'FOLLOW ME', text: 'Toranj, imamo vozilo keteringa koje je značajno zauzelo dio rulne staze, nije moguće da vazduhoplov sigurno prođe.' },
+  { speaker: 'FOLLOW ME', text: 'Vozač keteringa, “FOLLOW ME”, kada planirate da napustite prostor rulne staze?' },
+  { speaker: 'Vozač keteringa', text: '“FOLLOW ME”, za otprilike 5–7 min završavamo.' },
+  { speaker: 'FOLLOW ME', text: 'Toranj, “FOLLOW ME”, rulna staza će biti slobodna za 5–7 min.' },
+  { speaker: 'KL', text: 'Uredu, javite kad se oslobodi.' },
+  { speaker: 'FOLLOW ME', text: 'Toranj, vozilo keteringa je napustilo prostor rulne staze, slobodno je voženje za vazduhoplov sa pozicije 6 do B.' },
+];
+
+export interface GuideSection {
+  id: string;
+  category: 'zone' | 'odlazak' | 'dolazak' | 'ga' | 'odgovornosti';
+  title: string;
+  summary: string;
+  details: string[];
+  highlight?: string;
+}
+
+export const GUIDE_SECTIONS: GuideSection[] = [
+  {
+    id: 'g_purpose',
+    category: 'zone',
+    title: 'Svrha i područje primjene',
+    summary: 'Smanjenje rizika od nezgoda i nesreća prilikom navođenja vazduhoplova i kretanja vozila na platformi Tivat.',
+    details: [
+      'Primjenjuje se na osoblje Aerodroma Crne Gore (OC, prihvat i otprema, vatrogasno-spasilačka, bezbjednost, tehnička služba).',
+      'Obavezno i za eksterne učesnike: Jugopetrol, ketering, Air Montenegro tehnika, JAT Tehnika i ostali.',
+      'Koordinacija sa AKL definisana je Sporazumom o koordinaciji između Aerodroma Tivat i AKL Tivat.',
+    ],
+  },
+  {
+    id: 'g_zones',
+    category: 'zone',
+    title: 'Podjela operativnih površina i odobrenja',
+    summary: 'Tri nivoa nadležnosti: bez odobrenja (zeleno), odobrenje OC (žuto) i odobrenje KL (narandžasto).',
+    details: [
+      'Servisna saobraćajnica i parking pozicije — AD Tivat, nije potrebno odobrenje.',
+      'Rulna staza do parkirnog mjesta (glavna i GA platforma) — AD Tivat, potrebno odobrenje OC.',
+      'Rulne staze „A“ i „B“ i poletno-sletna staza — AKL Tivat, potrebno odobrenje KL.',
+    ],
+  },
+  {
+    id: 'g_dep_taxi',
+    category: 'odlazak',
+    title: 'Provjera rulne staze u odlasku',
+    summary: 'Tri scenarija nakon što posada zatraži odobrenje za startovanje.',
+    highlight: 'Minimalno sigurnosno razdvajanje za vazduhoplove C kategorije je 4,5 m.',
+    details: [
+      '1. Rulna staza slobodna — vozač „FOLLOW ME“ odmah javlja KL.',
+      '2. Zauzeta u manjem dijelu (≥ 4,5 m prolaz) — obavezno navođenje parkera-signaliste pored vozila. Nije dozvoljeno navođenje iz vozila „FOLLOW ME“.',
+      '3. Značajno zauzeta — vožnja nije moguća; utvrditi ETA oslobađanja (npr. 5–7 min). Izuzetno (SLOT, nedostatak pozicije), KL preko dispečera traži prekid opsluživanja.',
+    ],
+  },
+  {
+    id: 'g_dep_adjacent',
+    category: 'odlazak',
+    title: 'Zaštita susjednog vazduhoplova (33–36 m)',
+    summary: 'Obavezan parker-signalista na susjednoj poziciji za B736–B39M i A319–A321.',
+    highlight: 'Zabranjeno je pokazivati ALL CLEAR prije nego što vazduhoplov započne desni zaokret!',
+    details: [
+      'Prema rulnoj stazi „B“: polazak s 2 → signalista na 1; polazak s 3 → na 2; polazak s 5 → na 4.',
+      'Prema rulnoj stazi „A“: polazak s 1 → signalista na 2; polazak s 2 → na 3; polazak s 3 → na 4.',
+      'Signalizirati DESNI ZAOKRET odmah prije kretanja dok ne bude očigledno da nema kontakta. Pri najmanjoj sumnji: HITNO ZAUSTAVLJANJE.',
+    ],
+  },
+  {
+    id: 'g_priorities',
+    category: 'odlazak',
+    title: 'Prioriteti obezbjeđivanja sigurnog voženja',
+    summary: 'Redoslijed kojim se raspoređuje parker-signalista kada ima više prepreka.',
+    details: [
+      '1. Vazduhoplov parkiran pored vazduhoplova koji kreće (samo za raspon krila 33–36 m).',
+      '2. Vozilo ili sredstvo koje je najviše zauzelo prostor rulne staze (samo to 1 vozilo).',
+      '3. Ostala vozila koja manje zauzimaju prostor nije potrebno obezbjeđivati parkerom-signalistom.',
+    ],
+  },
+  {
+    id: 'g_arrival',
+    category: 'dolazak',
+    title: 'Dolazak na pozicije 1, 2 i 3 (33–36 m)',
+    summary: 'Strogo pravilo slobodne servisne saobraćajnice do potpunog zaustavljanja aviona.',
+    highlight: 'Servisna saobraćajnica ispred pozicija 1, 2 i 3 mora biti slobodna od vozila za B736–B38M, A319 i A320.',
+    details: [
+      'Kontrolor opsluživanja upozorava vozača i nalaže uklanjanje vozila prije ulaska vazduhoplova.',
+      'Svaki vozač vozila dužan je da NE pozicionira vozilo ispred pozicija 1, 2 i 3 dok se vazduhoplov ne zaustavi.',
+      'Ograničenje sa ICAO karte: TWY B i ACFT stand taxilane od pozicije 1 do 4 ograničeni su na raspon krila do 36 m.',
+    ],
+  },
+  {
+    id: 'g_ga',
+    category: 'ga',
+    title: 'Platforma generalne avijacije (3 režima)',
+    summary: 'Sopstveni pogon (G1–G6), avio-traktor (GA1–GA12) i kombinovani režim.',
+    highlight: 'Sopstveni pogon dozvoljen je samo za vazduhoplove raspona krila manjeg od 20 m.',
+    details: [
+      'Preko 20 m raspona krila: kretanje isključivo uz pomoć avio-traktora.',
+      'GA1–GA12: zabranjen sopstveni pogon osim za lake i ultralake vazduhoplove (MTOW < 2 t) uz slobodne susjedne pozicije.',
+      'G1 slobodno ako su prazne GA10, GA11, GA12. G2: GA1–GA3, GA10–GA12. G3: GA8–GA12. G4: GA1–GA5, GA8–GA12.',
+    ],
+  },
+  {
+    id: 'g_roles',
+    category: 'odgovornosti',
+    title: 'Odgovornosti i ovlašćenja',
+    summary: 'Jasna podjela zadataka između dispečera, FOLLOW ME, parkera-signaliste, vozača i kontrolora opsluživanja.',
+    details: [
+      'Dispečer saobraćaja: dodjeljuje pozicije po AIP-u, najavljuje promjene KL, odobrava režime na GA platformi.',
+      'Parker-signalista u „FOLLOW ME“: procjenjuje zauzetost, poziva drugog signalistu, prenosi ETA zauzetosti, obezbjeđuje susjedni vazduhoplov.',
+      'Parker-signalista pored vozila: dolazi na lokaciju, javlja KL da je stigao, navodi po centralnoj liniji ili zaustavlja. Ne smije navoditi iz vozila!',
+      'Vozač vozila: ne pozicionira vozilo ispred pozicija 1, 2 i 3 kod ulaska 33–36 m aviona.',
+      'Kontrolor opsluživanja: nalaže uklanjanje vozila i obavještava posade > 20 m na GA1–GA12 o obaveznom izvlačenju traktorom.',
+    ],
+  },
+];
+
+export interface QuizQuestion {
+  id: string;
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+}
+
+export const QUIZ_QUESTIONS: QuizQuestion[] = [
+  {
+    id: 'q1',
+    question: 'Koje odobrenje je potrebno za izlazak vozila na rulnu stazu do parkirnog mjesta?',
+    options: ['Nije potrebno odobrenje', 'Odobrenje Operativnog centra (OC)', 'Odobrenje Kontrolora letenja (KL)', 'Odobrenje Službe bezbjednosti'],
+    correctIndex: 1,
+    explanation: 'Rulna staza do parkirnog mjesta (žuta zona) je u nadležnosti AD Tivat i zahtijeva odobrenje OC.',
+  },
+  {
+    id: 'q2',
+    question: 'Koliko iznosi minimalno sigurnosno razdvajanje za vazduhoplove C kategorije pored parkiranog vozila?',
+    options: ['2,5 m', '3,5 m', '4,5 m', '7,5 m'],
+    correctIndex: 2,
+    explanation: 'Procedura propisuje sigurnosno razdvajanje od 4,5 m uz obavezno navođenje parkera-signaliste pored vozila.',
+  },
+  {
+    id: 'q3',
+    question: 'Koji znak NIJE dozvoljeno pokazivati prije nego što vazduhoplov (33–36 m) započne desni zaokret?',
+    options: ['Desni zaokret', 'All clear (kretanje u redu)', 'Hitno zaustavljanje', 'Svi znaci su dozvoljeni'],
+    correctIndex: 1,
+    explanation: 'ALL CLEAR se može protumačiti kao odobravanje pravolinijskog kretanja pri izlasku s pozicije, što je opasno.',
+  },
+  {
+    id: 'q4',
+    question: 'Ako vazduhoplov (33–36 m) polazi sa pozicije 2 prema rulnoj stazi „B“, gdje stoji parker-signalista?',
+    options: ['Na poziciji 1', 'Na poziciji 3', 'Na poziciji 4', 'U vozilu FOLLOW ME'],
+    correctIndex: 0,
+    explanation: 'Prema rulnoj stazi „B“, polazak s pozicije 2 zahtijeva parkera-signalistu na poziciji 1.',
+  },
+  {
+    id: 'q5',
+    question: 'Koji je prioritet broj 1 prilikom obezbjeđivanja sigurnog voženja vazduhoplova?',
+    options: [
+      'Najmanje vozilo na servisnoj cesti',
+      'Vozilo keteringa',
+      'Vazduhoplov parkiran pored vazduhoplova koji kreće (33–36 m)',
+      'Drugo vozilo na rulnoj stazi',
+    ],
+    correctIndex: 2,
+    explanation: 'Prvi prioritet je parkirani vazduhoplov pored aviona koji kreće (33–36 m), a drugi je vozilo koje najviše zauzima rulnu stazu.',
+  },
+  {
+    id: 'q6',
+    question: 'Koji uslov mora biti ispunjen za ulazak A320 (34 m) na pozicije 1, 2 i 3?',
+    options: [
+      'Hangar mora biti otvoren',
+      'Servisna saobraćajnica ispred te pozicije mora biti slobodna od vozila do zaustavljanja aviona',
+      'Vatrogasno vozilo mora biti na poziciji 5A',
+      'GA platforma mora biti prazna',
+    ],
+    correctIndex: 1,
+    explanation: 'Servisna saobraćajnica ispred pozicija 1, 2 i 3 mora biti slobodna od vozila dok se vazduhoplov ne zaustavi.',
+  },
+  {
+    id: 'q7',
+    question: 'Na platformi generalne avijacije, sopstveni pogon je dozvoljen samo za vazduhoplove raspona krila:',
+    options: ['Manjeg od 20 m', 'Do 33 m', 'Do 36 m', 'Do 52 m'],
+    correctIndex: 0,
+    explanation: 'Preko 20 m raspona krila kretanje na GA platformi je dozvoljeno isključivo uz pomoć avio-traktora.',
+  },
+  {
+    id: 'q8',
+    question: 'Koje pozicije moraju biti slobodne da bi se avion na sopstveni pogon parkirao na poziciju G1?',
+    options: ['GA1, GA2, GA3', 'GA10, GA11, GA12', 'GA4, GA5, GA6', 'GA7, GA8, GA9'],
+    correctIndex: 1,
+    explanation: 'Prema tački 5.3, parkiranje na poziciji G1 moguće je ako nisu parkirani vazduhoplovi na GA10, GA11 i GA12.',
+  },
+];
+
+export interface MissionMeta {
+  id: string;
+  number: string;
+  title: string;
+  subtitle: string;
+  cameraPreset: 'overview' | 'main' | 'marshal' | 'arrival' | 'ga' | 'followme';
+  badgeText: string;
+}
+
+export const MISSIONS: MissionMeta[] = [
+  {
+    id: 'zones',
+    number: '01',
+    title: 'Zone nadležnosti',
+    subtitle: 'Odobrenja AD Tivat, OC i AKL (KL)',
+    cameraPreset: 'overview',
+    badgeText: '5 zona',
+  },
+  {
+    id: 'departure_obstacle',
+    number: '02',
+    title: 'Odlazak: prepreka na stazi',
+    subtitle: 'Cistijerna (4,5 m) i ketering blokada',
+    cameraPreset: 'main',
+    badgeText: 'FOLLOW ME',
+  },
+  {
+    id: 'marshalling',
+    number: '03',
+    title: 'Signalizacija (33–36 m)',
+    subtitle: 'Susjedna pozicija i ručni znaci',
+    cameraPreset: 'marshal',
+    badgeText: '4 scenarija',
+  },
+  {
+    id: 'arrival_road',
+    number: '04',
+    title: 'Dolazak: pozicije 1, 2 i 3',
+    subtitle: 'Oslobodi servisnu saobraćajnicu',
+    cameraPreset: 'arrival',
+    badgeText: 'B738 / A320',
+  },
+  {
+    id: 'ga_combined',
+    number: '05',
+    title: 'Generalna avijacija',
+    subtitle: 'Kombinovani režim G1–G6 i GA1–GA12',
+    cameraPreset: 'ga',
+    badgeText: 'GA APN',
+  },
+  {
+    id: 'free_drive',
+    number: '06',
+    title: 'Slobodna vožnja',
+    subtitle: 'Vozi FOLLOW ME po cijeloj platformi',
+    cameraPreset: 'followme',
+    badgeText: '3D Sandbox',
+  },
+];

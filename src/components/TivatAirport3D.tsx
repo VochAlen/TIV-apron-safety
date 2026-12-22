@@ -1,0 +1,949 @@
+import React, { useEffect, useRef, useState } from 'react';
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import {
+  MAIN_STANDS,
+  ZoneAuthority,
+  ZONES,
+} from '../data/procedureData';
+import {
+  createAirliner,
+  createBaggageTug,
+  createBizJet,
+  createCateringTruck,
+  createFollowMeCar,
+  createFuelTanker,
+  createMarshaller,
+  createTivatEnvironment,
+  MarshallerPose,
+  updateMarshallerPose,
+} from '../three/models';
+import {
+  createApronTexture,
+  createCheckeredTexture,
+  createHazardHatchTexture,
+  createLabelSprite,
+} from '../three/textures';
+
+export type SceneMode =
+  | 'hero'
+  | 'zones'
+  | 'departure_obstacle'
+  | 'marshalling'
+  | 'arrival_road'
+  | 'ga_combined'
+  | 'free_drive';
+
+export type CameraPreset = 'default' | 'tower' | 'top' | 'chase';
+
+export interface DriveInput {
+  forward: number; // -1..1
+  turn: number; // -1..1
+}
+
+export interface SceneStateProps {
+  mode: SceneMode;
+  lightingMode: 'day' | 'golden';
+  cameraPreset: CameraPreset;
+  // Zones mission
+  activeZoneId?: string | null;
+  revealedZones?: Record<string, ZoneAuthority>;
+  // Departure obstacle mission
+  obstacleStep?: 'fuel_assess' | 'fuel_marshal' | 'fuel_go' | 'catering_assess' | 'catering_wait' | 'catering_go';
+  // Marshalling mission
+  departingStand?: string;
+  targetTwy?: 'A' | 'B';
+  marshallerStand?: string | null;
+  marshallerPose?: MarshallerPose;
+  aircraftRolling?: boolean;
+  aircraftEmergencyStop?: boolean;
+  // Arrival mission
+  arrivalStand?: string;
+  clearedVehicleIds?: string[];
+  arrivalProgress?: number; // 0..1
+  // GA mission
+  gaTargetStand?: 'G1' | 'G2' | 'G3' | 'G4';
+  gaSelectedBays?: string[];
+  gaCorrectBays?: string[];
+  gaWrongBays?: string[];
+  // Free drive
+  driveInputRef?: React.MutableRefObject<DriveInput>;
+  onZoneChanged?: (zoneName: string, authority: ZoneAuthority) => void;
+  onObjectClicked?: (tag: string) => void;
+}
+
+const _vec3 = new THREE.Vector3();
+const _targetPos = new THREE.Vector3();
+const _camGoal = new THREE.Vector3();
+
+const GA_BAY_COORDS: Record<string, { x: number; z: number; rotY: number }> = {
+  GA1: { x: 71.6, z: -9.0, rotY: 0 },
+  GA2: { x: 79.4, z: -9.0, rotY: 0 },
+  GA3: { x: 87.2, z: -9.0, rotY: 0 },
+  GA4: { x: 95.0, z: -9.0, rotY: 0 },
+  GA5: { x: 102.8, z: -9.0, rotY: 0 },
+  GA6: { x: 110.6, z: -9.0, rotY: 0 },
+  GA12: { x: 71.6, z: 9.0, rotY: Math.PI },
+  GA11: { x: 79.4, z: 9.0, rotY: Math.PI },
+  GA10: { x: 87.2, z: 9.0, rotY: Math.PI },
+  GA9: { x: 95.0, z: 9.0, rotY: Math.PI },
+  GA8: { x: 102.8, z: 9.0, rotY: Math.PI },
+  GA7: { x: 110.6, z: 9.0, rotY: Math.PI },
+};
+
+const G_STAND_COORDS: Record<string, { x: number; z: number }> = {
+  G1: { x: 75, z: 3.5 },
+  G2: { x: 75, z: -6.5 },
+  G3: { x: 91, z: 3.5 },
+  G4: { x: 91, z: -6.5 },
+  G5: { x: 107, z: 3.5 },
+  G6: { x: 107, z: -6.5 },
+};
+
+function detectZoneAt(x: number, z: number): { name: string; authority: ZoneAuthority } {
+  if (z >= 33) return { name: 'Poletno-sletna staza (PSS)', authority: 'kl' };
+  if (z >= 17 && z < 33) {
+    if (x < -58 || x > 32) return { name: 'Rulna staza A / B', authority: 'kl' };
+    return { name: 'Rulna staza A / B (granica)', authority: 'kl' };
+  }
+  if (z >= 8 && z < 17) return { name: 'Rulna staza do parkirnog mjesta', authority: 'oc' };
+  if (z >= -24 && z < -15) return { name: 'Servisna saobraćajnica', authority: 'free' };
+  return { name: 'Parking pozicije', authority: 'free' };
+}
+
+export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
+  const mountRef = useRef<HTMLDivElement | null>(null);
+  const stateRef = useRef<SceneStateProps>(props);
+  stateRef.current = props;
+
+  const [webglError, setWebglError] = useState<string | null>(null);
+  const [sceneReady, setSceneReady] = useState(false);
+
+  const lastCameraModeRef = useRef<string>('');
+  const cameraLerpingRef = useRef<boolean>(false);
+
+  // Trigger smooth camera move when mode, preset, or mission focus changes
+  useEffect(() => {
+    const key = `${props.mode}|${props.cameraPreset}|${props.departingStand ?? ''}|${props.arrivalStand ?? ''}|${props.gaTargetStand ?? ''}`;
+    if (key !== lastCameraModeRef.current) {
+      lastCameraModeRef.current = key;
+      cameraLerpingRef.current = true;
+    }
+  }, [props.mode, props.cameraPreset, props.departingStand, props.arrivalStand, props.gaTargetStand]);
+
+  useEffect(() => {
+    const container = mountRef.current;
+    if (!container) return;
+
+    const isSoftwareGl = (() => {
+      try {
+        const probe = document.createElement('canvas').getContext('webgl2');
+        if (!probe) return true;
+        const ext = probe.getExtension('WEBGL_debug_renderer_info');
+        const param = ext ? ext.UNMASKED_RENDERER_WEBGL : probe.RENDERER;
+        const gpu = String(probe.getParameter(param));
+        probe.getExtension('WEBGL_lose_context')?.loseContext();
+        return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+      } catch {
+        return true;
+      }
+    })();
+
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: !isSoftwareGl,
+        powerPreference: 'high-performance',
+      });
+    } catch {
+      setWebglError('3D prikaz nije dostupan na ovom uređaju. Koristite Priručnik i Kviz.');
+      return;
+    }
+
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = !isSoftwareGl;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.setSize(container.clientWidth || 390, container.clientHeight || 500);
+    container.innerHTML = '';
+    container.appendChild(renderer.domElement);
+
+    const onContextLost = (e: Event) => {
+      e.preventDefault();
+      setWebglError('WebGL kontekst je prekinut. Osvježite ekran.');
+    };
+    const onContextRestored = () => {
+      setWebglError(null);
+    };
+    renderer.domElement.addEventListener('webglcontextlost', onContextLost);
+    renderer.domElement.addEventListener('webglcontextrestored', onContextRestored);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xcde4f7);
+    scene.fog = new THREE.Fog(0xcde4f7, 155, 420);
+
+    // Studio environment map for crisp metal & glass reflections
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+    pmremGenerator.dispose();
+
+    const camera = new THREE.PerspectiveCamera(
+      46,
+      (container.clientWidth || 390) / (container.clientHeight || 500),
+      0.5,
+      800
+    );
+    camera.position.set(16, 42, 72);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = !isSoftwareGl;
+    controls.dampingFactor = 0.07;
+    controls.maxPolarAngle = Math.PI * 0.46;
+    controls.minPolarAngle = 0.14;
+    controls.minDistance = 14;
+    controls.maxDistance = 175;
+    controls.target.set(0, 0, 2);
+    controls.addEventListener('start', () => {
+      cameraLerpingRef.current = false;
+    });
+
+    // Warm/Cool 3-point outdoor lighting rig
+    const hemi = new THREE.HemisphereLight(0xcbe8ff, 0x6b7c5e, 0.95);
+    scene.add(hemi);
+
+    const sunLight = new THREE.DirectionalLight(0xfff1d6, 2.0);
+    sunLight.position.set(-70, 95, 55);
+    sunLight.castShadow = !isSoftwareGl;
+    sunLight.shadow.mapSize.width = 2048;
+    sunLight.shadow.mapSize.height = 2048;
+    sunLight.shadow.camera.left = -125;
+    sunLight.shadow.camera.right = 125;
+    sunLight.shadow.camera.top = 75;
+    sunLight.shadow.camera.bottom = -75;
+    sunLight.shadow.camera.near = 10;
+    sunLight.shadow.camera.far = 260;
+    sunLight.shadow.bias = -0.0005;
+    sunLight.shadow.normalBias = 0.025;
+    scene.add(sunLight);
+
+    const rimLight = new THREE.DirectionalLight(0x8ec5fc, 0.55);
+    rimLight.position.set(80, 40, -90);
+    scene.add(rimLight);
+
+    // Ground apron mesh with procedural Tivat ICAO layout
+    const maxAniso = renderer.capabilities.getMaxAnisotropy();
+    const apronTex = createApronTexture(maxAniso);
+    const groundMat = new THREE.MeshStandardMaterial({ map: apronTex, roughness: 0.92, metalness: 0.02 });
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(260, 140), groundMat);
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    // Extended surrounding coastal plain so no edge ever drops into void
+    const farGround = new THREE.Mesh(
+      new THREE.PlaneGeometry(1400, 1400),
+      new THREE.MeshStandardMaterial({ color: 0x5c774d, roughness: 0.98 })
+    );
+    farGround.rotation.x = -Math.PI / 2;
+    farGround.position.y = -0.18;
+    scene.add(farGround);
+
+    // Airport buildings, mountains, Adriatic sea, instanced cypress trees
+    const envGroup = createTivatEnvironment();
+    scene.add(envGroup);
+
+    // Crisp landmark floating labels
+    const labelT2 = createLabelSprite('TERMINAL 2', '#0B3B60', '#FFFFFF', 1.1);
+    labelT2.position.set(-54, 13.5, -35);
+    scene.add(labelT2);
+
+    const labelT1 = createLabelSprite('TERMINAL 1', '#0B3B60', '#FFFFFF', 1.1);
+    labelT1.position.set(-8, 14.5, -36);
+    scene.add(labelT1);
+
+    const labelTwr = createLabelSprite('TWR / AKL', '#B91C1C', '#FFFFFF', 1.05);
+    labelTwr.position.set(22, 32, -36);
+    scene.add(labelTwr);
+
+    const labelFire = createLabelSprite('VATROGASCI', '#991B1B', '#FFFFFF', 0.95);
+    labelFire.position.set(46, 11.5, -34);
+    scene.add(labelFire);
+
+    const labelHangar = createLabelSprite('HANGAR', '#1E3A5F', '#FFFFFF', 0.95);
+    labelHangar.position.set(78, 14.5, -34);
+    scene.add(labelHangar);
+
+    // Zone authority overlays (Page 7)
+    const hatchTex = createHazardHatchTexture(maxAniso);
+    const zoneOverlays: Record<string, THREE.Mesh> = {};
+    const makeZonePlane = (
+      id: string,
+      w: number,
+      d: number,
+      x: number,
+      z: number,
+      color: number,
+      useHatch = false
+    ) => {
+      const mat = new THREE.MeshBasicMaterial({
+        color,
+        map: useHatch ? hatchTex : undefined,
+        transparent: true,
+        opacity: 0.42,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
+      });
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat);
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(x, 0.08, z);
+      m.userData = { clickTag: `zone:${id}` };
+      scene.add(m);
+      zoneOverlays[id] = m;
+    };
+    makeZonePlane('service_road', 206, 8.6, 11, -19.5, 0x22c55e);
+    makeZonePlane('stands', 150, 22, -10, -2, 0x22c55e);
+    makeZonePlane('stand_taxilane', 148, 10, -10, 12.5, 0xfacc15);
+    makeZonePlane('twy_ab', 180, 15.5, -10, 26, 0xf97316, true);
+    makeZonePlane('runway', 256, 25, 0, 47, 0xea580c, true);
+
+    // Interactive stand markers (used in Marshalling mission)
+    const clickables: THREE.Object3D[] = Object.values(zoneOverlays);
+    const standPads: Record<string, THREE.Mesh> = {};
+    MAIN_STANDS.forEach((s) => {
+      const pad = new THREE.Mesh(
+        new THREE.RingGeometry(4.2, 5.8, 28),
+        new THREE.MeshBasicMaterial({
+          color: 0x38bdf8,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.0,
+          depthWrite: false,
+        })
+      );
+      pad.rotation.x = -Math.PI / 2;
+      pad.position.set(s.x, 0.14, s.z + 1.5);
+      pad.userData = { clickTag: `stand:${s.id}` };
+      scene.add(pad);
+      standPads[s.id] = pad;
+      clickables.push(pad);
+    });
+
+    // Parked airliners for Main Apron
+    const parkedAirliners: Record<string, ReturnType<typeof createAirliner>> = {};
+    const liveryPalette: Record<string, [number, number]> = {
+      '1': [0x0b3b60, 0x2aa9e0],
+      '2': [0x1e40af, 0xf59e0b],
+      '3': [0x0f766e, 0x14b8a6],
+      '4': [0x991b1b, 0xf8fafc],
+      '5': [0x0b3b60, 0xe11d48],
+      '6': [0x0b3b60, 0x2aa9e0],
+    };
+
+    ['1', '2', '3', '4', '5', '6'].forEach((sid) => {
+      const spec = MAIN_STANDS.find((s) => s.id === sid)!;
+      const [liv, acc] = liveryPalette[sid];
+      const ac = createAirliner(liv, acc, 0.35);
+      ac.group.position.set(spec.x, 0, spec.z - 2.5);
+      ac.group.rotation.y = Math.PI; // Nose facing Terminal/Service Road (-Z)
+      scene.add(ac.group);
+      parkedAirliners[sid] = ac;
+    });
+
+    // Active Taxi / Arrival hero airliner
+    const heroJet = createAirliner(0x0b3b60, 0x2aa9e0, 0.36);
+    heroJet.group.position.set(-40, 0, 12.5);
+    heroJet.group.rotation.y = Math.PI / 2;
+    scene.add(heroJet.group);
+
+    // FOLLOW ME vehicle
+    const checkeredTex = createCheckeredTexture(maxAniso);
+    const followMe = createFollowMeCar(checkeredTex);
+    followMe.group.position.set(16, 0, 14);
+    followMe.group.rotation.y = Math.PI / 2;
+    scene.add(followMe.group);
+
+    // Obstacle vehicles (Mission 2)
+    const fuelTanker = createFuelTanker();
+    fuelTanker.position.set(14, 0, 8.2);
+    fuelTanker.rotation.y = Math.PI * 0.48;
+    scene.add(fuelTanker);
+
+    const cateringTruck = createCateringTruck();
+    cateringTruck.position.set(18, 0, 12.2);
+    cateringTruck.rotation.y = Math.PI * 0.5;
+    scene.add(cateringTruck);
+
+    // 4.5m clearance safety ring around obstacle
+    const safetyRing = new THREE.Mesh(
+      new THREE.RingGeometry(4.4, 5.1, 32),
+      new THREE.MeshBasicMaterial({ color: 0x22c55e, side: THREE.DoubleSide, transparent: true, opacity: 0.72, depthWrite: false })
+    );
+    safetyRing.rotation.x = -Math.PI / 2;
+    safetyRing.position.set(14, 0.16, 8.2);
+    safetyRing.visible = false;
+    scene.add(safetyRing);
+
+    // Arrival service-road blocking vehicles (Mission 4)
+    const arrivalVehicles: Record<string, { obj: THREE.Object3D; baseX: number; baseZ: number; clearX: number; clearZ: number }> = {};
+    const mkArrVeh = (id: string, obj: THREE.Object3D, x: number, z: number, rotY: number, cx: number, cz: number) => {
+      obj.position.set(x, 0, z);
+      obj.rotation.y = rotY;
+      obj.traverse((child) => {
+        child.userData = { clickTag: `veh:${id}` };
+      });
+      scene.add(obj);
+      clickables.push(obj);
+      arrivalVehicles[id] = { obj, baseX: x, baseZ: z, clearX: cx, clearZ: cz };
+    };
+    mkArrVeh('arr_fuel', createFuelTanker(), 34, -18.5, Math.PI / 2, 6, -18.5);
+    mkArrVeh('arr_catering', createCateringTruck(), 27, -20.5, Math.PI / 2, -2, -20.5);
+    mkArrVeh('arr_tug', createBaggageTug(), 40, -17.8, -Math.PI / 2, 64, -18.5);
+
+    // Articulated Parker-signalista (Marshaller)
+    const marshaller = createMarshaller();
+    marshaller.group.position.set(52, 0, 5);
+    scene.add(marshaller.group);
+
+    // General Aviation aircraft & clickable bay pads (Mission 5)
+    const gaPadMeshes: Record<string, THREE.Mesh> = {};
+    const gaJets: Record<string, THREE.Group> = {};
+    Object.entries(GA_BAY_COORDS).forEach(([bayId, c]) => {
+      const pad = new THREE.Mesh(
+        new THREE.PlaneGeometry(6.8, 8.6),
+        new THREE.MeshBasicMaterial({
+          color: 0x38bdf8,
+          transparent: true,
+          opacity: 0.25,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+          polygonOffsetUnits: -1,
+        })
+      );
+      pad.rotation.x = -Math.PI / 2;
+      pad.position.set(c.x, 0.14, c.z);
+      pad.userData = { clickTag: `ga:${bayId}` };
+      scene.add(pad);
+      gaPadMeshes[bayId] = pad;
+      clickables.push(pad);
+
+      // Put decorative GA jets on some outer bays so the GA apron looks alive
+      const heavy = bayId === 'GA1' || bayId === 'GA3' || bayId === 'GA11';
+      const jet = createBizJet(heavy, heavy ? 0x0b3b60 : 0x0f766e);
+      jet.position.set(c.x, 0, c.z);
+      jet.rotation.y = c.rotY;
+      jet.visible = false;
+      scene.add(jet);
+      gaJets[bayId] = jet;
+    });
+
+    // Target G stand ring for GA mission
+    const gaTargetRing = new THREE.Mesh(
+      new THREE.RingGeometry(4.0, 5.2, 28),
+      new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide, transparent: true, opacity: 0.9, depthWrite: false })
+    );
+    gaTargetRing.rotation.x = -Math.PI / 2;
+    gaTargetRing.position.set(75, 0.18, 3.5);
+    gaTargetRing.visible = false;
+    scene.add(gaTargetRing);
+
+    // Pre-compile shaders on GPU for instant first frame
+    if (!isSoftwareGl) {
+      renderer.compile(scene, camera);
+    }
+
+    // Raycasting pointer handler (supports tap + mouse click, ignores orbit drag)
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let downX = 0;
+    let downY = 0;
+    const onPointerDown = (e: PointerEvent) => {
+      downX = e.clientX;
+      downY = e.clientY;
+    };
+    const onPointerUp = (e: PointerEvent) => {
+      if (Math.hypot(e.clientX - downX, e.clientY - downY) > 10) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(clickables, true);
+      for (const hit of hits) {
+        let obj: THREE.Object3D | null = hit.object;
+        while (obj) {
+          if (obj.userData && typeof obj.userData.clickTag === 'string') {
+            if (obj.visible) {
+              stateRef.current.onObjectClicked?.(obj.userData.clickTag);
+              return;
+            }
+          }
+          obj = obj.parent;
+        }
+      }
+    };
+    renderer.domElement.addEventListener('pointerdown', onPointerDown);
+    renderer.domElement.addEventListener('pointerup', onPointerUp);
+
+    // Keyboard controls for Free Drive
+    const keys: Record<string, boolean> = {};
+    const onKeyDown = (e: KeyboardEvent) => {
+      keys[e.code] = true;
+    };
+    const onKeyUp = (e: KeyboardEvent) => {
+      keys[e.code] = false;
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+
+    // ResizeObserver for crisp mobile/desktop responsiveness
+    const ro = new ResizeObserver(() => {
+      const w = container.clientWidth || 390;
+      const h = container.clientHeight || 500;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    });
+    ro.observe(container);
+
+    // Animation loop state
+    let frameId = 0;
+    let disposed = false;
+    let lastTime = performance.now();
+    let elapsed = 0;
+    let lastZoneText = '';
+    const driveState = { x: 0, z: -19, yaw: Math.PI / 2, speed: 0 };
+    const rollingOffset = { value: 0 };
+
+    function afterDraw(cb: () => void) {
+      const gl = renderer.getContext() as WebGL2RenderingContext;
+      const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      gl.flush();
+      const poll = () => {
+        if (disposed) return;
+        const st = sync && gl.getSyncParameter(sync, gl.SYNC_STATUS);
+        if (st === gl.UNSIGNALED) {
+          frameId = window.setTimeout(poll, 5);
+        } else {
+          if (sync) gl.deleteSync(sync);
+          frameId = window.setTimeout(cb, 80);
+        }
+      };
+      frameId = window.setTimeout(poll, 5);
+    }
+
+    function applyLighting(mode: 'day' | 'golden') {
+      if (mode === 'golden') {
+        scene.background = new THREE.Color(0xf2c69c);
+        (scene.fog as THREE.Fog).color.set(0xf2c69c);
+        sunLight.color.set(0xffbe7b);
+        sunLight.intensity = 1.9;
+        sunLight.position.set(-115, 38, 45);
+        hemi.color.set(0xffd7b0);
+        hemi.groundColor.set(0x475569);
+        hemi.intensity = 0.72;
+      } else {
+        scene.background = new THREE.Color(0xcde4f7);
+        (scene.fog as THREE.Fog).color.set(0xcde4f7);
+        sunLight.color.set(0xfff1d6);
+        sunLight.intensity = 2.05;
+        sunLight.position.set(-70, 95, 55);
+        hemi.color.set(0xcbe8ff);
+        hemi.groundColor.set(0x6b7c5e);
+        hemi.intensity = 0.95;
+      }
+    }
+
+    function tick() {
+      if (disposed) return;
+      const now = performance.now();
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      elapsed += dt;
+
+      const s = stateRef.current;
+      applyLighting(s.lightingMode);
+
+      // Beacon pulses
+      const beaconGlow = 0.4 + Math.pow(Math.sin(elapsed * 7), 4) * 2.2;
+      (followMe.lightbar.material as THREE.MeshStandardMaterial).emissiveIntensity = 0.5 + beaconGlow * 0.55;
+      (heroJet.beacon.material as THREE.MeshStandardMaterial).emissiveIntensity = beaconGlow;
+      Object.values(parkedAirliners).forEach((ac, idx) => {
+        const b = 0.3 + Math.pow(Math.sin(elapsed * 5 + idx), 4) * 1.6;
+        (ac.beacon.material as THREE.MeshStandardMaterial).emissiveIntensity = b;
+      });
+
+      // Reset mode-specific visibility before applying active mode rules
+      Object.values(zoneOverlays).forEach((m) => {
+        m.visible = s.mode === 'zones';
+      });
+      Object.values(standPads).forEach((m) => {
+        (m.material as THREE.MeshBasicMaterial).opacity = 0;
+        m.visible = s.mode === 'marshalling';
+      });
+      Object.values(gaPadMeshes).forEach((m) => {
+        m.visible = s.mode === 'ga_combined';
+      });
+      Object.values(gaJets).forEach((g) => {
+        g.visible = s.mode === 'ga_combined';
+      });
+      gaTargetRing.visible = s.mode === 'ga_combined';
+      fuelTanker.visible = s.mode === 'departure_obstacle' || s.mode === 'hero' || s.mode === 'free_drive';
+      cateringTruck.visible = s.mode === 'departure_obstacle' || s.mode === 'free_drive';
+      safetyRing.visible = false;
+      Object.values(arrivalVehicles).forEach((v) => {
+        v.obj.visible = s.mode === 'arrival_road';
+      });
+      marshaller.group.visible = s.mode === 'marshalling' || s.mode === 'departure_obstacle' || s.mode === 'hero';
+      heroJet.group.visible = s.mode !== 'zones';
+
+      // Default parked airliner visibility
+      Object.entries(parkedAirliners).forEach(([id, ac]) => {
+        ac.group.visible = true;
+        if (s.mode === 'arrival_road' && id === s.arrivalStand) {
+          ac.group.visible = false;
+        }
+        if (s.mode === 'departure_obstacle' && id === '6') {
+          ac.group.visible = false;
+        }
+        if (s.mode === 'marshalling' && id === s.departingStand) {
+          ac.group.visible = false;
+        }
+      });
+
+      // Mode behaviors
+      if (s.mode === 'hero') {
+        // Gentle scenic taxiing along Stand Taxilane
+        const tx = -65 + ((elapsed * 5.2) % 120);
+        heroJet.group.position.set(tx, 0, 12.5);
+        heroJet.group.rotation.y = Math.PI / 2;
+
+        followMe.group.position.set(tx + 14, 0, 12.5);
+        followMe.group.rotation.y = Math.PI / 2;
+
+        fuelTanker.position.set(14, 0, -18.5);
+        fuelTanker.rotation.y = Math.PI / 2;
+
+        marshaller.group.position.set(52, 0, 5.5);
+        marshaller.group.rotation.y = 0;
+        updateMarshallerPose(marshaller, 'right_turn', elapsed);
+
+        // Slow cinematic orbit
+        const angle = Math.sin(elapsed * 0.14) * 0.42;
+        _camGoal.set(Math.sin(angle) * 86 + 6, 38, Math.cos(angle) * 78);
+        _targetPos.set(4, 2, -2);
+        camera.position.x = THREE.MathUtils.damp(camera.position.x, _camGoal.x, 1.8, dt);
+        camera.position.y = THREE.MathUtils.damp(camera.position.y, _camGoal.y, 1.8, dt);
+        camera.position.z = THREE.MathUtils.damp(camera.position.z, _camGoal.z, 1.8, dt);
+        controls.target.lerp(_targetPos, 1 - Math.exp(-2 * dt));
+      } else if (s.mode === 'zones') {
+        Object.entries(zoneOverlays).forEach(([zid, mesh]) => {
+          const mat = mesh.material as THREE.MeshBasicMaterial;
+          const isActive = s.activeZoneId === zid;
+          const isRev = Boolean(s.revealedZones?.[zid]);
+          if (isActive) {
+            mat.opacity = 0.56 + Math.sin(elapsed * 5) * 0.16;
+          } else if (isRev) {
+            mat.opacity = 0.48;
+          } else {
+            mat.opacity = 0.24;
+          }
+        });
+        followMe.group.position.set(-20, 0, -19.5);
+        followMe.group.rotation.y = Math.PI / 2;
+      } else if (s.mode === 'departure_obstacle') {
+        const step = s.obstacleStep ?? 'fuel_assess';
+        const isFuelPhase = step.startsWith('fuel_');
+        fuelTanker.visible = isFuelPhase;
+        cateringTruck.visible = !isFuelPhase;
+        fuelTanker.position.set(14, 0, 8.2);
+        fuelTanker.rotation.y = Math.PI * 0.48;
+
+        if (step === 'catering_go') {
+          cateringTruck.position.x = THREE.MathUtils.damp(cateringTruck.position.x, 18, 2.2, dt);
+          cateringTruck.position.z = THREE.MathUtils.damp(cateringTruck.position.z, -18.5, 2.2, dt);
+        } else {
+          cateringTruck.position.set(18, 0, 12.2);
+        }
+
+        // Safety 4.5m ring around fuel tanker
+        if (isFuelPhase) {
+          safetyRing.visible = true;
+          safetyRing.position.set(14, 0.18, 8.2);
+          (safetyRing.material as THREE.MeshBasicMaterial).color.set(
+            step === 'fuel_marshal' || step === 'fuel_go' ? 0x22c55e : 0xfacc15
+          );
+        }
+
+        // Marshaller position for fuel phase
+        marshaller.group.visible = step === 'fuel_marshal' || step === 'fuel_go';
+        marshaller.group.position.set(14, 0, 11.4);
+        marshaller.group.rotation.y = -Math.PI * 0.15;
+        updateMarshallerPose(marshaller, step === 'fuel_go' ? 'right_turn' : 'idle', elapsed);
+
+        // Departing A320 from Stand 6 towards TWY B
+        const targetX = step === 'fuel_go' || step === 'catering_go' ? 38 : -53;
+        const targetZ = step === 'fuel_go' || step === 'catering_go' ? 12.5 : -2;
+        heroJet.group.position.x = THREE.MathUtils.damp(heroJet.group.position.x, targetX, 0.9, dt);
+        heroJet.group.position.z = THREE.MathUtils.damp(heroJet.group.position.z, targetZ, 1.3, dt);
+        heroJet.group.rotation.y = Math.PI / 2;
+
+        followMe.group.position.set(4, 0, 14.5);
+        followMe.group.rotation.y = Math.PI / 2;
+      } else if (s.mode === 'marshalling') {
+        const depStandSpec = MAIN_STANDS.find((st) => st.id === (s.departingStand ?? '2'))!;
+        const isGoingB = (s.targetTwy ?? 'B') === 'B';
+
+        if (!s.aircraftRolling) {
+          rollingOffset.value = 0;
+        } else if (!s.aircraftEmergencyStop) {
+          rollingOffset.value = Math.min(1, rollingOffset.value + dt * 0.25);
+        }
+
+        // Curve slightly out from stand into right turn toward TWY A or B
+        const p = rollingOffset.value;
+        const dir = isGoingB ? 1 : -1;
+        heroJet.group.position.set(
+          depStandSpec.x + dir * p * p * 16,
+          0,
+          depStandSpec.z - 2.5 + p * 14
+        );
+        heroJet.group.rotation.y = Math.PI - dir * p * 1.1;
+
+        // Highlight clickable adjacent stands
+        MAIN_STANDS.forEach((st) => {
+          const pad = standPads[st.id];
+          if (!pad) return;
+          const mat = pad.material as THREE.MeshBasicMaterial;
+          if (st.id === s.marshallerStand) {
+            mat.color.set(0x22c55e);
+            mat.opacity = 0.8;
+          } else if (st.id === s.departingStand) {
+            mat.color.set(0xfacc15);
+            mat.opacity = 0.55;
+          } else {
+            mat.color.set(0x38bdf8);
+            mat.opacity = 0.28 + Math.sin(elapsed * 4) * 0.08;
+          }
+        });
+
+        // Show marshaller on chosen stand
+        if (s.marshallerStand) {
+          const mSpec = MAIN_STANDS.find((st) => st.id === s.marshallerStand);
+          if (mSpec) {
+            marshaller.group.visible = true;
+            marshaller.group.position.set(mSpec.x, 0, mSpec.z + 4.8);
+            marshaller.group.rotation.y = 0; // Facing camera/pilot clearly
+            updateMarshallerPose(marshaller, s.marshallerPose ?? 'idle', elapsed);
+          }
+        } else {
+          marshaller.group.visible = false;
+        }
+
+        followMe.group.position.set(depStandSpec.x + dir * 24, 0, 15);
+        followMe.group.rotation.y = Math.PI / 2;
+      } else if (s.mode === 'arrival_road') {
+        const arrSpec = MAIN_STANDS.find((st) => st.id === (s.arrivalStand ?? '2'))!;
+        const cleared = s.clearedVehicleIds ?? [];
+        const p = s.arrivalProgress ?? 0;
+
+        // Animate arriving A320 from Stand Taxilane into Stand 1/2/3
+        const zGoal = THREE.MathUtils.lerp(13, arrSpec.z - 2.5, p);
+        heroJet.group.position.set(arrSpec.x, 0, zGoal);
+        heroJet.group.rotation.y = Math.PI;
+
+        // Smoothly drive cleared vehicles off the red-hatched Service Road
+        Object.entries(arrivalVehicles).forEach(([vid, v]) => {
+          const isCleared = cleared.includes(vid);
+          const gx = isCleared ? v.clearX : v.baseX;
+          const gz = isCleared ? v.clearZ : v.baseZ;
+          v.obj.position.x = THREE.MathUtils.damp(v.obj.position.x, gx, 2.4, dt);
+          v.obj.position.z = THREE.MathUtils.damp(v.obj.position.z, gz, 2.4, dt);
+        });
+
+        followMe.group.position.set(arrSpec.x - 10, 0, 9.5);
+        followMe.group.rotation.y = -Math.PI / 2;
+      } else if (s.mode === 'ga_combined') {
+        const tgt = G_STAND_COORDS[s.gaTargetStand ?? 'G1'];
+        gaTargetRing.position.set(tgt.x, 0.2, tgt.z);
+
+        Object.entries(gaPadMeshes).forEach(([bayId, mesh]) => {
+          const mat = mesh.material as THREE.MeshBasicMaterial;
+          if (s.gaWrongBays?.includes(bayId)) {
+            mat.color.set(0xef4444);
+            mat.opacity = 0.72;
+          } else if (s.gaCorrectBays?.includes(bayId)) {
+            mat.color.set(0x22c55e);
+            mat.opacity = 0.68;
+          } else if (s.gaSelectedBays?.includes(bayId)) {
+            mat.color.set(0x2563eb);
+            mat.opacity = 0.62;
+          } else {
+            mat.color.set(0x38bdf8);
+            mat.opacity = 0.22;
+          }
+        });
+
+        // Show target small jet approaching G stand
+        heroJet.group.visible = false;
+        followMe.group.position.set(62, 0, 14);
+        followMe.group.rotation.y = Math.PI / 2;
+      } else if (s.mode === 'free_drive') {
+        // Combine keyboard + mobile touch joystick/buttons
+        let fwd = s.driveInputRef?.current.forward ?? 0;
+        let turn = s.driveInputRef?.current.turn ?? 0;
+        if (keys['KeyW'] || keys['ArrowUp']) fwd += 1;
+        if (keys['KeyS'] || keys['ArrowDown']) fwd -= 1;
+        if (keys['KeyA'] || keys['ArrowLeft']) turn += 1;
+        if (keys['KeyD'] || keys['ArrowRight']) turn -= 1;
+        fwd = THREE.MathUtils.clamp(fwd, -1, 1);
+        turn = THREE.MathUtils.clamp(turn, -1, 1);
+
+        const targetSpeed = fwd * 18;
+        driveState.speed = THREE.MathUtils.damp(driveState.speed, targetSpeed, 5, dt);
+        if (Math.abs(driveState.speed) > 0.3 || Math.abs(turn) > 0.1) {
+          driveState.yaw += turn * 1.9 * dt * (driveState.speed >= -0.2 ? 1 : -1);
+        }
+        driveState.x = THREE.MathUtils.clamp(driveState.x + Math.sin(driveState.yaw) * driveState.speed * dt, -110, 114);
+        driveState.z = THREE.MathUtils.clamp(driveState.z + Math.cos(driveState.yaw) * driveState.speed * dt, -23.5, 56);
+
+        followMe.group.position.set(driveState.x, 0, driveState.z);
+        followMe.group.rotation.y = driveState.yaw;
+
+        // Smooth chase camera when in chase preset
+        if (s.cameraPreset === 'chase') {
+          _camGoal.set(
+            driveState.x - Math.sin(driveState.yaw) * 18,
+            11.5,
+            driveState.z - Math.cos(driveState.yaw) * 18
+          );
+          camera.position.x = THREE.MathUtils.damp(camera.position.x, _camGoal.x, 4, dt);
+          camera.position.y = THREE.MathUtils.damp(camera.position.y, _camGoal.y, 4, dt);
+          camera.position.z = THREE.MathUtils.damp(camera.position.z, _camGoal.z, 4, dt);
+          _vec3.set(driveState.x, 1.5, driveState.z);
+          controls.target.lerp(_vec3, 1 - Math.exp(-6 * dt));
+        }
+
+        const zInfo = detectZoneAt(driveState.x, driveState.z);
+        if (zInfo.name !== lastZoneText) {
+          lastZoneText = zInfo.name;
+          s.onZoneChanged?.(zInfo.name, zInfo.authority);
+        }
+
+        // Ambient taxiing jet
+        heroJet.group.position.set(-55 + ((elapsed * 4.5) % 105), 0, 12.5);
+        heroJet.group.rotation.y = Math.PI / 2;
+      }
+
+      // Smooth scripted camera preset transitions (canceled on user orbit drag)
+      if (s.mode !== 'hero' && cameraLerpingRef.current) {
+        if (s.cameraPreset === 'top') {
+          _camGoal.set(s.mode === 'ga_combined' ? 91 : 0, 108, 6);
+          _targetPos.set(s.mode === 'ga_combined' ? 91 : 0, 0, 0);
+        } else if (s.cameraPreset === 'tower') {
+          _camGoal.set(22, 26, -30);
+          _targetPos.set(s.mode === 'ga_combined' ? 91 : 12, 0, 6);
+        } else if (s.mode === 'ga_combined') {
+          _camGoal.set(91, 44, 42);
+          _targetPos.set(91, 0, 0);
+        } else if (s.mode === 'marshalling') {
+          const st = MAIN_STANDS.find((item) => item.id === (s.departingStand ?? '2'))!;
+          _camGoal.set(st.x + 8, 22, 34);
+          _targetPos.set(st.x + 2, 2, 2);
+        } else if (s.mode === 'arrival_road') {
+          const st = MAIN_STANDS.find((item) => item.id === (s.arrivalStand ?? '2'))!;
+          _camGoal.set(st.x + 12, 28, 30);
+          _targetPos.set(st.x, 0, -8);
+        } else if (s.mode === 'departure_obstacle') {
+          _camGoal.set(8, 29, 44);
+          _targetPos.set(4, 0, 9);
+        } else if (s.mode === 'zones') {
+          _camGoal.set(0, 68, 72);
+          _targetPos.set(0, 0, 8);
+        } else {
+          _camGoal.set(driveState.x, 38, driveState.z + 44);
+          _targetPos.set(driveState.x, 0, driveState.z);
+        }
+
+        camera.position.x = THREE.MathUtils.damp(camera.position.x, _camGoal.x, 4.0, dt);
+        camera.position.y = THREE.MathUtils.damp(camera.position.y, _camGoal.y, 4.0, dt);
+        camera.position.z = THREE.MathUtils.damp(camera.position.z, _camGoal.z, 4.0, dt);
+        controls.target.lerp(_targetPos, 1 - Math.exp(-5 * dt));
+
+        if (camera.position.distanceTo(_camGoal) < 0.8) {
+          cameraLerpingRef.current = false;
+        }
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+
+      if (isSoftwareGl) {
+        afterDraw(tick);
+      } else {
+        frameId = requestAnimationFrame(tick);
+      }
+    }
+
+    setSceneReady(true);
+    tick();
+
+    return () => {
+      disposed = true;
+      cancelAnimationFrame(frameId);
+      clearTimeout(frameId);
+      ro.disconnect();
+      renderer.domElement.removeEventListener('pointerdown', onPointerDown);
+      renderer.domElement.removeEventListener('pointerup', onPointerUp);
+      renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
+      renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      controls.dispose();
+      apronTex.dispose();
+      checkeredTex.dispose();
+      hatchTex.dispose();
+      renderer.dispose();
+    };
+  }, []);
+
+  if (webglError) {
+    return (
+      <div className="flex h-full w-full flex-col items-center justify-center bg-[#DCE8F2] p-6 text-center text-[#0E2439]">
+        <p className="font-display text-2xl font-bold">3D scena nije dostupna</p>
+        <p className="mt-2 max-w-sm text-sm text-[#38516A]">{webglError}</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative h-full w-full overflow-hidden bg-[#CDE4F7]">
+      {!sceneReady && (
+        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[#CDE4F7]">
+          <div className="h-10 w-10 animate-spin rounded-full border-4 border-[#0B3B60]/20 border-t-[#0B3B60]" />
+          <p className="text-sm font-medium text-[#0B3B60]">Učitavanje 3D platforme Tivat...</p>
+        </div>
+      )}
+      <div ref={mountRef} className="h-full w-full touch-none" aria-label="3D prikaz platforme Aerodroma Tivat" />
+      {/* Subtle compact legend only when in Zones mode */}
+      {props.mode === 'zones' && (
+        <div className="pointer-events-none absolute top-3 left-3 flex flex-col gap-1 rounded-xl bg-[#0E2439]/85 px-3 py-2 text-[11px] font-medium text-white shadow">
+          {(['free', 'oc', 'kl'] as ZoneAuthority[]).map((a) => {
+            const z = ZONES.find((item) => item.authority === a)!;
+            return (
+              <div key={a} className="flex items-center gap-2">
+                <span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: z.colorHex }} />
+                <span>{z.authorityLabel}</span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+};

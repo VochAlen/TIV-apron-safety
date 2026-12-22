@@ -1,0 +1,270 @@
+import React, { useEffect, useState } from 'react';
+import { Award, CheckCircle2, RotateCcw, Trash2 } from 'lucide-react';
+import { MISSIONS, QUIZ_QUESTIONS } from '../data/procedureData';
+import { apronAudio } from '../utils/audio';
+import { StoredProgress } from '../utils/progressStore';
+
+interface QuizViewProps {
+  progress: StoredProgress;
+  onSaveQuizScore: (score: number, total: number) => void;
+  onResetAll: () => void;
+  onLaunchMission: (missionId: string) => void;
+}
+
+export const QuizView: React.FC<QuizViewProps> = ({
+  progress,
+  onSaveQuizScore,
+  onResetAll,
+  onLaunchMission,
+}) => {
+  const [loading, setLoading] = useState(true);
+  const [step, setStep] = useState(0);
+  const [selected, setSelected] = useState<number | null>(null);
+  const [correctCount, setCorrectCount] = useState(0);
+  const [finished, setFinished] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
+
+  // Brief skeleton loading state for polished transition
+  useEffect(() => {
+    const t = window.setTimeout(() => setLoading(false), 260);
+    return () => window.clearTimeout(t);
+  }, []);
+
+  const currentQ = QUIZ_QUESTIONS[step];
+  const completedCount = Object.keys(progress.completedMissions).length;
+
+  const choose = (idx: number) => {
+    if (selected !== null) return;
+    setSelected(idx);
+    if (idx === currentQ.correctIndex) {
+      apronAudio.playSuccess();
+      setCorrectCount((c) => c + 1);
+    } else {
+      apronAudio.playWarning();
+    }
+  };
+
+  const next = () => {
+    apronAudio.playClick();
+    if (step + 1 < QUIZ_QUESTIONS.length) {
+      setStep(step + 1);
+      setSelected(null);
+    } else {
+      setFinished(true);
+      onSaveQuizScore(correctCount, QUIZ_QUESTIONS.length);
+    }
+  };
+
+  const restartQuiz = () => {
+    apronAudio.playClick();
+    setStep(0);
+    setSelected(null);
+    setCorrectCount(0);
+    setFinished(false);
+  };
+
+  if (loading) {
+    return (
+      <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-6">
+        <div className="h-8 w-48 animate-pulse rounded-lg bg-[#DCE4EC]" />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <div className="h-24 animate-pulse rounded-2xl bg-[#DCE4EC]" />
+          <div className="h-24 animate-pulse rounded-2xl bg-[#DCE4EC]" />
+          <div className="hidden h-24 animate-pulse rounded-2xl bg-[#DCE4EC] sm:block" />
+        </div>
+        <div className="h-64 animate-pulse rounded-2xl bg-[#DCE4EC]" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto w-full max-w-4xl px-4 py-5 pb-24">
+      <h1 className="font-display text-3xl font-bold tracking-tight text-[#0E2439]">
+        Kviz i napredak
+      </h1>
+      <p className="mt-1 text-xs text-[#475569]">
+        Provjeri znanje ključnih pravila procedure Aerodroma Tivat. Rezultati se čuvaju na ovom uređaju.
+      </p>
+
+      {/* Summary metrics */}
+      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4">
+          <div className="text-xs text-[#64748B]">Završene 3D misije</div>
+          <div className="font-mono-num mt-1 text-2xl font-bold text-[#0B3B60]">
+            {completedCount}/{MISSIONS.length - 1}
+          </div>
+        </div>
+        <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4">
+          <div className="text-xs text-[#64748B]">Najbolji rezultat kviza</div>
+          <div className="font-mono-num mt-1 text-2xl font-bold text-[#15803D]">
+            {progress.bestQuizScore !== null ? `${progress.bestQuizScore}/${QUIZ_QUESTIONS.length}` : '—'}
+          </div>
+        </div>
+        <div className="col-span-2 rounded-2xl border border-[#E2E8F0] bg-white p-4 sm:col-span-1">
+          <div className="text-xs text-[#64748B]">Pokušaji kviza</div>
+          <div className="font-mono-num mt-1 text-2xl font-bold text-[#0E2439]">
+            {progress.totalQuizAttempts}
+          </div>
+        </div>
+      </div>
+
+      {/* Interactive Quiz Card */}
+      <div className="mt-5 rounded-2xl border border-[#E2E8F0] bg-white p-5">
+        {!finished ? (
+          <>
+            <div className="flex items-center justify-between text-xs font-medium text-[#64748B]">
+              <span>Pitanje {step + 1} od {QUIZ_QUESTIONS.length}</span>
+              <span className="font-mono-num">{correctCount} tačnih</span>
+            </div>
+            <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
+              <div
+                className="h-full bg-[#0B3B60] transition-all duration-300"
+                style={{ width: `${((step + (selected !== null ? 1 : 0)) / QUIZ_QUESTIONS.length) * 100}%` }}
+              />
+            </div>
+
+            <h2 className="mt-4 text-base font-bold leading-snug text-[#0E2439]">
+              {currentQ.question}
+            </h2>
+
+            <div className="mt-4 space-y-2.5">
+              {currentQ.options.map((opt, idx) => {
+                const isChosen = selected === idx;
+                const isCorrect = idx === currentQ.correctIndex;
+                let cls = 'border-[#E2E8F0] bg-[#F8FAFC] text-[#0E2439]';
+                if (selected !== null) {
+                  if (isCorrect) cls = 'border-[#15803D] bg-[#DCFCE7] text-[#14532D]';
+                  else if (isChosen) cls = 'border-[#DC2626] bg-[#FEE2E2] text-[#7F1D1D]';
+                  else cls = 'border-[#E2E8F0] bg-white text-[#64748B]';
+                }
+                return (
+                  <button
+                    key={opt}
+                    type="button"
+                    disabled={selected !== null}
+                    onClick={() => choose(idx)}
+                    className={`flex min-h-[48px] w-full items-center rounded-xl border px-4 py-2.5 text-left text-sm font-medium transition active:scale-[0.98] ${cls}`}
+                  >
+                    {opt}
+                  </button>
+                );
+              })}
+            </div>
+
+            {selected !== null && (
+              <div className="mt-4 space-y-3">
+                <p className="rounded-xl bg-[#F1F5F9] p-3 text-xs leading-relaxed text-[#334155]">
+                  {currentQ.explanation}
+                </p>
+                <button
+                  type="button"
+                  onClick={next}
+                  className="min-h-[48px] w-full rounded-xl bg-[#0B3B60] text-sm font-semibold text-white active:scale-[0.98]"
+                >
+                  {step + 1 < QUIZ_QUESTIONS.length ? 'Sljedeće pitanje' : 'Prikaži rezultat'}
+                </button>
+              </div>
+            )}
+          </>
+        ) : (
+          <div className="flex flex-col items-center py-4 text-center">
+            <Award className="h-12 w-12 text-[#0B3B60]" />
+            <h2 className="font-display mt-3 text-3xl font-bold text-[#0E2439]">
+              Rezultat: {correctCount}/{QUIZ_QUESTIONS.length}
+            </h2>
+            <p className="mt-1.5 max-w-sm text-sm text-[#475569]">
+              {correctCount >= 7
+                ? 'Odlično poznavanje procedure sigurnog voženja na platformi Aerodroma Tivat.'
+                : 'Preporučujemo kratko ponavljanje 3D misija i priručnika za potpunu sigurnost.'}
+            </p>
+            <button
+              type="button"
+              onClick={restartQuiz}
+              className="mt-5 inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-[#0B3B60] px-6 text-sm font-semibold text-white active:scale-[0.98]"
+            >
+              <RotateCcw className="h-4 w-4" />
+              <span>Ponovi kviz</span>
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Mission Completion Checklist */}
+      <div className="mt-6 rounded-2xl border border-[#E2E8F0] bg-white p-4">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="font-display text-xl font-bold text-[#0E2439]">Status 3D trening misija</h3>
+          {completedCount > 0 || progress.totalQuizAttempts > 0 ? (
+            <button
+              type="button"
+              onClick={() => setConfirmReset(true)}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-[#B91C1C] active:scale-[0.98]"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              <span>Resetuj</span>
+            </button>
+          ) : null}
+        </div>
+        <div className="mt-3 divide-y divide-[#F1F5F9]">
+          {MISSIONS.slice(0, 5).map((m) => {
+            const done = progress.completedMissions[m.id];
+            return (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => onLaunchMission(m.id)}
+                className="flex min-h-[56px] w-full items-center justify-between gap-3 py-2 text-left transition active:scale-[0.99]"
+              >
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold text-[#0E2439]">
+                    {m.number}. {m.title}
+                  </div>
+                  <div className="text-xs text-[#64748B] truncate">{m.subtitle}</div>
+                </div>
+                {done ? (
+                  <span className="flex shrink-0 items-center gap-1 font-mono-num text-xs font-semibold text-[#15803D]">
+                    <CheckCircle2 className="h-4 w-4" />
+                    {done.score}
+                  </span>
+                ) : (
+                  <span className="shrink-0 text-xs font-semibold text-[#0B3B60]">Igraj →</span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Inline Bottom Sheet Reset Confirmation */}
+      {confirmReset && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#0E2439]/60 sm:items-center sm:p-4">
+          <div className="animate-sheet-up w-full max-w-sm rounded-t-3xl bg-white p-6 pb-8 shadow-2xl sm:rounded-2xl pb-safe">
+            <h3 className="font-display text-2xl font-bold text-[#0E2439]">Obrisati sav napredak?</h3>
+            <p className="mt-2 text-sm text-[#475569]">
+              Svi lokalno sačuvani rezultati 3D misija i kviza biće resetovani.
+            </p>
+            <div className="mt-5 grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => setConfirmReset(false)}
+                className="min-h-[48px] rounded-xl bg-[#F1F5F9] text-sm font-semibold text-[#0E2439] active:scale-[0.98]"
+              >
+                Otkaži
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onResetAll();
+                  setConfirmReset(false);
+                  restartQuiz();
+                }}
+                className="min-h-[48px] rounded-xl bg-[#DC2626] text-sm font-semibold text-white active:scale-[0.98]"
+              >
+                Obriši
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

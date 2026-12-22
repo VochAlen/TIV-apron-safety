@@ -1,0 +1,6 @@
+{
+  "name": "Procedura o sigurnom voženju vazduhoplova na platformi Aerodroma Tivat",
+  "description": "Interaktivna 3D trening aplikacija i simulator procedure sigurnog voženja vazduhoplova i kretanja vozila na platformi Aerodroma Tivat (Aerodromi Crne Gore).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

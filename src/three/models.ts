@@ -1,0 +1,785 @@
+import * as THREE from 'three';
+
+export interface AirlinerHandle {
+  group: THREE.Group;
+  beacon: THREE.Mesh;
+  fans: THREE.Mesh[];
+}
+
+/**
+ * Composite multi-part narrowbody airliner (A320 / B738 / A321 class, 33–36m wingspan).
+ * Scaled at ~0.35 for clean readability on the Tivat apron stands.
+ * Forward nose points along +Z by default (towards Service Road when parked).
+ */
+export function createAirliner(liveryHex = 0x0b3b60, accentHex = 0x2aa9e0, scale = 0.36): AirlinerHandle {
+  const group = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({ color: 0xf4f7fa, roughness: 0.32, metalness: 0.15 });
+  const accentMat = new THREE.MeshStandardMaterial({ color: liveryHex, roughness: 0.36, metalness: 0.25 });
+  const tailMat = new THREE.MeshStandardMaterial({ color: accentHex, roughness: 0.38, metalness: 0.18 });
+  const wingMat = new THREE.MeshStandardMaterial({ color: 0xd9e1e8, roughness: 0.42, metalness: 0.35 });
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0x0f2940, roughness: 0.08, metalness: 0.85 });
+  const rubberMat = new THREE.MeshStandardMaterial({ color: 0x1e2228, roughness: 0.9, metalness: 0.05 });
+  const metalMat = new THREE.MeshStandardMaterial({ color: 0x9aa4b2, roughness: 0.28, metalness: 0.85 });
+
+  // Fuselage main cylinder (oriented along Z)
+  const fuseGeo = new THREE.CylinderGeometry(1.9, 1.9, 25, 20);
+  fuseGeo.rotateX(Math.PI / 2);
+  const fuse = new THREE.Mesh(fuseGeo, bodyMat);
+  fuse.position.set(0, 4.1, 0);
+  fuse.castShadow = true;
+  fuse.receiveShadow = true;
+  group.add(fuse);
+
+  // Belly livery stripe
+  const bellyGeo = new THREE.BoxGeometry(3.5, 0.7, 22);
+  const belly = new THREE.Mesh(bellyGeo, accentMat);
+  belly.position.set(0, 2.85, 0);
+  group.add(belly);
+
+  // Nose cone (front = +Z)
+  const noseGeo = new THREE.ConeGeometry(1.9, 5.2, 20);
+  noseGeo.rotateX(Math.PI / 2);
+  const nose = new THREE.Mesh(noseGeo, bodyMat);
+  nose.position.set(0, 4.1, 15.1);
+  nose.castShadow = true;
+  group.add(nose);
+
+  // Tail cone (back = -Z)
+  const tailConeGeo = new THREE.ConeGeometry(1.9, 7.2, 20);
+  tailConeGeo.rotateX(-Math.PI / 2);
+  const tailCone = new THREE.Mesh(tailConeGeo, bodyMat);
+  tailCone.position.set(0, 4.35, -16.1);
+  tailCone.castShadow = true;
+  group.add(tailCone);
+
+  // Cockpit windshield band
+  const cockpitGeo = new THREE.CylinderGeometry(1.65, 1.88, 1.6, 16, 1, false, -Math.PI * 0.42, Math.PI * 0.84);
+  cockpitGeo.rotateX(Math.PI / 2);
+  const cockpit = new THREE.Mesh(cockpitGeo, glassMat);
+  cockpit.position.set(0, 4.45, 12.9);
+  group.add(cockpit);
+
+  // Swept main wings (ExtrudeGeometry)
+  const wingShape = new THREE.Shape();
+  wingShape.moveTo(0, 4.2);
+  wingShape.lineTo(17.2, -3.5);
+  wingShape.lineTo(17.2, -5.6);
+  wingShape.lineTo(0, -2.5);
+  wingShape.closePath();
+  const wingExtrude = new THREE.ExtrudeGeometry(wingShape, {
+    depth: 0.42,
+    bevelEnabled: true,
+    bevelThickness: 0.1,
+    bevelSize: 0.1,
+    bevelSegments: 2,
+  });
+  wingExtrude.rotateX(-Math.PI / 2);
+
+  const rightWing = new THREE.Mesh(wingExtrude, wingMat);
+  rightWing.position.set(0.8, 3.3, 1.5);
+  rightWing.castShadow = true;
+  group.add(rightWing);
+
+  const leftWing = rightWing.clone();
+  leftWing.scale.x = -1;
+  leftWing.position.set(-0.8, 3.3, 1.5);
+  group.add(leftWing);
+
+  // Winglets
+  [-17.8, 17.8].forEach((wx) => {
+    const wl = new THREE.Mesh(new THREE.BoxGeometry(0.28, 2.2, 1.5), accentMat);
+    wl.position.set(wx, 4.4, -3.2);
+    wl.rotation.z = wx > 0 ? -0.18 : 0.18;
+    group.add(wl);
+  });
+
+  // Wingtip navigation lights (red port/-X, green starboard/+X)
+  const portLight = new THREE.Mesh(
+    new THREE.SphereGeometry(0.32, 8, 8),
+    new THREE.MeshBasicMaterial({ color: 0xef4444 })
+  );
+  portLight.position.set(17.8, 3.6, -2.6);
+  group.add(portLight);
+
+  const stbdLight = new THREE.Mesh(
+    new THREE.SphereGeometry(0.32, 8, 8),
+    new THREE.MeshBasicMaterial({ color: 0x22c55e })
+  );
+  stbdLight.position.set(-17.8, 3.6, -2.6);
+  group.add(stbdLight);
+
+  // Horizontal stabilizer
+  const hStab = new THREE.Mesh(new THREE.BoxGeometry(11.6, 0.35, 3.2), wingMat);
+  hStab.position.set(0, 4.5, -16.8);
+  hStab.castShadow = true;
+  group.add(hStab);
+
+  // Vertical tail fin
+  const finShape = new THREE.Shape();
+  finShape.moveTo(0, 0);
+  finShape.lineTo(-4.8, 6.8);
+  finShape.lineTo(-7.2, 6.8);
+  finShape.lineTo(-5.8, 0);
+  finShape.closePath();
+  const finGeo = new THREE.ExtrudeGeometry(finShape, { depth: 0.45, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.08 });
+  finGeo.rotateY(Math.PI / 2);
+  finGeo.translate(-0.225, 0, 0);
+  const fin = new THREE.Mesh(finGeo, tailMat);
+  fin.position.set(0, 4.8, -12.8);
+  fin.castShadow = true;
+  group.add(fin);
+
+  // Two underwing turbofan engines
+  const fans: THREE.Mesh[] = [];
+  [-5.8, 5.8].forEach((ex) => {
+    const eng = new THREE.Group();
+    const nacelleGeo = new THREE.CylinderGeometry(1.18, 1.05, 4.2, 16);
+    nacelleGeo.rotateX(Math.PI / 2);
+    const nacelle = new THREE.Mesh(nacelleGeo, accentMat);
+    nacelle.castShadow = true;
+    eng.add(nacelle);
+
+    const inlet = new THREE.Mesh(
+      new THREE.TorusGeometry(1.08, 0.14, 10, 18),
+      metalMat
+    );
+    inlet.position.z = 2.08;
+    eng.add(inlet);
+
+    const fan = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.95, 0.95, 0.18, 12),
+      new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.4, metalness: 0.8 })
+    );
+    fan.rotation.x = Math.PI / 2;
+    fan.position.z = 1.85;
+    eng.add(fan);
+    fans.push(fan);
+
+    const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.2, 2.2), wingMat);
+    pylon.position.set(0, 1.2, 0.1);
+    eng.add(pylon);
+
+    eng.position.set(ex, 2.0, 2.2);
+    group.add(eng);
+  });
+
+  // Landing gear (grounded flush at y = 0)
+  const gearCoords: [number, number][] = [
+    [0, 11.4],
+    [-3.8, -0.5],
+    [3.8, -0.5],
+  ];
+  gearCoords.forEach(([gx, gz]) => {
+    const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 2.5, 8), metalMat);
+    strut.position.set(gx, 1.35, gz);
+    group.add(strut);
+    [-0.36, 0.36].forEach((tx) => {
+      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.58, 0.35, 14), rubberMat);
+      wheel.rotation.z = Math.PI / 2;
+      wheel.position.set(gx + tx, 0.58, gz);
+      group.add(wheel);
+    });
+  });
+
+  // Anti-collision top beacon (red pulsing via emissiveIntensity)
+  const beaconMat = new THREE.MeshStandardMaterial({
+    color: 0xff2222,
+    emissive: 0xff2222,
+    emissiveIntensity: 1.5,
+    roughness: 0.2,
+  });
+  const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 10), beaconMat);
+  beacon.position.set(0, 6.2, 2.5);
+  group.add(beacon);
+
+  group.scale.setScalar(scale);
+  return { group, beacon, fans };
+}
+
+/**
+ * General Aviation aircraft (<20m light jet/turboprop or >20m heavy bizjet).
+ */
+export function createBizJet(heavy = false, colorHex = 0x1e3a5f): THREE.Group {
+  const group = new THREE.Group();
+  const scale = heavy ? 0.34 : 0.24;
+  const bodyMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3, metalness: 0.2 });
+  const accentMat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.35, metalness: 0.3 });
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1, metalness: 0.8 });
+  const wheelMat = new THREE.MeshStandardMaterial({ color: 0x1e2228, roughness: 0.9 });
+
+  const fuse = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.85, 11.5, 14), bodyMat);
+  fuse.rotation.x = Math.PI / 2;
+  fuse.position.y = 2.0;
+  fuse.castShadow = true;
+  group.add(fuse);
+
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.9, 2.8, 14), bodyMat);
+  nose.rotation.x = Math.PI / 2;
+  nose.position.set(0, 2.0, 7.15);
+  group.add(nose);
+
+  const cockpit = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.55, 1.4), glassMat);
+  cockpit.position.set(0, 2.45, 5.4);
+  group.add(cockpit);
+
+  const wingSpan = heavy ? 17.5 : 13.5;
+  const wing = new THREE.Mesh(new THREE.BoxGeometry(wingSpan, 0.25, 2.2), accentMat);
+  wing.position.set(0, 1.65, 0.2);
+  wing.castShadow = true;
+  group.add(wing);
+
+  // T-tail fin & stabilizer
+  const fin = new THREE.Mesh(new THREE.BoxGeometry(0.28, 3.3, 2.2), accentMat);
+  fin.position.set(0, 3.4, -4.9);
+  fin.castShadow = true;
+  group.add(fin);
+
+  const tStab = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.22, 1.4), bodyMat);
+  tStab.position.set(0, 4.9, -5.2);
+  group.add(tStab);
+
+  // Rear-mounted twin engines
+  [-1.35, 1.35].forEach((ex) => {
+    const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.4, 2.3, 12), bodyMat);
+    pod.rotation.x = Math.PI / 2;
+    pod.position.set(ex, 2.4, -3.5);
+    group.add(pod);
+  });
+
+  // Landing gear grounded at y = 0
+  [
+    [0, 4.6],
+    [-2.0, -0.4],
+    [2.0, -0.4],
+  ].forEach(([gx, gz]) => {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 1.4, 6), wheelMat);
+    leg.position.set(gx, 0.7, gz);
+    group.add(leg);
+    const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.25, 10), wheelMat);
+    tire.rotation.z = Math.PI / 2;
+    tire.position.set(gx, 0.36, gz);
+    group.add(tire);
+  });
+
+  group.scale.setScalar(scale);
+  return group;
+}
+
+export interface FollowMeHandle {
+  group: THREE.Group;
+  lightbar: THREE.Mesh;
+}
+
+/**
+ * Yellow/black checkered FOLLOW ME airport vehicle with roof amber lightbar.
+ */
+export function createFollowMeCar(checkeredTex: THREE.CanvasTexture): FollowMeHandle {
+  const group = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({ map: checkeredTex, roughness: 0.42, metalness: 0.25 });
+  const yellowMat = new THREE.MeshStandardMaterial({ color: 0xf5c400, roughness: 0.4, metalness: 0.2 });
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0x0e2439, roughness: 0.12, metalness: 0.85 });
+  const wheelMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.9 });
+  const rimMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.25, metalness: 0.85 });
+
+  // Lower chassis
+  const base = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.95, 4.6), bodyMat);
+  base.position.set(0, 0.9, 0);
+  base.castShadow = true;
+  group.add(base);
+
+  // Cabin upper
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.9, 2.7), yellowMat);
+  cab.position.set(0, 1.75, -0.2);
+  cab.castShadow = true;
+  group.add(cab);
+
+  // Windshield & rear glass
+  const win = new THREE.Mesh(new THREE.BoxGeometry(1.98, 0.56, 2.3), glassMat);
+  win.position.set(0, 1.78, -0.2);
+  group.add(win);
+
+  // Roof sign bar ("FOLLOW ME" glowing board)
+  const barMat = new THREE.MeshStandardMaterial({
+    color: 0xf59e0b,
+    emissive: 0xf59e0b,
+    emissiveIntensity: 1.1,
+    roughness: 0.25,
+  });
+  const lightbar = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.28, 0.45), barMat);
+  lightbar.position.set(0, 2.35, -0.15);
+  group.add(lightbar);
+
+  // Headlights
+  [-0.72, 0.72].forEach((hx) => {
+    const hl = new THREE.Mesh(
+      new THREE.BoxGeometry(0.42, 0.22, 0.1),
+      new THREE.MeshBasicMaterial({ color: 0xfef9c3 })
+    );
+    hl.position.set(hx, 0.95, 2.32);
+    group.add(hl);
+  });
+
+  // Wheels flush at y = 0
+  [
+    [-1.1, 1.45],
+    [1.1, 1.45],
+    [-1.1, -1.45],
+    [1.1, -1.45],
+  ].forEach(([wx, wz]) => {
+    const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.34, 14), wheelMat);
+    tire.rotation.z = Math.PI / 2;
+    tire.position.set(wx, 0.45, wz);
+    group.add(tire);
+
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.36, 10), rimMat);
+    rim.rotation.z = Math.PI / 2;
+    rim.position.set(wx, 0.45, wz);
+    group.add(rim);
+  });
+
+  return { group, lightbar };
+}
+
+/**
+ * Jugopetrol Fuel Tanker Truck (for Mission 2 & 4).
+ */
+export function createFuelTanker(): THREE.Group {
+  const group = new THREE.Group();
+  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4, metalness: 0.15 });
+  const blueMat = new THREE.MeshStandardMaterial({ color: 0x0369a1, roughness: 0.38, metalness: 0.2 });
+  const redMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.45 });
+  const wheelMat = new THREE.MeshStandardMaterial({ color: 0x1e2228, roughness: 0.92 });
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0x0f2940, roughness: 0.1, metalness: 0.85 });
+
+  // Chassis
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.55, 7.8), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7 }));
+  frame.position.set(0, 0.78, 0);
+  frame.castShadow = true;
+  group.add(frame);
+
+  // Cab front (+Z)
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.95, 2.1), whiteMat);
+  cab.position.set(0, 1.85, 2.75);
+  cab.castShadow = true;
+  group.add(cab);
+
+  const wind = new THREE.Mesh(new THREE.BoxGeometry(2.44, 0.72, 1.6), glassMat);
+  wind.position.set(0, 2.18, 2.95);
+  group.add(wind);
+
+  // Cylindrical fuel tank
+  const tank = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 1.18, 5.2, 18), whiteMat);
+  tank.rotation.x = Math.PI / 2;
+  tank.scale.set(1.05, 1, 0.88);
+  tank.position.set(0, 2.05, -1.1);
+  tank.castShadow = true;
+  group.add(tank);
+
+  // Jugopetrol blue & red bands
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(1.21, 1.21, 1.8, 18), blueMat);
+  band.rotation.x = Math.PI / 2;
+  band.scale.set(1.05, 1, 0.88);
+  band.position.set(0, 2.05, -1.1);
+  group.add(band);
+
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.48, 0.25, 4.8), redMat);
+  stripe.position.set(0, 1.2, -1.1);
+  group.add(stripe);
+
+  // Amber beacon
+  const beacon = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.16, 0.2, 0.28, 10),
+    new THREE.MeshBasicMaterial({ color: 0xf59e0b })
+  );
+  beacon.position.set(0, 2.96, 2.75);
+  group.add(beacon);
+
+  // Wheels
+  [-2.6, -1.1, 2.6].forEach((wz) => {
+    [-1.25, 1.25].forEach((wx) => {
+      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.52, 0.4, 12), wheelMat);
+      wheel.rotation.z = Math.PI / 2;
+      wheel.position.set(wx, 0.52, wz);
+      group.add(wheel);
+    });
+  });
+
+  return group;
+}
+
+/**
+ * Catering Hi-Lift Truck (for Mission 2 major blockage & Mission 4).
+ */
+export function createCateringTruck(): THREE.Group {
+  const group = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.45, metalness: 0.1 });
+  const cabMat = new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.4, metalness: 0.2 });
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0x0e2439, roughness: 0.1, metalness: 0.8 });
+  const wheelMat = new THREE.MeshStandardMaterial({ color: 0x1e2228, roughness: 0.9 });
+
+  const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.55, 7.6), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.75 }));
+  chassis.position.set(0, 0.78, 0);
+  group.add(chassis);
+
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(2.35, 1.85, 2.0), cabMat);
+  cab.position.set(0, 1.75, 2.7);
+  cab.castShadow = true;
+  group.add(cab);
+
+  const wind = new THREE.Mesh(new THREE.BoxGeometry(2.38, 0.65, 1.5), glassMat);
+  wind.position.set(0, 2.1, 2.9);
+  group.add(wind);
+
+  const box = new THREE.Mesh(new THREE.BoxGeometry(2.55, 2.45, 5.4), bodyMat);
+  box.position.set(0, 2.45, -1.05);
+  box.castShadow = true;
+  group.add(box);
+
+  // Orange hazard stripe
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.58, 0.26, 5.42), new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.5 }));
+  stripe.position.set(0, 1.45, -1.05);
+  group.add(stripe);
+
+  [-2.4, 2.4].forEach((wz) => {
+    [-1.25, 1.25].forEach((wx) => {
+      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.38, 12), wheelMat);
+      wheel.rotation.z = Math.PI / 2;
+      wheel.position.set(wx, 0.5, wz);
+      group.add(wheel);
+    });
+  });
+
+  return group;
+}
+
+/**
+ * Compact yellow airport baggage/tow tractor.
+ */
+export function createBaggageTug(): THREE.Group {
+  const group = new THREE.Group();
+  const yellowMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.45, metalness: 0.2 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 });
+
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.9, 3.3), yellowMat);
+  body.position.set(0, 0.72, 0);
+  body.castShadow = true;
+  group.add(body);
+
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.14, 1.8), darkMat);
+  roof.position.set(0, 2.1, -0.3);
+  group.add(roof);
+
+  [-0.75, 0.75].forEach((px) => {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.0, 6), darkMat);
+    post.position.set(px, 1.6, 0.45);
+    group.add(post);
+    const post2 = post.clone();
+    post2.position.z = -1.05;
+    group.add(post2);
+  });
+
+  [
+    [-0.95, 1.05],
+    [0.95, 1.05],
+    [-0.95, -1.05],
+    [0.95, -1.05],
+  ].forEach(([wx, wz]) => {
+    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.3, 10), darkMat);
+    wheel.rotation.z = Math.PI / 2;
+    wheel.position.set(wx, 0.38, wz);
+    group.add(wheel);
+  });
+
+  return group;
+}
+
+export type MarshallerPose = 'idle' | 'right_turn' | 'all_clear' | 'stop';
+
+export interface MarshallerHandle {
+  group: THREE.Group;
+  leftShoulder: THREE.Group;
+  rightShoulder: THREE.Group;
+}
+
+/**
+ * Articulated Parker-signalista (Marshaller) holding illuminated orange/red wands.
+ * Grounded at y = 0, scaled slightly larger (1.65×) so signals read cleanly on mobile.
+ */
+export function createMarshaller(): MarshallerHandle {
+  const group = new THREE.Group();
+  const vestMat = new THREE.MeshStandardMaterial({ color: 0xc2ef00, emissive: 0x3b4d00, emissiveIntensity: 0.2, roughness: 0.65 });
+  const pantsMat = new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.8 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xe6b89c, roughness: 0.7 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 });
+  const wandMat = new THREE.MeshStandardMaterial({
+    color: 0xff5a1f,
+    emissive: 0xff4500,
+    emissiveIntensity: 1.5,
+    roughness: 0.2,
+  });
+
+  // Legs
+  [-0.22, 0.22].forEach((lx) => {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.0, 0.28), pantsMat);
+    leg.position.set(lx, 0.5, 0);
+    leg.castShadow = true;
+    group.add(leg);
+  });
+
+  // Torso (high-vis vest)
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.96, 0.44), vestMat);
+  torso.position.set(0, 1.48, 0);
+  torso.castShadow = true;
+  group.add(torso);
+
+  // Reflective chest strips
+  const stripMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, emissive: 0xffffff, emissiveIntensity: 0.35, roughness: 0.25 });
+  const s1 = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.08, 0.46), stripMat);
+  s1.position.set(0, 1.35, 0);
+  group.add(s1);
+  const s2 = s1.clone();
+  s2.position.y = 1.65;
+  group.add(s2);
+
+  // Head & hearing protection headset
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 14), skinMat);
+  head.position.set(0, 2.26, 0);
+  group.add(head);
+
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.31, 0.16, 12), darkMat);
+  cap.position.set(0, 2.48, 0);
+  group.add(cap);
+
+  [-0.31, 0.31].forEach((ex) => {
+    const ear = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.08, 10), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3 }));
+    ear.rotation.z = Math.PI / 2;
+    ear.position.set(ex, 2.26, 0);
+    group.add(ear);
+  });
+
+  // Pivoted arms with orange marshalling wands
+  const makeArm = (side: -1 | 1) => {
+    const shoulder = new THREE.Group();
+    shoulder.position.set(side * 0.5, 1.88, 0);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.85, 0.2), darkMat);
+    arm.position.set(0, -0.35, 0);
+    shoulder.add(arm);
+
+    const wand = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.72, 10), wandMat);
+    wand.position.set(0, -1.02, 0.05);
+    shoulder.add(wand);
+    group.add(shoulder);
+    return shoulder;
+  };
+
+  const leftShoulder = makeArm(-1);
+  const rightShoulder = makeArm(1);
+
+  group.scale.setScalar(1.9);
+  return { group, leftShoulder, rightShoulder };
+}
+
+/**
+ * Smoothly animates marshaller arm poses matching Page 11 diagrams:
+ * - right_turn: left arm pointing straight out horizontally, right arm beckoning overhead
+ * - all_clear: right arm raised salute/clear (forbidden before right turn!)
+ * - stop: both arms crossed overhead in an X (HITNO ZAUSTAVLJANJE)
+ */
+export function updateMarshallerPose(m: MarshallerHandle, pose: MarshallerPose, t: number) {
+  let lTargetZ = 0.2;
+  let rTargetZ = -0.2;
+  let lTargetX = 0;
+  let rTargetX = 0;
+
+  if (pose === 'right_turn') {
+    // Viewer perspective matching Page 11: one wand raised waving, one extended straight out
+    lTargetZ = -1.55;
+    rTargetZ = Math.PI * 0.86 + Math.sin(t * 7.5) * 0.24;
+  } else if (pose === 'stop') {
+    // Crossed overhead wands (emergency stop)
+    lTargetZ = -Math.PI * 0.76;
+    rTargetZ = Math.PI * 0.76;
+    lTargetX = 0.25 + Math.sin(t * 11) * 0.08;
+    rTargetX = 0.25 - Math.sin(t * 11) * 0.08;
+  } else if (pose === 'all_clear') {
+    lTargetZ = -0.1;
+    rTargetZ = Math.PI * 0.78;
+    rTargetX = 0.35;
+  } else {
+    lTargetZ = 0.2 + Math.sin(t * 2) * 0.04;
+    rTargetZ = -0.2 - Math.sin(t * 2) * 0.04;
+  }
+
+  m.leftShoulder.rotation.z += (lTargetZ - m.leftShoulder.rotation.z) * 0.16;
+  m.rightShoulder.rotation.z += (rTargetZ - m.rightShoulder.rotation.z) * 0.16;
+  m.leftShoulder.rotation.x += (lTargetX - m.leftShoulder.rotation.x) * 0.16;
+  m.rightShoulder.rotation.x += (rTargetX - m.rightShoulder.rotation.x) * 0.16;
+}
+
+/**
+ * Tivat Airport landmark buildings matching Page 12 ICAO chart:
+ * Terminal 2, Terminal 1, TWR/AIS MET, Fire Station, Hangar + Mediterranean pines & Boka mountains.
+ */
+export function createTivatEnvironment(): THREE.Group {
+  const env = new THREE.Group();
+
+  const concreteMat = new THREE.MeshStandardMaterial({ color: 0xe2e6ea, roughness: 0.72, metalness: 0.08 });
+  const roofMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.55, metalness: 0.35 });
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0x1d4e73, roughness: 0.12, metalness: 0.85 });
+  const redMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.5, metalness: 0.15 });
+  const accentBlue = new THREE.MeshStandardMaterial({ color: 0x0b3b60, roughness: 0.45, metalness: 0.2 });
+
+  // Terminal 2 (West)
+  const t2 = new THREE.Group();
+  const t2Body = new THREE.Mesh(new THREE.BoxGeometry(36, 7.5, 16), concreteMat);
+  t2Body.position.y = 3.75;
+  t2Body.castShadow = true;
+  t2Body.receiveShadow = true;
+  t2.add(t2Body);
+  const t2Glass = new THREE.Mesh(new THREE.BoxGeometry(34, 4.2, 0.6), glassMat);
+  t2Glass.position.set(0, 3.6, 8.0);
+  t2.add(t2Glass);
+  const t2Roof = new THREE.Mesh(new THREE.BoxGeometry(39, 1.1, 19), roofMat);
+  t2Roof.position.y = 8.0;
+  t2Roof.castShadow = true;
+  t2.add(t2Roof);
+  t2.position.set(-54, 0, -35);
+  env.add(t2);
+
+  // Terminal 1 (Center)
+  const t1 = new THREE.Group();
+  const t1Body = new THREE.Mesh(new THREE.BoxGeometry(40, 8.5, 18), concreteMat);
+  t1Body.position.y = 4.25;
+  t1Body.castShadow = true;
+  t1Body.receiveShadow = true;
+  t1.add(t1Body);
+  const t1Facade = new THREE.Mesh(new THREE.BoxGeometry(37, 5.2, 0.6), glassMat);
+  t1Facade.position.set(0, 3.9, 9.0);
+  t1.add(t1Facade);
+  const t1Fascia = new THREE.Mesh(new THREE.BoxGeometry(42, 1.4, 20), accentBlue);
+  t1Fascia.position.y = 9.0;
+  t1Fascia.castShadow = true;
+  t1.add(t1Fascia);
+  t1.position.set(-8, 0, -36);
+  env.add(t1);
+
+  // TWR / AIS MET Control Tower (iconic white shaft + flared glass cab)
+  const twr = new THREE.Group();
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(3.1, 3.6, 17, 10), concreteMat);
+  shaft.position.y = 8.5;
+  shaft.castShadow = true;
+  twr.add(shaft);
+  const deck = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 3.4, 1.6, 10), accentBlue);
+  deck.position.y = 17.5;
+  twr.add(deck);
+  const cabGlass = new THREE.Mesh(new THREE.CylinderGeometry(5.1, 4.4, 3.8, 10), glassMat);
+  cabGlass.position.y = 20.1;
+  twr.add(cabGlass);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 5.4, 1.0, 10), roofMat);
+  cap.position.y = 22.3;
+  twr.add(cap);
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.25, 6.2, 8), roofMat);
+  mast.position.y = 25.8;
+  twr.add(mast);
+  const radarBeacon = new THREE.Mesh(
+    new THREE.SphereGeometry(0.45, 10, 10),
+    new THREE.MeshBasicMaterial({ color: 0xef4444 })
+  );
+  radarBeacon.position.y = 29.0;
+  twr.add(radarBeacon);
+  twr.position.set(22, 0, -36);
+  env.add(twr);
+
+  // Fire Station (red bay doors)
+  const fire = new THREE.Group();
+  const fireBody = new THREE.Mesh(new THREE.BoxGeometry(20, 6.2, 13), concreteMat);
+  fireBody.position.y = 3.1;
+  fireBody.castShadow = true;
+  fire.add(fireBody);
+  const fireRoof = new THREE.Mesh(new THREE.BoxGeometry(21, 0.9, 14), redMat);
+  fireRoof.position.y = 6.6;
+  fire.add(fireRoof);
+  for (let i = -1; i <= 1; i++) {
+    const door = new THREE.Mesh(new THREE.BoxGeometry(4.6, 4.2, 0.4), redMat);
+    door.position.set(i * 6, 2.1, 6.55);
+    fire.add(door);
+  }
+  fire.position.set(46, 0, -34);
+  env.add(fire);
+
+  // Hangar (east near GA Apron)
+  const hangar = new THREE.Group();
+  const hBase = new THREE.Mesh(new THREE.BoxGeometry(22, 6.5, 16), concreteMat);
+  hBase.position.y = 3.25;
+  hBase.castShadow = true;
+  hangar.add(hBase);
+  const hArch = new THREE.Mesh(new THREE.CylinderGeometry(8.2, 8.2, 22, 16, 1, false, 0, Math.PI), roofMat);
+  hArch.rotation.z = Math.PI / 2;
+  hArch.rotation.y = Math.PI / 2;
+  hArch.scale.set(1, 1, 0.45);
+  hArch.position.set(0, 6.5, 0);
+  hangar.add(hArch);
+  hangar.position.set(78, 0, -34);
+  env.add(hangar);
+
+  // Adriatic Bay water surface on west horizon (outdoor natural perimeter)
+  const seaMat = new THREE.MeshStandardMaterial({
+    color: 0x0e6b9c,
+    roughness: 0.22,
+    metalness: 0.35,
+  });
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(420, 900), seaMat);
+  sea.rotation.x = -Math.PI / 2;
+  sea.position.set(-340, -0.35, 0);
+  env.add(sea);
+
+  // Distant Bay of Kotor mountains (Vrmac / Lovćen silhouettes)
+  const hillMat = new THREE.MeshStandardMaterial({ color: 0x5c7564, roughness: 0.96, metalness: 0.0 });
+  const hillSpecs = [
+    { x: -120, z: -150, r: 95, h: 48 },
+    { x: 10, z: -165, r: 120, h: 66 },
+    { x: 145, z: -150, r: 105, h: 58 },
+    { x: 230, z: -40, r: 95, h: 44 },
+    { x: -40, z: 195, r: 140, h: 36 },
+    { x: 120, z: 205, r: 130, h: 42 },
+  ];
+  hillSpecs.forEach((h) => {
+    const m = new THREE.Mesh(new THREE.ConeGeometry(h.r, h.h, 9), hillMat);
+    m.position.set(h.x, h.h / 2 - 2, h.z);
+    m.rotation.y = h.x * 0.1;
+    env.add(m);
+  });
+
+  // Instanced Mediterranean pine/cypress trees along airport road perimeter
+  const treeCount = 48;
+  const trunkGeo = new THREE.CylinderGeometry(0.28, 0.36, 2.2, 6);
+  const crownGeo = new THREE.ConeGeometry(1.65, 5.4, 7);
+  const trunks = new THREE.InstancedMesh(trunkGeo, new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.95 }), treeCount);
+  const crowns = new THREE.InstancedMesh(crownGeo, new THREE.MeshStandardMaterial({ color: 0x3b633c, roughness: 0.88 }), treeCount);
+
+  const dummy = new THREE.Object3D();
+  const color = new THREE.Color();
+  for (let i = 0; i < treeCount; i++) {
+    const spreadX = -118 + (i / treeCount) * 238;
+    const z = i % 2 === 0 ? -52 - (i % 5) * 3 : -60 - (i % 4) * 3;
+    const s = 0.82 + ((i * 37) % 100) / 280;
+    dummy.position.set(spreadX, 1.1 * s, z);
+    dummy.scale.set(s, s, s);
+    dummy.updateMatrix();
+    trunks.setMatrixAt(i, dummy.matrix);
+
+    dummy.position.set(spreadX, 4.3 * s, z);
+    dummy.updateMatrix();
+    crowns.setMatrixAt(i, dummy.matrix);
+
+    color.setHSL(0.32 + ((i % 7) - 3) * 0.012, 0.28, 0.28 + (i % 4) * 0.03);
+    crowns.setColorAt(i, color);
+  }
+  trunks.computeBoundingSphere();
+  crowns.computeBoundingSphere();
+  if (crowns.instanceColor) crowns.instanceColor.needsUpdate = true;
+  env.add(trunks);
+  env.add(crowns);
+
+  return env;
+}
