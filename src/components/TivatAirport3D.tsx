@@ -37,6 +37,14 @@ import {
   createHazardHatchTexture,
   createLabelSprite,
 } from '../three/textures';
+import {
+  buildPassengerWalkway,
+  createApronHeatmapHandle,
+  createPassengerWalkwayHandle,
+  HeatmapMode,
+  PaxTerminalId,
+  sampleWalkwayPath,
+} from '../three/heatmap';
 
 import { AppLang, ParkingMode, WeatherMode } from '../utils/progressStore';
 import { UI_TEXT } from '../utils/i18n';
@@ -107,6 +115,11 @@ export interface SceneStateProps {
   paxScenarioId?: string;
   paxHalted?: boolean;
   paxClear?: boolean;
+  paxTerminal?: PaxTerminalId;
+  paxTargetStand?: string;
+  // Interactive 3D Heatmap Overlay (Jet Blast & FOD)
+  heatmapMode?: HeatmapMode;
+  showPaxRoute?: boolean;
   // Free drive
   driveInputRef?: React.MutableRefObject<DriveInput>;
   onZoneChanged?: (zoneName: string, authority: ZoneAuthority) => void;
@@ -679,9 +692,18 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
 
     // Animated Passenger Column + Stewardess (Mission 10: PRO.03.07 §5.3)
     const paxColumn = createPassengerColumn();
-    paxColumn.group.position.set(-2, 0, -14);
+    paxColumn.group.position.set(-8, 0, -19.5);
     paxColumn.group.visible = false;
     scene.add(paxColumn.group);
+
+    // Interactive 3D Apron Heatmap Overlay (Jet Blast & FOD hazard zones)
+    const heatmapHandle = createApronHeatmapHandle(maxAniso);
+    scene.add(heatmapHandle.mesh);
+
+    // Animated Terminal 1 / Terminal 2 -> Service Road -> Aircraft Stand walkway ribbon
+    const paxWalkway = createPassengerWalkwayHandle(maxAniso);
+    scene.add(paxWalkway.group);
+    let paxRouteProgress = 0.35;
 
     // Pre-compile shaders on GPU for instant first frame
     if (!isSoftwareGl) {
@@ -956,6 +978,20 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
       hs1Overlay.group.visible = s.mode === 'hs1_hotspot';
       bizJetHs1.visible = s.mode === 'hs1_hotspot';
       paxColumn.group.visible = s.mode === 'passenger_blast';
+
+      // Update interactive 3D Jet Blast / FOD heatmap overlay
+      const activeHeatmap: HeatmapMode = s.heatmapMode ?? 'off';
+      heatmapHandle.update(activeHeatmap, parkingMode, s.language ?? 'cg');
+
+      // Update realistic Terminal 1 / Terminal 2 -> Service Road -> Stand passenger walkway
+      const activePaxTerminal: PaxTerminalId = s.paxTerminal ?? 'T1';
+      const activePaxStand: string = s.paxTargetStand ?? '2';
+      const isArrivalPax = s.mode === 'passenger_blast' && (s.paxScenarioId ?? 'pax_arrival') === 'pax_arrival';
+      const paxWaypoints = buildPassengerWalkway(activePaxTerminal, activePaxStand, isArrivalPax);
+      const showWalkway = s.mode === 'passenger_blast' || Boolean(s.showPaxRoute);
+      paxWalkway.updateRoute(paxWaypoints, showWalkway);
+      paxWalkway.tick(elapsed, s.mode === 'passenger_blast' && Boolean(s.paxHalted));
+
       Object.values(arrivalVehicles).forEach((v) => {
         v.obj.visible = s.mode === 'arrival_road';
       });
@@ -1415,31 +1451,29 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
           p.scale.setScalar(0.8 + cycle * 0.9);
         });
 
-        // Animate passenger column walking between Stands and Terminal 1
-        const startX = scenario === 'pax_departure' ? 36 : 0;
-        const targetColX = clear ? (scenario === 'pax_departure' ? 14 : -10) : scenario === 'pax_departure' ? 28 : 4;
-        const startZ = scenario === 'pax_departure' ? -15.5 : -13;
-        const targetColZ = clear ? -23.5 : scenario === 'pax_departure' ? -15.5 : -14.5;
-        paxColumn.group.position.x = THREE.MathUtils.damp(
-          paxColumn.group.position.x,
-          halted ? startX : targetColX,
-          1.4,
-          dt
-        );
-        paxColumn.group.position.z = THREE.MathUtils.damp(
-          paxColumn.group.position.z,
-          halted ? startZ : targetColZ,
-          1.4,
-          dt
-        );
-        paxColumn.group.rotation.y = scenario === 'pax_departure' ? -Math.PI / 2 : Math.PI;
+        // Animate passenger column walking along the realistic Terminal 1/2 -> Service Road -> Stand route
+        if (!halted) {
+          paxRouteProgress = clear
+            ? Math.min(1, paxRouteProgress + dt * 0.24)
+            : (paxRouteProgress + dt * 0.11) % 1;
+        }
+        const sample = sampleWalkwayPath(paxWaypoints, paxRouteProgress);
+        paxColumn.group.position.x = THREE.MathUtils.damp(paxColumn.group.position.x, sample.x, 5.5, dt);
+        paxColumn.group.position.z = THREE.MathUtils.damp(paxColumn.group.position.z, sample.z, 5.5, dt);
+        // Smooth shortest-angle heading alignment along service road & stand turns
+        let deltaYaw = sample.yaw - paxColumn.group.rotation.y;
+        while (deltaYaw > Math.PI) deltaYaw -= Math.PI * 2;
+        while (deltaYaw < -Math.PI) deltaYaw += Math.PI * 2;
+        paxColumn.group.rotation.y += deltaYaw * (1 - Math.exp(-7 * dt));
         updatePassengerColumn(paxColumn, !halted, halted, elapsed);
 
         // Wing-walker / FOLLOW ME marshaller halting aircraft if passengers are in front/adjacent
-        marshaller.group.position.set(16, 0, 12.5);
+        const targetSpec = MAIN_STANDS.find((st) => st.id === activePaxStand);
+        const mX = targetSpec ? targetSpec.x : 16;
+        marshaller.group.position.set(mX, 0, 12.5);
         marshaller.group.rotation.y = 0;
         updateMarshallerPose(marshaller, halted || scenario === 'pax_beacon' ? 'stop' : 'idle', elapsed);
-        followMe.group.position.set(6, 0, 14);
+        followMe.group.position.set(mX - 10, 0, 14);
         followMe.group.rotation.y = Math.PI / 2;
       }
 
@@ -1483,8 +1517,8 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
           _camGoal.set(62, 46, 56);
           _targetPos.set(62, 0, 22);
         } else if (s.mode === 'passenger_blast') {
-          _camGoal.set(16, 28, 30);
-          _targetPos.set(14, 0, -9);
+          _camGoal.set((s.paxTerminal ?? 'T1') === 'T2' ? -24 : 10, 40, 44);
+          _targetPos.set((s.paxTerminal ?? 'T1') === 'T2' ? -22 : 12, 0, -14);
         } else if (s.mode === 'zones') {
           _camGoal.set(0, 68, 72);
           _targetPos.set(0, 0, 8);
@@ -1536,6 +1570,8 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
       guideBarGeo.dispose();
       guideTickGeo.dispose();
       guideLineMat.dispose();
+      heatmapHandle.dispose();
+      paxWalkway.dispose();
       renderer.dispose();
     };
   }, []);
@@ -1564,8 +1600,11 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
       <div ref={mountRef} className="h-full w-full touch-none" aria-label="3D prikaz platforme Aerodroma Tivat" />
       {/* Top-left overlay stack (never overlaps) */}
       {(() => {
+        const hm: HeatmapMode = props.heatmapMode ?? 'off';
         const showWeatherBadge = weather !== 'clear' && props.mode !== 'hero' && props.mode !== 'free_drive';
+        const showHeatmapLegend = hm !== 'off' && props.mode !== 'hero';
         const showLegend =
+          showHeatmapLegend ||
           props.mode === 'zones' ||
           props.mode === 'jet_blast' ||
           props.mode === 'toga_blast' ||
@@ -1577,6 +1616,47 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
           {showWeatherBadge && (
             <div className="rounded-lg bg-[#0E2439]/90 px-2.5 py-1 text-[11px] font-semibold text-white shadow">
               {t.weather.badge[weather]}
+            </div>
+          )}
+          {showHeatmapLegend && (
+            <div className="flex flex-col gap-1.5 rounded-xl bg-[#0E2439]/92 px-3 py-2 text-[11px] font-medium text-white shadow">
+              <div className="font-bold tracking-wide text-[#FACC15]">
+                {hm === 'blast'
+                  ? lang === 'en'
+                    ? 'Jet Blast Heatmap'
+                    : 'Toplotna mapa: Jet Blast'
+                  : hm === 'fod'
+                  ? lang === 'en'
+                    ? 'FOD Hazard Heatmap'
+                    : 'Toplotna mapa: FOD zone'
+                  : lang === 'en'
+                  ? 'Jet Blast + FOD Heatmap'
+                  : 'Jet Blast + FOD mapa'}
+              </div>
+              <div
+                className="h-2 w-40 rounded-full"
+                style={{
+                  background:
+                    hm === 'fod'
+                      ? 'linear-gradient(90deg, #14B8A6 0%, #EAB308 45%, #EC4899 78%, #A21CAF 100%)'
+                      : 'linear-gradient(90deg, #0EA5E9 0%, #22C55E 25%, #FACC15 55%, #F97316 78%, #DC2626 100%)',
+                }}
+              />
+              <div className="flex justify-between text-[9px] font-semibold opacity-90">
+                <span>{lang === 'en' ? 'Low' : 'Nizak'}</span>
+                <span>{lang === 'en' ? 'Caution' : 'Oprez'}</span>
+                <span>{lang === 'en' ? 'Critical' : 'Kritično'}</span>
+              </div>
+              {Boolean(props.showPaxRoute) && props.mode !== 'passenger_blast' && (
+                <div className="flex items-center gap-1.5 border-t border-white/15 pt-1 text-[10px]">
+                  <span className="h-2 w-2 rounded-sm bg-[#22C55E]" />
+                  <span>
+                    {lang === 'en'
+                      ? `Pax road: ${props.paxTerminal ?? 'T1'} → Stand ${props.paxTargetStand ?? '2'}`
+                      : `Putnici: ${props.paxTerminal ?? 'T1'} → Poz. ${props.paxTargetStand ?? '2'}`}
+                  </span>
+                </div>
+              )}
             </div>
           )}
           {props.mode === 'zones' && (
@@ -1666,7 +1746,11 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
             <div className="flex flex-col gap-1 rounded-xl bg-[#0E2439]/90 px-3 py-2 text-[11px] font-medium text-white shadow">
               <div className="flex items-center gap-2">
                 <span className="h-2.5 w-2.5 rounded-sm bg-[#22C55E]" />
-                <span>{lang === 'en' ? 'PRO.03.07 §5.3: Pax priority' : 'PRO.03.07 §5.3: Prioritet putnici'}</span>
+                <span>
+                  {lang === 'en'
+                    ? `${props.paxTerminal ?? 'T1'} → Service Road → Stand ${props.paxTargetStand ?? '2'}`
+                    : `${props.paxTerminal ?? 'T1'} → Saobraćajnica → Poz. ${props.paxTargetStand ?? '2'}`}
+                </span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="h-2.5 w-2.5 rounded-sm bg-[#EF4444]" />

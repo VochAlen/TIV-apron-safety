@@ -21,10 +21,13 @@ import {
   VolumeX,
   AlertTriangle,
   Flame,
+  Footprints,
   Gauge,
+  Layers,
   ShieldAlert,
   Wind,
 } from 'lucide-react';
+import type { HeatmapMode, PaxTerminalId } from '../three/heatmap';
 import {
   DEFLECTOR_STANDS,
   HS1_SCENARIOS,
@@ -183,6 +186,12 @@ export const GameView: React.FC<GameViewProps> = ({
   const [paxClear, setPaxClear] = useState(false);
   const [paxScore, setPaxScore] = useState(100);
   const [paxDone, setPaxDone] = useState(false);
+  const [paxTerminal, setPaxTerminal] = useState<PaxTerminalId>('T1');
+  const [paxTargetStand, setPaxTargetStand] = useState<string>('2');
+
+  // Interactive 3D Heatmap Overlay (Jet Blast & FOD)
+  const [heatmapMode, setHeatmapMode] = useState<HeatmapMode>('off');
+  const [showPaxRoute, setShowPaxRoute] = useState(false);
 
   // Mission 11: Free drive
   const driveInputRef = useRef<DriveInput>({ forward: 0, turn: 0 });
@@ -1005,6 +1014,10 @@ export const GameView: React.FC<GameViewProps> = ({
           paxScenarioId={currentPax.id}
           paxHalted={paxHalted}
           paxClear={paxClear}
+          paxTerminal={paxTerminal}
+          paxTargetStand={paxTargetStand}
+          heatmapMode={heatmapMode}
+          showPaxRoute={showPaxRoute}
           driveInputRef={driveInputRef}
           onZoneChanged={(name, authority) => setLiveZone({ name, authority })}
           onObjectClicked={handle3DClick}
@@ -1148,6 +1161,108 @@ export const GameView: React.FC<GameViewProps> = ({
                     })}
                   </div>
                 </div>
+
+                {/* 3D Heatmap Overlay (Jet Blast / FOD) */}
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-[#475569]">
+                    <Layers className="h-3.5 w-3.5 shrink-0" />
+                    <span>{isEn ? 'Heatmap' : 'Mapa rizika'}</span>
+                  </span>
+                  <div className="no-scrollbar flex items-center gap-1 overflow-x-auto">
+                    {(
+                      [
+                        { id: 'off', labelCg: 'Isklj.', labelEn: 'Off' },
+                        { id: 'blast', labelCg: 'Jet Blast', labelEn: 'Jet Blast' },
+                        { id: 'fod', labelCg: 'FOD', labelEn: 'FOD' },
+                        { id: 'combined', labelCg: 'Sve', labelEn: 'All' },
+                      ] as { id: HeatmapMode; labelCg: string; labelEn: string }[]
+                    ).map((hm) => {
+                      const active = heatmapMode === hm.id;
+                      const activeCls =
+                        hm.id === 'blast'
+                          ? 'bg-[#DC2626] text-white'
+                          : hm.id === 'fod'
+                          ? 'bg-[#9333EA] text-white'
+                          : hm.id === 'combined'
+                          ? 'bg-[#C2410C] text-white'
+                          : 'bg-[#0B3B60] text-white';
+                      return (
+                        <button
+                          key={hm.id}
+                          type="button"
+                          onClick={() => {
+                            apronAudio.playClick();
+                            setHeatmapMode(hm.id);
+                            if (hm.id === 'fod' || hm.id === 'combined') {
+                              setShowPaxRoute(true);
+                            }
+                          }}
+                          aria-pressed={active}
+                          className={`min-h-[36px] shrink-0 rounded-lg px-2.5 text-[11px] font-semibold whitespace-nowrap transition active:scale-[0.97] ${
+                            active ? activeCls : 'bg-[#F1F5F9] text-[#334155]'
+                          }`}
+                        >
+                          {isEn ? hm.labelEn : hm.labelCg}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Quick Terminal 1/2 -> Stand route preview toggle when heatmap is active or in free drive */}
+                {(heatmapMode !== 'off' || missionId === 'free_drive') && missionId !== 'passenger_blast' && (
+                  <div className="flex flex-wrap items-center justify-between gap-1.5 pt-0.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        apronAudio.playClick();
+                        setShowPaxRoute((v) => !v);
+                      }}
+                      aria-pressed={showPaxRoute}
+                      className={`inline-flex min-h-[34px] items-center gap-1 rounded-lg px-2 text-[11px] font-semibold transition active:scale-[0.97] ${
+                        showPaxRoute
+                          ? 'bg-[#15803D] text-white'
+                          : 'bg-[#F1F5F9] text-[#334155]'
+                      }`}
+                    >
+                      <Footprints className="h-3.5 w-3.5 shrink-0" />
+                      <span>{isEn ? 'Pax path' : 'Put putnika'}</span>
+                    </button>
+                    <div className="flex items-center gap-1">
+                      {(['T1', 'T2'] as PaxTerminalId[]).map((term) => (
+                        <button
+                          key={term}
+                          type="button"
+                          onClick={() => {
+                            apronAudio.playClick();
+                            setPaxTerminal(term);
+                            setShowPaxRoute(true);
+                          }}
+                          className={`min-h-[34px] rounded-lg px-2 text-[11px] font-bold transition active:scale-[0.97] ${
+                            paxTerminal === term ? 'bg-[#0B3B60] text-white' : 'bg-[#F1F5F9] text-[#334155]'
+                          }`}
+                        >
+                          {term}
+                        </button>
+                      ))}
+                      <select
+                        aria-label={isEn ? 'Passenger target stand' : 'Ciljna parking pozicija putnika'}
+                        value={paxTargetStand}
+                        onChange={(e) => {
+                          setPaxTargetStand(e.target.value);
+                          setShowPaxRoute(true);
+                        }}
+                        className="min-h-[34px] rounded-lg border border-[#CBD5E1] bg-white px-2 text-[11px] font-semibold text-[#0E2439]"
+                      >
+                        {['1', '2', '3', '4', '5', '5A', '6', '7'].map((st) => (
+                          <option key={st} value={st}>
+                            {isEn ? `Stand ${st}` : `Poz. ${st}`}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Inline feedback bar */}
@@ -2025,6 +2140,54 @@ export const GameView: React.FC<GameViewProps> = ({
                   <p className="mt-1 text-xs leading-relaxed text-[#475569]">
                     {isEn ? currentPax.promptEn : currentPax.prompt}
                   </p>
+                  {/* Realistic Tivat Airport Terminal 1/2 -> Service Road -> Stand route selector */}
+                  <div className="mt-2.5 rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] p-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#0E2439]">
+                        <Footprints className="h-3.5 w-3.5 text-[#15803D]" />
+                        <span>
+                          {isEn ? 'Service road passenger route (99%)' : 'Ruta putnika saobraćajnicom (99%)'}
+                        </span>
+                      </span>
+                      <div className="flex items-center gap-1">
+                        {(['T1', 'T2'] as PaxTerminalId[]).map((term) => (
+                          <button
+                            key={term}
+                            type="button"
+                            onClick={() => {
+                              apronAudio.playClick();
+                              setPaxTerminal(term);
+                            }}
+                            aria-pressed={paxTerminal === term}
+                            className={`min-h-[34px] rounded-lg px-2.5 text-[11px] font-bold transition active:scale-[0.97] ${
+                              paxTerminal === term ? 'bg-[#15803D] text-white' : 'bg-white text-[#334155] border border-[#CBD5E1]'
+                            }`}
+                          >
+                            {term === 'T1' ? 'Terminal 1' : 'Terminal 2'}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="mt-2 flex items-center gap-1 overflow-x-auto pb-0.5 no-scrollbar">
+                      {['1', '2', '3', '4', '5', '5A', '6', '7'].map((st) => (
+                        <button
+                          key={st}
+                          type="button"
+                          onClick={() => {
+                            apronAudio.playClick();
+                            setPaxTargetStand(st);
+                          }}
+                          className={`min-h-[34px] min-w-[38px] shrink-0 rounded-lg px-2 text-[11px] font-bold transition active:scale-[0.97] ${
+                            paxTargetStand === st
+                              ? 'bg-[#0B3B60] text-white'
+                              : 'bg-white text-[#334155] border border-[#CBD5E1]'
+                          }`}
+                        >
+                          {isEn ? `S${st}` : `P${st}`}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                   <div className="mt-2.5 space-y-1.5">
                     {currentPax.options.map((opt) => {
                       const chosen = paxSelected === opt.id;
