@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { apronAudio } from '../utils/audio';
 import type { AppLang } from '../utils/progressStore';
+import { QuickAklWizard } from './QuickAklWizard';
 import { SpeakButton } from './SpeakButton';
 
 export type NavTarget = 'home' | 'game' | 'guide' | 'quiz' | 'help' | 'info';
@@ -432,6 +433,11 @@ export const HelpView: React.FC<HelpViewProps> = ({
             </p>
           </div>
         </div>
+      </section>
+
+      {/* One-Tap Quick Field Guide (SMATSA v4.0) */}
+      <section className="mt-6">
+        <QuickAklWizard language={language} />
       </section>
 
       {/* Section 2: How to Use Steps */}

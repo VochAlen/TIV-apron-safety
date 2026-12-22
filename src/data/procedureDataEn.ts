@@ -23,6 +23,7 @@ import {
   type TogaZoneClass,
   type ZoneItem,
 } from './procedureData';
+import { getSmatsaQuizQuestions } from './smatsaAgreement';
 
 const ZONES_EN: Record<string, Pick<ZoneItem, 'name' | 'shortLabel' | 'authorityLabel' | 'description' | 'owner'>> = {
   service_road: {
@@ -429,8 +430,9 @@ export function getGuideSections(lang: AppLang): GuideSection[] {
 }
 
 export function getQuizQuestions(lang: AppLang): QuizQuestion[] {
-  if (lang !== 'en') return QUIZ_QUESTIONS;
-  return QUIZ_QUESTIONS.map((q) => {
+  const smatsa = getSmatsaQuizQuestions(lang);
+  if (lang !== 'en') return [...QUIZ_QUESTIONS, ...smatsa];
+  const baseEn = QUIZ_QUESTIONS.map((q) => {
     const en = QUIZ_QUESTIONS_EN[q.id];
     if (!en) return q;
     return {
@@ -440,6 +442,7 @@ export function getQuizQuestions(lang: AppLang): QuizQuestion[] {
       explanation: en.explanation,
     };
   });
+  return [...baseEn, ...smatsa];
 }
 
 export function getSpeakerLabel(speaker: RadioLine['speaker'], lang: AppLang): string {

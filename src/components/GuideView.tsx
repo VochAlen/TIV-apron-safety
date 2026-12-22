@@ -20,6 +20,7 @@ import {
   getStakeholders,
   getZones,
 } from '../data/procedureDataEn';
+import { getSmatsaGuideSections, SMATSA_META } from '../data/smatsaAgreement';
 import { UI_TEXT } from '../utils/i18n';
 import type { AppLang } from '../utils/progressStore';
 import {
@@ -32,11 +33,21 @@ import {
 } from '../utils/tts';
 import { JetBlastDiagramSVG } from './JetBlastDiagramSVG';
 import { MarshallerSignalSVG } from './MarshallerSignalSVG';
+import { SmatsaAgreementPanel } from './SmatsaAgreementPanel';
 import { SpeakButton } from './SpeakButton';
 
-type FilterCat = 'sve' | 'zone' | 'odlazak' | 'dolazak' | 'ga' | 'jet_blast' | 'odgovornosti';
+type FilterCat = 'sve' | 'zone' | 'odlazak' | 'dolazak' | 'ga' | 'jet_blast' | 'akl' | 'odgovornosti';
 
-const FILTER_IDS: FilterCat[] = ['sve', 'zone', 'odlazak', 'dolazak', 'ga', 'jet_blast', 'odgovornosti'];
+const FILTER_IDS: FilterCat[] = [
+  'sve',
+  'akl',
+  'zone',
+  'odlazak',
+  'dolazak',
+  'ga',
+  'jet_blast',
+  'odgovornosti',
+];
 
 interface GuideViewProps {
   language: AppLang;
@@ -55,7 +66,10 @@ export const GuideView: React.FC<GuideViewProps> = ({ language }) => {
   const zones = useMemo(() => getZones(language), [language]);
   const jetBlastTable = useMemo(() => getJetBlastTable(language), [language]);
   const engineTestSteps = useMemo(() => getEngineTestSteps(language), [language]);
-  const guideSections = useMemo(() => getGuideSections(language), [language]);
+  const guideSections = useMemo(
+    () => [...getGuideSections(language), ...getSmatsaGuideSections(language)],
+    [language]
+  );
   const radioScenario2 = useMemo(() => getRadioScenario2(language), [language]);
   const radioScenario3 = useMemo(() => getRadioScenario3(language), [language]);
   const stakeholders = useMemo(() => getStakeholders(language), [language]);
@@ -85,7 +99,7 @@ export const GuideView: React.FC<GuideViewProps> = ({ language }) => {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-medium text-[#475569]">
-            {PROCEDURE_META.code} {PROCEDURE_META.edition} · {JET_BLAST_META.code} · {PARKING_CHART_META.code}
+            {PROCEDURE_META.code} {PROCEDURE_META.edition} · {JET_BLAST_META.code} · {PARKING_CHART_META.code} · SMATSA v{SMATSA_META.version}
           </p>
           <h1 className="font-display text-3xl font-bold tracking-tight text-[#0E2439]">
             {t.guide.title}
@@ -118,6 +132,15 @@ export const GuideView: React.FC<GuideViewProps> = ({ language }) => {
           >
             <FileText className="h-4 w-4 shrink-0" />
             <span className="whitespace-nowrap">{isEn ? 'LYTV Chart' : 'Karta LYTV'}</span>
+          </a>
+          <a
+            href={SMATSA_META.pdfPath}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#0B3B60]/30 bg-[#EEF4FA] px-3 text-xs font-semibold text-[#0B3B60] transition active:scale-[0.98]"
+          >
+            <FileText className="h-4 w-4 shrink-0" />
+            <span className="whitespace-nowrap">SMATSA PDF</span>
           </a>
           {ttsSupported && (
             <button
@@ -335,6 +358,11 @@ export const GuideView: React.FC<GuideViewProps> = ({ language }) => {
             </div>
           </div>
         </section>
+      )}
+
+      {/* SMATSA–AD Tivat Coordination Agreement (Full PDF + 13 Tower Phraseology Dialogues with TTS) */}
+      {!query && (filter === 'sve' || filter === 'akl') && (
+        <SmatsaAgreementPanel language={language} />
       )}
 
       {/* Procedure Chapters List */}

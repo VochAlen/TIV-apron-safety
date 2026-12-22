@@ -11,7 +11,7 @@ export interface DailyScenarioLocale {
 
 export interface DailyScenario {
   id: string;
-  category: 'PRO.' | 'PRO.03.07' | 'LYTV HS1' | 'FOD';
+  category: 'PRO.' | 'PRO.03.07' | 'LYTV HS1' | 'FOD' | 'AKL / SMATSA';
   difficulty: 'standard' | 'critical';
   basePoints: number;
   relatedMissionId: string;
@@ -475,6 +475,120 @@ export const DAILY_SCENARIOS: DailyScenario[] = [
       ],
       explanation:
         'Per the PRO.03.07 table (page 7/13), Code C A319/A320 and B737-700/800 hazard distance is 35–40 m at IDLE, expanding to 150–180 m at TO/GA power (and 180–200 m for A321 / B737 MAX).',
+    },
+  },
+  {
+    id: 'ds_smatsa_radio_loss',
+    category: 'AKL / SMATSA',
+    difficulty: 'critical',
+    basePoints: 75,
+    relatedMissionId: 'zones',
+    correctIndex: 1,
+    cg: {
+      title: 'Otkaz radio-stanice u vozilu u zoni AKL',
+      conditionLabel: 'Kanal 1 · Sporazum v4.0 §5.2.1',
+      situation:
+        'Dok vršiš obilazak blizu rulne staze u zoni nadležnosti AKL, primjećuješ da radio-stanica u vozilu više ne prima niti predaje signal na kanalu 1.',
+      question: 'Šta moraš odmah uraditi?',
+      options: [
+        'Nastaviti vožnju do kraja obilaska pa javiti na kraju smjene',
+        'Odmah skloniti vozilo na najbližu zelenu površinu na sigurno odstojanje od PSS i telefonom javiti pretpostavljenima (OC / KL)',
+        'Parkirati se na sredini rulne staze „B“ i upaliti sva svjetla',
+        'Preći u zonu PSS da pokušaš bolji prijem signala',
+      ],
+      explanation:
+        'Prema članu 5.2.1.1 Sporazuma o koordinaciji SMATSA–AD Tivat, vozač koji postane svjestan otkaza radija odmah uklanja vozilo na najbližu zelenu površinu na sigurno odstojanje od PSS i telefonom javlja pretpostavljenima koji odmah obavještavaju OC i KL.',
+    },
+    en: {
+      title: 'Vehicle Radio Failure Inside ATC Zone',
+      conditionLabel: 'Channel 1 · Agreement v4.0 §5.2.1',
+      situation:
+        'While inspecting near a taxiway inside ATC jurisdiction, you realize your vehicle radio no longer transmits or receives on Channel 1.',
+      question: 'What must you do immediately?',
+      options: [
+        'Finish the inspection and report at end of shift',
+        'Immediately vacate onto the nearest grass area clear of the runway and phone supervisors (who alert OC & ATC)',
+        'Stop in the middle of Taxiway “B” with hazard lights on',
+        'Drive onto the runway for better signal reception',
+      ],
+      explanation:
+        'Per Section 5.2.1.1 of the SMATSA–AD Tivat Coordination Agreement, a driver aware of radio loss must move onto the nearest grass area safe from the runway and immediately phone supervisors to alert OC and ATC.',
+    },
+  },
+  {
+    id: 'ds_smatsa_followme_rwy32',
+    category: 'AKL / SMATSA',
+    difficulty: 'standard',
+    basePoints: 50,
+    relatedMissionId: 'hs1_hotspot',
+    correctIndex: 0,
+    cg: {
+      title: 'Pozicija FOLLOW ME kada je staza 32 u upotrebi',
+      conditionLabel: 'Dolazak · Sporazum v4.0 §5.5.1',
+      situation:
+        'U upotrebi je poletno-sletna staza 32. Očekuje se slijetanje aviona dok drugi vazduhoplov ubrzo kreće u odlazak.',
+      question: 'Na kojoj rulnoj stazi vozilo „Follow Me“ po pravilu čeka vazduhoplov u dolasku?',
+      options: [
+        'Na rulnoj stazi „A“ kako bi „B“ ostala slobodna za odlaske',
+        'Na rulnoj stazi „B“ neposredno kod HS1',
+        'Na pragu 32 na samoj pisti',
+        'Ispred ulaza u hangar',
+      ],
+      explanation:
+        'Prema članu 5.5.1 Sporazuma, kada je u upotrebi PSS 32, vozilo „Follow Me“ čeka dolazni avion na TWY „A“ kako bi „B“ ostala slobodna za odlaske (i obrnuto za PSS 14).',
+    },
+    en: {
+      title: 'FOLLOW ME Holding Position (RWY 32 Active)',
+      conditionLabel: 'Arrival · Agreement v4.0 §5.5.1',
+      situation:
+        'Runway 32 is active. An arriving aircraft is approaching to land while another jet prepares to depart.',
+      question: 'Which taxiway does FOLLOW ME normally hold on for arriving aircraft?',
+      options: [
+        'Taxiway “A” so TWY “B” stays clear for departures',
+        'Taxiway “B” right inside HS1',
+        'Threshold 32 on the active runway',
+        'In front of the hangar door',
+      ],
+      explanation:
+        'Under Section 5.5.1 of the Agreement, when RWY 32 is active, FOLLOW ME waits on TWY “A” so TWY “B” remains available for departures (and vice versa for RWY 14).',
+    },
+  },
+  {
+    id: 'ds_smatsa_readback_ea',
+    category: 'AKL / SMATSA',
+    difficulty: 'standard',
+    basePoints: 50,
+    relatedMissionId: 'zones',
+    correctIndex: 2,
+    cg: {
+      title: 'Ulazak vozila preko pozicije „EA“ i READBACK',
+      conditionLabel: 'Frazeologija · Sporazum v4.0 §10.1 / 10.3',
+      situation:
+        'Vatrogasno vozilo stoji na ulazno-izlaznoj poziciji „EA“ i dobija odobrenje od tornja: „Odobren izlazak na PSS, javite napuštanje PSS.“',
+      question: 'Šta je vozač DUŽAN da uradi prije ulaska na PSS?',
+      options: [
+        'Odmah krenuti bez javljanja kako ne bi zauzimao frekvenciju',
+        'Samo dva puta kliknuti tasterom mikrofona',
+        'Ponoviti izdato odobrenje (READBACK) na kanalu 1 i potvrditi da će javiti napuštanje',
+        'Poslati poruku na kanal 2',
+      ],
+      explanation:
+        'Tačka 10.1 Sporazuma o koordinaciji izričito zahtijeva da svako izdato odobrenje za kretanje bude ponovljeno (READBACK) na kanalu 1.',
+    },
+    en: {
+      title: 'Vehicle Entry at “EA” & Mandatory Readback',
+      conditionLabel: 'Phraseology · Agreement v4.0 §10.1 / 10.3',
+      situation:
+        'A fire truck holds at entry-exit point “EA” and receives Tower clearance: “Cleared to enter runway, report runway vacated.”',
+      question: 'What MUST the driver do before proceeding onto the runway?',
+      options: [
+        'Drive onto the runway silently to keep frequency clear',
+        'Double-click the push-to-talk button only',
+        'Perform mandatory READBACK on Channel 1 confirming clearance and vacating report',
+        'Confirm on ground Channel 2 instead',
+      ],
+      explanation:
+        'Section 10.1 of the Coordination Agreement strictly requires mandatory READBACK of every movement clearance on Channel 1.',
     },
   },
 ];

@@ -232,7 +232,9 @@ export const QuizView: React.FC<QuizViewProps> = ({
               {t.quiz.resultTitle(correctCount, quizQuestions.length)}
             </h2>
             <p className="mt-1.5 max-w-sm text-sm text-[#475569]">
-              {correctCount >= 7 ? t.quiz.resultGood : t.quiz.resultReview}
+              {correctCount >= Math.ceil(quizQuestions.length * 0.65)
+                ? t.quiz.resultGood
+                : t.quiz.resultReview}
             </p>
             <button
               type="button"

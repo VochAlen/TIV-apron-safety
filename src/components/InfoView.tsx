@@ -215,6 +215,13 @@ export const InfoView: React.FC<InfoViewProps> = ({ language }) => {
         ? 'AIP Serbia / Montenegro (SMATSA) — Aircraft Parking / Docking Chart – ICAO'
         : 'AIP Srbija / Crna Gora (SMATSA) — Karta parkiranja vazduhoplova – ICAO',
     },
+    {
+      code: 'SMATSA v4.0',
+      date: '26.12.2024. · U upotrebi',
+      title: isEn
+        ? 'Coordination Agreement between Tivat Airport and SMATSA (Tivat ATC)'
+        : 'Sporazum o koordinaciji između Aerodroma Tivat i SMATSA (AKL Tivat)',
+    },
   ];
 
   const highlights = [
@@ -235,7 +242,7 @@ export const InfoView: React.FC<InfoViewProps> = ({ language }) => {
     },
     {
       icon: FileText,
-      value: '3',
+      value: '4',
       label: isEn ? 'Official source docs' : 'Izvorna dokumenta',
     },
   ];
@@ -266,10 +273,10 @@ export const InfoView: React.FC<InfoViewProps> = ({ language }) => {
         </svg>
 
         <div className="relative z-10 flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-          <div className="flex items-start gap-4 sm:gap-5">
+          <div className="flex items-start gap-3.5 sm:gap-4">
             {/* Geometric Creator Monogram */}
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-white/25 bg-white/10 sm:h-20 sm:w-20">
-              <span className="font-display text-3xl font-bold tracking-tight text-[#F5B400] sm:text-4xl">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/25 bg-white/10 sm:h-14 sm:w-14">
+              <span className="font-display text-xl font-bold tracking-tight text-[#F5B400] sm:text-2xl">
                 A
               </span>
             </div>
@@ -280,7 +287,7 @@ export const InfoView: React.FC<InfoViewProps> = ({ language }) => {
                   ? 'Created & Developed by · Tivat Airport (LYTV)'
                   : 'Autor i razvoj aplikacije · Aerodrom Tivat (LYTV)'}
               </p>
-              <h1 className="font-display mt-1 text-[clamp(2rem,4vw,3.1rem)] leading-none font-bold tracking-tight text-white">
+              <h1 className="font-display mt-0.5 text-xl leading-tight font-bold tracking-tight text-white sm:text-2xl">
                 Alen
               </h1>
               <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#E2E8F0]">

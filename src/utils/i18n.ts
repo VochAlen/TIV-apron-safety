@@ -93,6 +93,7 @@ export interface UiDictionary {
       dolazak: string;
       ga: string;
       jet_blast: string;
+      akl: string;
       odgovornosti: string;
     };
   };
@@ -241,6 +242,7 @@ export const UI_TEXT: Record<AppLang, UiDictionary> = {
         dolazak: 'Dolazak',
         ga: 'GA platforma',
         jet_blast: 'Jet blast',
+        akl: 'AKL / SMATSA',
         odgovornosti: 'Uloge',
       },
     },
@@ -388,6 +390,7 @@ export const UI_TEXT: Record<AppLang, UiDictionary> = {
         dolazak: 'Arrival',
         ga: 'GA Apron',
         jet_blast: 'Jet Blast',
+        akl: 'AKL / SMATSA',
         odgovornosti: 'Roles',
       },
     },
