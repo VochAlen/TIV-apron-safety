@@ -16,9 +16,14 @@ import {
   Volume2,
   VolumeX,
   AlertTriangle,
+  Flame,
+  ShieldAlert,
+  Wind,
 } from 'lucide-react';
 import {
+  DEFLECTOR_STANDS,
   DEPARTURE_CASES,
+  ENGINE_TEST_STEPS,
   GA_CONFLICT_RULES,
   MISSIONS,
   RADIO_SCENARIO_2,
@@ -94,8 +99,22 @@ export const GameView: React.FC<GameViewProps> = ({
   const [gaWrong, setGaWrong] = useState<string[]>([]);
   const [gaScore, setGaScore] = useState(0);
 
-  // Mission 6: Free drive
+  // Mission 6: Jet Blast Protection (PRO.03.07)
+  const [jbStep, setJbStep] = useState<'deflectors' | 'refuel_ban' | 'mtow_stand1' | 'done'>('deflectors');
+  const [jbFocusStand, setJbFocusStand] = useState<string>('2');
+  const [jbSelectedDeflectors, setJbSelectedDeflectors] = useState<string[]>([]);
+  const [jbScore, setJbScore] = useState(100);
+
+  // Mission 7: Engine Test on Stand 7 (PRO.03.07)
+  const [etSelectedStand, setEtSelectedStand] = useState<string | null>(null);
+  const [etStepsDone, setEtStepsDone] = useState<string[]>([]);
+  const [etActive, setEtActive] = useState(false);
+  const [etFinished, setEtFinished] = useState(false);
+  const [etScore, setEtScore] = useState(100);
+
+  // Mission 8: Free drive
   const driveInputRef = useRef<DriveInput>({ forward: 0, turn: 0 });
+  const [showJetBlastOverlay, setShowJetBlastOverlay] = useState(false);
   const [liveZone, setLiveZone] = useState<{ name: string; authority: ZoneAuthority }>({
     name: 'Servisna saobraćajnica',
     authority: 'free',
@@ -162,6 +181,17 @@ export const GameView: React.FC<GameViewProps> = ({
       setGaCorrect([]);
       setGaWrong([]);
       setGaScore(0);
+    } else if (targetId === 'jet_blast') {
+      setJbStep('deflectors');
+      setJbFocusStand('2');
+      setJbSelectedDeflectors([]);
+      setJbScore(100);
+    } else if (targetId === 'engine_test') {
+      setEtSelectedStand(null);
+      setEtStepsDone([]);
+      setEtActive(false);
+      setEtFinished(false);
+      setEtScore(100);
     }
   }, []);
 
@@ -374,6 +404,131 @@ export const GameView: React.FC<GameViewProps> = ({
     }
   };
 
+  // Mission 6 Handlers: Jet Blast (PRO.03.07)
+  const toggleDeflectorStand = (sid: string) => {
+    apronAudio.playClick();
+    setJbFocusStand(sid);
+    if (jbStep !== 'deflectors') return;
+    setJbSelectedDeflectors((prev) =>
+      prev.includes(sid) ? prev.filter((s) => s !== sid) : [...prev, sid]
+    );
+  };
+
+  const checkDeflectors = () => {
+    const expected = [...DEFLECTOR_STANDS].sort().join(',');
+    const chosen = [...jbSelectedDeflectors].sort().join(',');
+    if (chosen === expected) {
+      apronAudio.playSuccess();
+      setJbStep('refuel_ban');
+      setJbFocusStand('2');
+      setFeedback({
+        type: 'ok',
+        text: 'Tačno! Deflektori postoje samo na pozicijama 4, 5 i 6. Pozicije 1, 2, 3 i 7 nemaju deflektore.',
+      });
+    } else {
+      apronAudio.playWarning();
+      setJbScore((s) => Math.max(40, s - 15));
+      setFeedback({
+        type: 'err',
+        text: 'Nije tačno. Provjeri na 3D modelu zidove iza pozicija (deflektori na 1–3 smetali bi krilima 33–36 m).',
+      });
+    }
+  };
+
+  const answerJbRefuel = (choice: string) => {
+    if (choice === 'ban_refuel_boarding') {
+      apronAudio.playSuccess();
+      setJbStep('mtow_stand1');
+      setJbFocusStand('1');
+      setFeedback({
+        type: 'ok',
+        text: 'Ispravno! Kontrolor opsluživanja prekida točenje goriva i ukrcaj putnika na prednje stepenice.',
+      });
+    } else {
+      apronAudio.playWarning();
+      setJbScore((s) => Math.max(40, s - 15));
+      setFeedback({
+        type: 'err',
+        text: 'Opasno! Ulazak na poziciju 2 udara izduvnim mlazom na poziciju 3 — zabranjeno je točenje goriva i ukrcaj na prednje stepenice.',
+      });
+    }
+  };
+
+  const answerJbMtow = (choice: string) => {
+    if (choice === 'twy_b_blast') {
+      apronAudio.playSuccess();
+      setJbStep('done');
+      onCompleteMission('jet_blast', jbScore);
+      setFeedback({
+        type: 'ok',
+        text: `Odlično! Pozicija 1 trpi mlaz aviona koji preko „B“ izlaze na PSS. Misija završena (${jbScore} bod.)!`,
+      });
+    } else {
+      apronAudio.playWarning();
+      setJbScore((s) => Math.max(40, s - 15));
+      setFeedback({
+        type: 'err',
+        text: 'Nije tačno. Prema PRO.03.07 (tačka 5.1.2), pozicija 1 trpi izduvni mlaz aviona koji preko „B“ izlaze na PSS.',
+      });
+    }
+  };
+
+  // Mission 7 Handlers: Engine Test (PRO.03.07)
+  const pickEngineTestStand = (sid: string) => {
+    if (sid === '7') {
+      apronAudio.playSuccess();
+      setEtSelectedStand('7');
+      setFeedback({
+        type: 'ok',
+        text: 'Tačno! Testiranje motora dozvoljeno je SAMO na parking poziciji 7. Sada izvrši 4 obavezne mjere dispečera.',
+      });
+    } else {
+      apronAudio.playWarning();
+      setEtScore((s) => Math.max(40, s - 15));
+      setFeedback({
+        type: 'err',
+        text: `Zabranjeno na poziciji ${sid}! Zbog orijentacije i infrastrukture, testiranje je moguće samo na poziciji 7.`,
+      });
+    }
+  };
+
+  const toggleEngineTestStep = (stepId: string) => {
+    if (etActive || etFinished) return;
+    apronAudio.playRadioChirp();
+    setEtStepsDone((prev) =>
+      prev.includes(stepId) ? prev.filter((id) => id !== stepId) : [...prev, stepId]
+    );
+  };
+
+  const startEngineTest = () => {
+    if (etStepsDone.length < ENGINE_TEST_STEPS.length) {
+      apronAudio.playWarning();
+      setFeedback({
+        type: 'err',
+        text: 'Prvo označi sve 4 obavezne mjere dispečera (STOP znak, kanal 2, baza goriva, prolaz E).',
+      });
+      return;
+    }
+    apronAudio.playRadioChirp();
+    setEtActive(true);
+    setFeedback({
+      type: 'info',
+      text: 'Testiranje motora u toku na poziciji 7! Po završetku objavi na kanalu 2 i ukloni znak „STOP“.',
+    });
+  };
+
+  const finishEngineTest = () => {
+    apronAudio.playSuccess();
+    setEtActive(false);
+    setEtFinished(true);
+    setEtStepsDone((prev) => prev.filter((id) => id !== 'stop_sign'));
+    onCompleteMission('engine_test', etScore);
+    setFeedback({
+      type: 'ok',
+      text: `Objavljeno na kanalu 2, znak „STOP“ uklonjen. Misija završena (${etScore} bod.)!`,
+    });
+  };
+
   const handle3DClick = useCallback(
     (tag: string) => {
       if (missionId === 'marshalling' && tag.startsWith('stand:')) {
@@ -382,10 +537,17 @@ export const GameView: React.FC<GameViewProps> = ({
         clearVehicle(tag.replace('veh:', ''));
       } else if (missionId === 'ga_combined' && tag.startsWith('ga:')) {
         toggleGaBay(tag.replace('ga:', ''));
+      } else if (missionId === 'jet_blast' && tag.startsWith('stand:')) {
+        const sid = tag.replace('stand:', '');
+        if (['1', '2', '3', '4', '5', '6', '7'].includes(sid)) {
+          toggleDeflectorStand(sid);
+        }
+      } else if (missionId === 'engine_test' && tag.startsWith('stand:') && !etSelectedStand) {
+        pickEngineTestStand(tag.replace('stand:', ''));
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [missionId, marshalPhase, currentDepCase, clearedVehs, gaSelected]
+    [missionId, marshalPhase, currentDepCase, clearedVehs, gaSelected, jbStep, etSelectedStand]
   );
 
   // Mobile touch D-Pad helpers for Free Drive
@@ -456,6 +618,10 @@ export const GameView: React.FC<GameViewProps> = ({
           gaSelectedBays={gaSelected}
           gaCorrectBays={gaCorrect}
           gaWrongBays={gaWrong}
+          jetBlastShowOverlay={showJetBlastOverlay}
+          jetBlastFocusStand={jbFocusStand}
+          engineTestStepsDone={etStepsDone}
+          engineTestActive={etActive}
           driveInputRef={driveInputRef}
           onZoneChanged={(name, authority) => setLiveZone({ name, authority })}
           onObjectClicked={handle3DClick}
@@ -868,12 +1034,248 @@ export const GameView: React.FC<GameViewProps> = ({
                 </div>
               )}
 
-              {/* MISSION 6: FREE DRIVE CONTROLS */}
+              {/* MISSION 6: JET BLAST PROTECTION (PRO.03.07) */}
+              {missionId === 'jet_blast' && (
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5">
+                      <Wind className="h-4 w-4 text-[#C2410C]" />
+                      <p className="text-sm font-bold text-[#0E2439]">
+                        {jbStep === 'deflectors'
+                          ? 'Korak 1/3: Deflektori izduvnog mlaza'
+                          : jbStep === 'refuel_ban'
+                          ? 'Korak 2/3: Susjedna parking pozicija'
+                          : jbStep === 'mtow_stand1'
+                          ? 'Korak 3/3: Pozicija 1 i MTOW < 2 t'
+                          : 'PRO.03.07 — Zaštita od jet blast-a'}
+                      </p>
+                    </div>
+                    <span className="font-mono-num text-xs font-semibold text-[#0B3B60]">{jbScore} bod.</span>
+                  </div>
+
+                  {jbStep === 'deflectors' && (
+                    <>
+                      <p className="mt-1 text-xs text-[#475569]">
+                        Označi SVE parking pozicije koje <strong>IMAJU deflektore</strong> izduvnog mlaza (dodirni na 3D mapi ili dugmad ispod):
+                      </p>
+                      <div className="mt-2 grid grid-cols-7 gap-1.5">
+                        {['1', '2', '3', '4', '5', '6', '7'].map((sid) => {
+                          const sel = jbSelectedDeflectors.includes(sid);
+                          return (
+                            <button
+                              key={sid}
+                              type="button"
+                              onClick={() => toggleDeflectorStand(sid)}
+                              className={`min-h-[44px] rounded-lg font-mono-num text-sm font-bold transition active:scale-[0.96] ${
+                                sel ? 'bg-[#0B3B60] text-white' : 'bg-[#F1F5F9] text-[#0E2439]'
+                              }`}
+                            >
+                              {sid}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={checkDeflectors}
+                        className="mt-2.5 min-h-[44px] w-full rounded-xl bg-[#C2410C] text-xs font-semibold text-white active:scale-[0.98]"
+                      >
+                        Provjeri deflektore
+                      </button>
+                    </>
+                  )}
+
+                  {jbStep === 'refuel_ban' && (
+                    <>
+                      <p className="mt-1 text-xs text-[#475569]">
+                        Avion ulazi na <strong>poziciju 2</strong> (nosem ka rulnoj stazi), pa izduvni mlaz pogađa <strong>poziciju 3</strong>. Šta je zabranjeno na poziciji 3?
+                      </p>
+                      <div className="mt-2.5 grid grid-cols-1 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => answerJbRefuel('ban_refuel_boarding')}
+                          className="min-h-[44px] rounded-xl bg-[#0B3B60] px-3 text-left text-xs font-semibold text-white active:scale-[0.98]"
+                        >
+                          Točenje goriva i ukrcaj putnika na prednje stepenice
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => answerJbRefuel('only_chocks')}
+                          className="min-h-[44px] rounded-xl bg-[#F1F5F9] px-3 text-left text-xs font-semibold text-[#0E2439] active:scale-[0.98]"
+                        >
+                          Samo postavljanje podmetača pod točkove
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => answerJbRefuel('nothing')}
+                          className="min-h-[44px] rounded-xl bg-[#F1F5F9] px-3 text-left text-xs font-semibold text-[#0E2439] active:scale-[0.98]"
+                        >
+                          Ništa nije zabranjeno ako radi anti-collision svjetlo
+                        </button>
+                      </div>
+                    </>
+                  )}
+
+                  {jbStep === 'mtow_stand1' && (
+                    <>
+                      <p className="mt-1 text-xs text-[#475569]">
+                        Zašto dispečer saobraćaja NE parkira vazduhoplove lakše od <strong>MTOW &lt; 2 t</strong> na parking poziciju 1?
+                      </p>
+                      <div className="mt-2.5 grid grid-cols-1 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => answerJbMtow('no_lights')}
+                          className="min-h-[44px] rounded-xl bg-[#F1F5F9] px-3 text-left text-xs font-semibold text-[#0E2439] active:scale-[0.98]"
+                        >
+                          Pozicija 1 nema prilaz za servisnu saobraćajnicu
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => answerJbMtow('twy_b_blast')}
+                          className="min-h-[44px] rounded-xl bg-[#0B3B60] px-3 text-left text-xs font-semibold text-white active:scale-[0.98]"
+                        >
+                          Trpi izduvni mlaz aviona koji preko „B“ izlaze na PSS
+                        </button>
+                      </div>
+                    </>
+                  )}
+
+                  {jbStep === 'done' && (
+                    <div className="mt-2 flex items-center justify-between gap-2">
+                      <p className="text-xs font-semibold text-[#15803D]">Misija završena ({jbScore} bod.)!</p>
+                      <button
+                        type="button"
+                        onClick={() => switchMission('engine_test')}
+                        className="min-h-[44px] rounded-xl bg-[#0B3B60] px-4 text-xs font-semibold text-white active:scale-[0.98]"
+                      >
+                        Misija 07: Test motora
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* MISSION 7: ENGINE TEST ON STAND 7 (PRO.03.07) */}
+              {missionId === 'engine_test' && (
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5">
+                      <Flame className="h-4 w-4 text-[#DC2626]" />
+                      <p className="text-sm font-bold text-[#0E2439]">
+                        Testiranje motora (PRO.03.07)
+                      </p>
+                    </div>
+                    <span className="font-mono-num text-xs font-semibold text-[#0B3B60]">
+                      {etSelectedStand ? `${etStepsDone.length}/4 mjere` : 'Korak 1'}
+                    </span>
+                  </div>
+
+                  {!etSelectedStand ? (
+                    <>
+                      <p className="mt-1 text-xs text-[#475569]">
+                        Na kojoj parking poziciji je <strong>JEDINO</strong> dozvoljeno testiranje motora?
+                      </p>
+                      <div className="mt-2.5 grid grid-cols-4 gap-2">
+                        {['1', '4', '6', '7'].map((sid) => (
+                          <button
+                            key={sid}
+                            type="button"
+                            onClick={() => pickEngineTestStand(sid)}
+                            className="min-h-[44px] rounded-xl bg-[#F1F5F9] font-mono-num text-sm font-bold text-[#0B3B60] active:scale-[0.98]"
+                          >
+                            Poz. {sid}
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  ) : !etFinished ? (
+                    <>
+                      <p className="mt-1 text-xs text-[#475569]">
+                        Izvrši sve 4 obavezne mjere dispečera (svaka aktivira oznaku u 3D sceni):
+                      </p>
+                      <div className="mt-2 space-y-1.5">
+                        {ENGINE_TEST_STEPS.map((st) => {
+                          const done = etStepsDone.includes(st.id);
+                          return (
+                            <button
+                              key={st.id}
+                              type="button"
+                              disabled={etActive}
+                              onClick={() => toggleEngineTestStep(st.id)}
+                              className={`flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold transition active:scale-[0.98] ${
+                                done
+                                  ? 'bg-[#DCFCE7] text-[#14532D]'
+                                  : 'bg-[#F1F5F9] text-[#0E2439]'
+                              }`}
+                            >
+                              <span>{st.title}</span>
+                              {done ? (
+                                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#15803D]" />
+                              ) : (
+                                <ShieldAlert className="h-4 w-4 shrink-0 text-[#64748B]" />
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      {!etActive ? (
+                        <button
+                          type="button"
+                          onClick={startEngineTest}
+                          className="mt-2.5 min-h-[44px] w-full rounded-xl bg-[#C2410C] text-xs font-semibold text-white active:scale-[0.98]"
+                        >
+                          Pokreni testiranje motora
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={finishEngineTest}
+                          className="mt-2.5 min-h-[44px] w-full rounded-xl bg-[#15803D] text-xs font-semibold text-white active:scale-[0.98]"
+                        >
+                          Završi test (kanal 2 + ukloni STOP)
+                        </button>
+                      )}
+                    </>
+                  ) : (
+                    <div className="mt-2 flex items-center justify-between gap-2">
+                      <p className="text-xs font-semibold text-[#15803D]">
+                        Test završen, STOP uklonjen ({etScore} bod.)!
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => switchMission('free_drive')}
+                        className="min-h-[44px] rounded-xl bg-[#0B3B60] px-4 text-xs font-semibold text-white active:scale-[0.98]"
+                      >
+                        Slobodna vožnja
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* MISSION 8: FREE DRIVE CONTROLS */}
               {missionId === 'free_drive' && (
                 <div>
-                  <p className="mb-2 text-xs text-[#475569]">
-                    Vozi vozilo <strong>FOLLOW ME</strong> po platformi Tivat (strelice / WASD ili kontrole ispod) i prati promjene nadležnosti na vrhu ekrana.
-                  </p>
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs text-[#475569]">
+                      Vozi <strong>FOLLOW ME</strong> po platformi Tivat (strelice / WASD ili dugmad).
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        apronAudio.playClick();
+                        setShowJetBlastOverlay((v) => !v);
+                      }}
+                      className={`flex min-h-[38px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition active:scale-[0.98] ${
+                        showJetBlastOverlay
+                          ? 'bg-[#C2410C] text-white'
+                          : 'bg-[#F1F5F9] text-[#0E2439]'
+                      }`}
+                    >
+                      <Wind className="h-3.5 w-3.5" />
+                      <span>{showJetBlastOverlay ? 'Sakrij Jet Blast' : 'Prikaži Jet Blast'}</span>
+                    </button>
+                  </div>
                   <div className="flex items-center justify-center gap-3">
                     <button
                       type="button"

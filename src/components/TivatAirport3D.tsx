@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import {
+  DEFLECTOR_STANDS,
   MAIN_STANDS,
   ZoneAuthority,
   ZONES,
@@ -13,8 +14,13 @@ import {
   createBizJet,
   createCateringTruck,
   createFollowMeCar,
+  createFuelBase,
   createFuelTanker,
+  createJetBlastDeflector,
+  createJetBlastHazardZones,
   createMarshaller,
+  createSecurityBooth,
+  createStopBarrier,
   createTivatEnvironment,
   MarshallerPose,
   updateMarshallerPose,
@@ -33,6 +39,8 @@ export type SceneMode =
   | 'marshalling'
   | 'arrival_road'
   | 'ga_combined'
+  | 'jet_blast'
+  | 'engine_test'
   | 'free_drive';
 
 export type CameraPreset = 'default' | 'tower' | 'top' | 'chase';
@@ -67,6 +75,11 @@ export interface SceneStateProps {
   gaSelectedBays?: string[];
   gaCorrectBays?: string[];
   gaWrongBays?: string[];
+  // Jet Blast & Engine Test (PRO.03.07)
+  jetBlastShowOverlay?: boolean;
+  jetBlastFocusStand?: string;
+  engineTestStepsDone?: string[];
+  engineTestActive?: boolean;
   // Free drive
   driveInputRef?: React.MutableRefObject<DriveInput>;
   onZoneChanged?: (zoneName: string, authority: ZoneAuthority) => void;
@@ -453,6 +466,60 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
     gaTargetRing.visible = false;
     scene.add(gaTargetRing);
 
+    // Permanent 3D Jet Blast Deflectors on Stands 4, 5 & 6 (PRO.03.07 p.8)
+    DEFLECTOR_STANDS.forEach((sid) => {
+      const spec = MAIN_STANDS.find((s) => s.id === sid);
+      if (!spec) return;
+      const def = createJetBlastDeflector();
+      def.position.set(spec.x, 0, -14.2);
+      scene.add(def);
+    });
+
+    // Fuel Base (west perimeter) & Security Booth near Passage "E" (PRO.03.07 p.12)
+    const fuelBase = createFuelBase();
+    fuelBase.position.set(-100, 0, -32);
+    scene.add(fuelBase);
+    const labelFuelBase = createLabelSprite('BAZA GORIVA', '#0369A1', '#FFFFFF', 0.9);
+    labelFuelBase.position.set(-100, 9.5, -32);
+    scene.add(labelFuelBase);
+
+    const securityBooth = createSecurityBooth();
+    securityBooth.position.set(-86, 0, -29);
+    scene.add(securityBooth);
+    const labelSec = createLabelSprite('PROLAZ E', '#334155', '#FFFFFF', 0.85);
+    labelSec.position.set(-86, 7.2, -29);
+    scene.add(labelSec);
+
+    // Animated evacuation highlight ring around Security Booth & Fuel Base
+    const fuelBaseRing = new THREE.Mesh(
+      new THREE.RingGeometry(7.2, 8.6, 28),
+      new THREE.MeshBasicMaterial({ color: 0x22c55e, side: THREE.DoubleSide, transparent: true, opacity: 0.78, depthWrite: false })
+    );
+    fuelBaseRing.rotation.x = -Math.PI / 2;
+    fuelBaseRing.position.set(-100, 0.2, -32);
+    fuelBaseRing.visible = false;
+    scene.add(fuelBaseRing);
+
+    const securityRing = new THREE.Mesh(
+      new THREE.RingGeometry(4.2, 5.4, 28),
+      new THREE.MeshBasicMaterial({ color: 0x22c55e, side: THREE.DoubleSide, transparent: true, opacity: 0.78, depthWrite: false })
+    );
+    securityRing.rotation.x = -Math.PI / 2;
+    securityRing.position.set(-86, 0.2, -29);
+    securityRing.visible = false;
+    scene.add(securityRing);
+
+    // Red octagonal STOP barrier behind Stand 7 (Engine Test mission)
+    const stopBarrier = createStopBarrier();
+    stopBarrier.position.set(-72, 0, -19.5);
+    stopBarrier.visible = false;
+    scene.add(stopBarrier);
+
+    // 3D Code C Jet Blast Hazard Zone overlay + animated exhaust plumes
+    const jetBlastHandle = createJetBlastHazardZones();
+    jetBlastHandle.group.visible = false;
+    scene.add(jetBlastHandle.group);
+
     // Pre-compile shaders on GPU for instant first frame
     if (!isSoftwareGl) {
       renderer.compile(scene, camera);
@@ -584,7 +651,7 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
       });
       Object.values(standPads).forEach((m) => {
         (m.material as THREE.MeshBasicMaterial).opacity = 0;
-        m.visible = s.mode === 'marshalling';
+        m.visible = s.mode === 'marshalling' || s.mode === 'jet_blast';
       });
       Object.values(gaPadMeshes).forEach((m) => {
         m.visible = s.mode === 'ga_combined';
@@ -593,9 +660,13 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
         g.visible = s.mode === 'ga_combined';
       });
       gaTargetRing.visible = s.mode === 'ga_combined';
-      fuelTanker.visible = s.mode === 'departure_obstacle' || s.mode === 'hero' || s.mode === 'free_drive';
+      fuelTanker.visible = s.mode === 'departure_obstacle' || s.mode === 'hero' || s.mode === 'free_drive' || s.mode === 'jet_blast';
       cateringTruck.visible = s.mode === 'departure_obstacle' || s.mode === 'free_drive';
       safetyRing.visible = false;
+      jetBlastHandle.group.visible = false;
+      stopBarrier.visible = false;
+      fuelBaseRing.visible = false;
+      securityRing.visible = false;
       Object.values(arrivalVehicles).forEach((v) => {
         v.obj.visible = s.mode === 'arrival_road';
       });
@@ -612,6 +683,9 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
           ac.group.visible = false;
         }
         if (s.mode === 'marshalling' && id === s.departingStand) {
+          ac.group.visible = false;
+        }
+        if (s.mode === 'jet_blast' && id === (s.jetBlastFocusStand ?? '2')) {
           ac.group.visible = false;
         }
       });
@@ -838,6 +912,76 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
         // Ambient taxiing jet
         heroJet.group.position.set(-55 + ((elapsed * 4.5) % 105), 0, 12.5);
         heroJet.group.rotation.y = Math.PI / 2;
+
+        if (s.jetBlastShowOverlay) {
+          jetBlastHandle.group.visible = true;
+          jetBlastHandle.group.position.set(heroJet.group.position.x, 0, heroJet.group.position.z);
+          jetBlastHandle.group.rotation.y = Math.PI / 2;
+          jetBlastHandle.plumes.forEach((p) => {
+            const cycle = (elapsed * 1.4 + (p.userData.offset as number)) % 1;
+            p.position.z = (p.userData.baseZ as number) - cycle * 15;
+            p.scale.setScalar(0.8 + cycle * 0.9);
+          });
+        }
+      } else if (s.mode === 'jet_blast') {
+        const focusId = s.jetBlastFocusStand ?? '2';
+        const st = MAIN_STANDS.find((item) => item.id === focusId) ?? MAIN_STANDS[6];
+        heroJet.group.position.set(st.x, 0, st.z - 2.5);
+        heroJet.group.rotation.y = 0; // Nose facing south (+Z) -> blast goes straight north (-Z) toward Service Road!
+
+        // Show deflector vs no-deflector rings across Stands 1..7
+        MAIN_STANDS.forEach((item) => {
+          const pad = standPads[item.id];
+          if (!pad) return;
+          const mat = pad.material as THREE.MeshBasicMaterial;
+          if (DEFLECTOR_STANDS.includes(item.id)) {
+            mat.color.set(0x22c55e);
+            mat.opacity = 0.65;
+          } else {
+            mat.color.set(0xef4444);
+            mat.opacity = 0.55 + Math.sin(elapsed * 4) * 0.14;
+          }
+        });
+
+        // Show Code C Jet Blast Hazard Zone behind focus aircraft
+        jetBlastHandle.group.visible = true;
+        jetBlastHandle.group.position.set(st.x, 0, st.z - 2.5);
+        jetBlastHandle.group.rotation.y = 0;
+        jetBlastHandle.plumes.forEach((p) => {
+          const cycle = (elapsed * 1.7 + (p.userData.offset as number)) % 1;
+          p.position.z = (p.userData.baseZ as number) - cycle * 15;
+          p.scale.setScalar(0.85 + cycle * 1.0);
+        });
+
+        // Fuel tanker parked near adjacent stand to illustrate refueling ban warning
+        fuelTanker.position.set(Math.min(52, st.x + 15), 0, -10.5);
+        fuelTanker.rotation.y = Math.PI / 2;
+
+        followMe.group.position.set(st.x - 14, 0, 14);
+        followMe.group.rotation.y = Math.PI / 2;
+      } else if (s.mode === 'engine_test') {
+        const done = s.engineTestStepsDone ?? [];
+        const testActive = Boolean(s.engineTestActive);
+        // Position test aircraft on Stand 7 ONLY (per PRO.03.07 section 5.6)
+        heroJet.group.position.set(-72, 0, -3.5);
+        heroJet.group.rotation.y = 0; // Nose facing south (+Z), high-power blast north (-Z) across Service Road!
+
+        stopBarrier.visible = done.includes('stop_sign');
+        fuelBaseRing.visible = done.includes('fuel_base');
+        securityRing.visible = done.includes('security_evac');
+
+        jetBlastHandle.group.visible = true;
+        jetBlastHandle.group.position.set(-72, 0, -3.5);
+        jetBlastHandle.group.rotation.y = 0;
+        const speedMult = testActive ? 3.2 : 1.0;
+        jetBlastHandle.plumes.forEach((p) => {
+          const cycle = (elapsed * speedMult + (p.userData.offset as number)) % 1;
+          p.position.z = (p.userData.baseZ as number) - cycle * (testActive ? 22 : 12);
+          p.scale.setScalar(0.9 + cycle * (testActive ? 1.5 : 0.7));
+        });
+
+        followMe.group.position.set(-58, 0, 13.5);
+        followMe.group.rotation.y = -Math.PI / 2;
       }
 
       // Smooth scripted camera preset transitions (canceled on user orbit drag)
@@ -862,6 +1006,12 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
         } else if (s.mode === 'departure_obstacle') {
           _camGoal.set(8, 29, 44);
           _targetPos.set(4, 0, 9);
+        } else if (s.mode === 'jet_blast') {
+          _camGoal.set(20, 44, 48);
+          _targetPos.set(16, 0, -10);
+        } else if (s.mode === 'engine_test') {
+          _camGoal.set(-80, 38, 42);
+          _targetPos.set(-82, 0, -18);
         } else if (s.mode === 'zones') {
           _camGoal.set(0, 68, 72);
           _targetPos.set(0, 0, 8);
@@ -930,7 +1080,7 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
         </div>
       )}
       <div ref={mountRef} className="h-full w-full touch-none" aria-label="3D prikaz platforme Aerodroma Tivat" />
-      {/* Subtle compact legend only when in Zones mode */}
+      {/* Subtle compact legend for Zones & Jet Blast modes */}
       {props.mode === 'zones' && (
         <div className="pointer-events-none absolute top-3 left-3 flex flex-col gap-1 rounded-xl bg-[#0E2439]/85 px-3 py-2 text-[11px] font-medium text-white shadow">
           {(['free', 'oc', 'kl'] as ZoneAuthority[]).map((a) => {
@@ -942,6 +1092,26 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
               </div>
             );
           })}
+        </div>
+      )}
+      {props.mode === 'jet_blast' && (
+        <div className="pointer-events-none absolute top-3 left-3 flex flex-col gap-1 rounded-xl bg-[#0E2439]/85 px-3 py-2 text-[11px] font-medium text-white shadow">
+          <div className="flex items-center gap-2">
+            <span className="h-2.5 w-2.5 rounded-sm bg-[#22C55E]" />
+            <span>Deflektor: poz. 4, 5, 6</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="h-2.5 w-2.5 rounded-sm bg-[#EF4444]" />
+            <span>Bez deflektora: 1, 2, 3, 7</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="h-2.5 w-2.5 rounded-sm bg-[#F59E0B]" />
+            <span>Caution (60–100 m)</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="h-2.5 w-2.5 rounded-sm bg-[#38BDF8]" />
+            <span>Intake (7,5–15 m)</span>
+          </div>
         </div>
       )}
     </div>

@@ -14,7 +14,7 @@ import { OfflineIndicator } from './components/OfflineIndicator';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { QuizView } from './components/QuizView';
 import { TivatAirport3D } from './components/TivatAirport3D';
-import { MISSIONS, PROCEDURE_META } from './data/procedureData';
+import { JET_BLAST_META, MISSIONS, PROCEDURE_META } from './data/procedureData';
 import { apronAudio } from './utils/audio';
 import { clearProgress, loadProgress, saveProgress, StoredProgress } from './utils/progressStore';
 
@@ -152,13 +152,13 @@ export default function App() {
 
               <div className="relative z-10 mx-auto flex h-full max-w-7xl flex-col justify-end px-4 pb-6 sm:px-6 sm:pb-10">
                 <p className="text-xs font-medium text-[#E0F2FE]">
-                  {PROCEDURE_META.operator} · {PROCEDURE_META.code} {PROCEDURE_META.edition} · {PROCEDURE_META.date}
+                  {PROCEDURE_META.operator} · {PROCEDURE_META.code} {PROCEDURE_META.edition} · {JET_BLAST_META.code}
                 </p>
                 <h1 className="font-display mt-1.5 max-w-2xl text-[clamp(2rem,4.5vw,3.5rem)] leading-[1.04] font-bold tracking-tight text-white [text-wrap:balance]">
-                  Procedura o sigurnom voženju vazduhoplova na platformi Aerodroma Tivat
+                  Sigurno voženje vazduhoplova i zaštita od izduvnog mlaza
                 </h1>
                 <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#E2E8F0]">
-                  Nauči pravila kretanja vozila, provjere rulnih staza, signalizaciju i GA režime kroz interaktivnu 3D simulaciju.
+                  Interaktivna 3D simulacija za pravila kretanja vozila, signalizaciju, GA režime, zaštitu od jet blast-a i testiranje motora na Aerodromu Tivat.
                 </p>
                 <div className="mt-4 flex flex-wrap items-center gap-3">
                   <button
@@ -186,7 +186,7 @@ export default function App() {
 
             {/* Full-Width Quantitative Key Rules Strip */}
             <section className="border-b border-[#E2E8F0] bg-white">
-              <div className="mx-auto grid max-w-7xl grid-cols-2 divide-x divide-y divide-[#F1F5F9] sm:grid-cols-4 sm:divide-y-0">
+              <div className="mx-auto grid max-w-7xl grid-cols-2 divide-x divide-y divide-[#F1F5F9] sm:grid-cols-3 lg:grid-cols-6 lg:divide-y-0">
                 <div className="p-4 sm:p-5">
                   <div className="font-mono-num text-2xl font-bold text-[#0B3B60]">4,5 m</div>
                   <div className="mt-0.5 text-xs text-[#475569]">Sigurnosno razdvajanje (Cat C)</div>
@@ -197,11 +197,19 @@ export default function App() {
                 </div>
                 <div className="p-4 sm:p-5">
                   <div className="font-mono-num text-2xl font-bold text-[#0B3B60]">Poz. 1–3</div>
-                  <div className="mt-0.5 text-xs text-[#475569]">Slobodna servisna cesta u dolasku</div>
+                  <div className="mt-0.5 text-xs text-[#475569]">Slobodna cesta u dolasku</div>
                 </div>
                 <div className="p-4 sm:p-5">
                   <div className="font-mono-num text-2xl font-bold text-[#0B3B60]">&lt; 20 m</div>
                   <div className="mt-0.5 text-xs text-[#475569]">GA sopstveni pogon (G1–G6)</div>
+                </div>
+                <div className="p-4 sm:p-5">
+                  <div className="font-mono-num text-2xl font-bold text-[#C2410C]">0–60 m</div>
+                  <div className="mt-0.5 text-xs text-[#475569]">Jet Blast High Risk (Cat C)</div>
+                </div>
+                <div className="p-4 sm:p-5">
+                  <div className="font-mono-num text-2xl font-bold text-[#B91C1C]">Poz. 7</div>
+                  <div className="mt-0.5 text-xs text-[#475569]">Jedino mjesto za test motora</div>
                 </div>
               </div>
             </section>
@@ -255,7 +263,7 @@ export default function App() {
                   Namjena i učesnici procedure
                 </h2>
                 <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#334155]">
-                  Platforma Aerodroma Tivat svojim dimenzijama i tehnologijom parkiranja vazduhoplova stvara brojne izazove sigurnosti. Ova procedura pruža jasne smjernice za osoblje Aerodroma Crne Gore (Operativni centar, Prihvat i otprema, Vatrogasno-spasilačka služba, Bezbjednost, Tehnička služba) kao i za Jugopetrol, ketering, Tehničku službu Air Montenegro, JAT Tehniku i ostale organizacije zemaljskog opsluživanja, u koordinaciji sa AKL Tivat.
+                  Platforma Aerodroma Tivat svojim dimenzijama i orijentacijom parkiranja („nosem ka rulnoj stazi“) stvara izazove u pogledu sigurnosti kretanja i izduvnog mlaza motora (jet blast). Aplikacija objedinjuje procedure <strong>PRO.</strong> i <strong>PRO.03.07</strong> za osoblje Aerodroma Crne Gore (Operativni centar, Prihvat i otprema, Vatrogasno-spasilačka služba, Bezbjednost, Tehnička služba) kao i za Jugopetrol, ketering, Tehničku službu Air Montenegro, JAT Tehniku i ostale organizacije zemaljskog opsluživanja, u koordinaciji sa AKL Tivat.
                 </p>
               </div>
             </section>

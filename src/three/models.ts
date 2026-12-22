@@ -783,3 +783,235 @@ export function createTivatEnvironment(): THREE.Group {
 
   return env;
 }
+
+/**
+ * Jet Blast Deflector wall (installed on Stands 4, 5 and 6 per PRO.03.07 p.8).
+ * Curved angled galvanized steel panels supported by concrete buttresses.
+ */
+export function createJetBlastDeflector(): THREE.Group {
+  const group = new THREE.Group();
+  const steelMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.42, metalness: 0.7 });
+  const stripeMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.45, metalness: 0.1 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85, metalness: 0.2 });
+
+  // Angled deflector plate facing south (+Z) toward the parked jet tail
+  const panel = new THREE.Mesh(new THREE.BoxGeometry(10.5, 3.2, 0.35), steelMat);
+  panel.position.set(0, 1.55, 0);
+  panel.rotation.x = -0.34;
+  panel.castShadow = true;
+  panel.receiveShadow = true;
+  group.add(panel);
+
+  // Top yellow/black safety lip
+  const topLip = new THREE.Mesh(new THREE.BoxGeometry(10.6, 0.35, 0.42), stripeMat);
+  topLip.position.set(0, 3.05, -0.52);
+  topLip.rotation.x = -0.34;
+  group.add(topLip);
+
+  // Rear concrete/steel support ribs
+  [-4.2, -1.4, 1.4, 4.2].forEach((bx) => {
+    const strut = new THREE.Mesh(new THREE.BoxGeometry(0.45, 2.5, 1.8), darkMat);
+    strut.position.set(bx, 1.25, -0.95);
+    strut.castShadow = true;
+    group.add(strut);
+  });
+
+  // Base footing flush at y = 0
+  const base = new THREE.Mesh(new THREE.BoxGeometry(11.0, 0.35, 2.2), darkMat);
+  base.position.set(0, 0.175, -0.65);
+  group.add(base);
+
+  return group;
+}
+
+export interface JetBlastHazardHandle {
+  group: THREE.Group;
+  plumes: THREE.Mesh[];
+}
+
+/**
+ * 3D Code C Jet Blast Hazard Zone overlay matching Page 8 of PRO.03.07:
+ * Local space assumes aircraft nose faces +Z (tail/exhaust goes toward -Z).
+ */
+export function createJetBlastHazardZones(): JetBlastHazardHandle {
+  const group = new THREE.Group();
+
+  const makeZone = (w: number, d: number, x: number, z: number, color: number, opacity: number) => {
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, d),
+      new THREE.MeshBasicMaterial({
+        color,
+        transparent: true,
+        opacity,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(x, 0.16, z);
+    return m;
+  };
+
+  // High Risk (0–60 m scaled cleanly to fit apron geometry: 14 m visual band behind tail)
+  group.add(makeZone(11.5, 12.5, 0, -14.2, 0xef4444, 0.56));
+  // Caution (60–100 m band behind High Risk)
+  group.add(makeZone(15.5, 10.5, 0, -25.8, 0xf59e0b, 0.42));
+
+  // Side turbulence strips (7.5 m)
+  group.add(makeZone(3.8, 10.5, -7.8, -1.5, 0xfacc15, 0.45));
+  group.add(makeZone(3.8, 10.5, 7.8, -1.5, 0xfacc15, 0.45));
+
+  // Intake hazard triangle ahead of nose (7.5–15 m)
+  const intakeShape = new THREE.Shape();
+  intakeShape.moveTo(0, 6.2);
+  intakeShape.lineTo(-4.8, 0);
+  intakeShape.lineTo(4.8, 0);
+  intakeShape.closePath();
+  const intakeGeo = new THREE.ShapeGeometry(intakeShape);
+  intakeGeo.rotateX(-Math.PI / 2);
+  const intakeMesh = new THREE.Mesh(
+    intakeGeo,
+    new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.44,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    })
+  );
+  intakeMesh.position.set(0, 0.16, 4.2);
+  group.add(intakeMesh);
+
+  // Animated translucent jet blast airflow plumes behind engines
+  const plumes: THREE.Mesh[] = [];
+  const plumeMat = new THREE.MeshBasicMaterial({
+    color: 0xfef3c7,
+    transparent: true,
+    opacity: 0.36,
+    depthWrite: false,
+  });
+  [-2.2, 2.2].forEach((ex) => {
+    for (let i = 0; i < 3; i++) {
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(1.1 + i * 0.65, 4.2, 12, 1, true), plumeMat);
+      cone.rotation.x = Math.PI / 2;
+      cone.position.set(ex, 1.4, -7.5 - i * 4.5);
+      cone.userData = { baseZ: -7.5, offset: i * 0.33 };
+      group.add(cone);
+      plumes.push(cone);
+    }
+  });
+
+  return { group, plumes };
+}
+
+/**
+ * Red octagonal STOP barricade placed on the service road behind Stand 7 during engine tests.
+ */
+export function createStopBarrier(): THREE.Group {
+  const group = new THREE.Group();
+  const redMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4 });
+  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });
+
+  // Horizontal barricade plank
+  const plank = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.65, 0.25), redMat);
+  plank.position.set(0, 1.15, 0);
+  plank.castShadow = true;
+  group.add(plank);
+
+  [-1.6, 0, 1.6].forEach((sx) => {
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.67, 0.28), whiteMat);
+    stripe.position.set(sx, 1.15, 0);
+    group.add(stripe);
+  });
+
+  // Legs
+  [-2.2, 2.2].forEach((lx) => {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.4, 0.24), darkMat);
+    leg.position.set(lx, 0.7, 0);
+    group.add(leg);
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.14, 1.2), darkMat);
+    foot.position.set(lx, 0.07, 0);
+    group.add(foot);
+  });
+
+  // STOP octagonal sign on canvas sprite plate
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 128;
+  const ctx = c.getContext('2d')!;
+  ctx.fillStyle = '#DC2626';
+  ctx.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4 + Math.PI / 8;
+    const x = 64 + Math.cos(a) * 56;
+    const y = 64 + Math.sin(a) * 56;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#FFFFFF';
+  ctx.lineWidth = 6;
+  ctx.stroke();
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = 'bold 34px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('STOP', 64, 66);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const sign = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.1, 2.1),
+    new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide })
+  );
+  sign.position.set(0, 2.6, 0.05);
+  group.add(sign);
+
+  return group;
+}
+
+/**
+ * Security booth near Passage "E" (evacuated during Stand 7 engine run-up).
+ */
+export function createSecurityBooth(): THREE.Group {
+  const group = new THREE.Group();
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.65 });
+  const roofMat = new THREE.MeshStandardMaterial({ color: 0x0b3b60, roughness: 0.5 });
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0x1e40af, roughness: 0.15, metalness: 0.7 });
+
+  const box = new THREE.Mesh(new THREE.BoxGeometry(5.2, 3.2, 3.8), wallMat);
+  box.position.y = 1.6;
+  box.castShadow = true;
+  group.add(box);
+  const win = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.3, 0.2), glassMat);
+  win.position.set(0, 1.9, 1.92);
+  group.add(win);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.4, 4.4), roofMat);
+  roof.position.y = 3.35;
+  group.add(roof);
+  return group;
+}
+
+/**
+ * Jugopetrol fuel base tanks near the west apron perimeter.
+ */
+export function createFuelBase(): THREE.Group {
+  const group = new THREE.Group();
+  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.42, metalness: 0.2 });
+  const blueMat = new THREE.MeshStandardMaterial({ color: 0x0369a1, roughness: 0.4, metalness: 0.2 });
+  [-4.2, 4.2].forEach((tx) => {
+    const tank = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.4, 5.2, 18), whiteMat);
+    tank.position.set(tx, 2.6, 0);
+    tank.castShadow = true;
+    group.add(tank);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(3.46, 3.46, 1.1, 18), blueMat);
+    band.position.set(tx, 3.1, 0);
+    group.add(band);
+  });
+  return group;
+}
+

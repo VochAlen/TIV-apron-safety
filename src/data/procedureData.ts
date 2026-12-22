@@ -23,6 +23,66 @@ export const PROCEDURE_META = {
   pdfPath: '/assets/aistudio/PRO._Procedura_o_sigurnom_vo_enju_vazduhoplova_na_platformi_02OCT26_f4808205.pdf',
 };
 
+export const JET_BLAST_META = {
+  code: 'PRO.03.07',
+  title: 'Procedura za zaštitu od izduvnog mlaza motora vazduhoplova i testiranje motora vazduhoplova',
+  operator: 'Aerodromi Crne Gore — Aerodrom Tivat',
+  date: '28SEP26',
+  edition: '01/00',
+  author: 'Goran Račeta (Šef Operativnog centra)',
+  reviewer: 'Jelena Pavićević (Menadžer IMS-a)',
+  approver: 'Roko Tolić (Izvršni direktor Aerodromi Crne Gore)',
+  pdfPath: '/assets/aistudio/PRO.03.07_Procedura_jet_blast_i_testiranje_motora_komentar_f85b073c.pdf',
+};
+
+export interface JetBlastSpec {
+  aircraft: string;
+  engine: string;
+  idleRange: string;
+  togaRange: string;
+}
+
+export const JET_BLAST_TABLE: JetBlastSpec[] = [
+  { aircraft: 'Airbus A319 / A320', engine: 'CFM56 / IAE V2500', idleRange: '35–40 m', togaRange: '150–180 m' },
+  { aircraft: 'Airbus A321', engine: 'CFM56 / IAE V2533', idleRange: '40–45 m', togaRange: '180–200 m' },
+  { aircraft: 'Boeing 737-700 / 800 (NG)', engine: 'CFM56-7B', idleRange: '35–40 m', togaRange: '150–180 m' },
+  { aircraft: 'Boeing 737 MAX', engine: 'LEAP-1B', idleRange: '40–45 m', togaRange: '180–200 m' },
+  { aircraft: 'Regionalni jet (Embraer E190/E195)', engine: 'CF34-10E', idleRange: '25–30 m', togaRange: '100–120 m' },
+  { aircraft: 'Manji turboprop (ATR 72)', engine: 'PW127', idleRange: '15–20 m', togaRange: '50–60 m' },
+];
+
+export const DEFLECTOR_STANDS = ['4', '5', '6'];
+export const NO_DEFLECTOR_STANDS = ['1', '2', '3', '7'];
+
+export interface EngineTestStep {
+  id: string;
+  title: string;
+  detail: string;
+}
+
+export const ENGINE_TEST_STEPS: EngineTestStep[] = [
+  {
+    id: 'stop_sign',
+    title: 'Zatvoriti cestu znakom „STOP“',
+    detail: 'Preko šefa smjene Službe zemaljskog opsluživanja fizički zatvoriti servisnu saobraćajnicu iza pozicije 7.',
+  },
+  {
+    id: 'channel_2',
+    title: 'Obavijestiti osoblje (kanal 2)',
+    detail: 'Preko kanala 2 javiti svom osoblju na platformi da je servisna saobraćajnica iza pozicije 7 zatvorena.',
+  },
+  {
+    id: 'fuel_base',
+    title: 'Obavijestiti bazu goriva',
+    detail: 'Obavijestiti Jugopetrol da će u periodu testiranja biti onemogućeno kretanje cisterni iz njihove baze.',
+  },
+  {
+    id: 'security_evac',
+    title: 'Evakuisati objekat kod prolaza „E“',
+    detail: 'Obavijestiti Službu bezbjednosti da osoblje napusti montažni objekat pored servisnog puta između platforme i prolaza „E“.',
+  },
+];
+
 export const STAKEHOLDERS = [
   'Operativni centar (OC)',
   'Prihvat i otprema vazduhoplova, putnika i stvari',
@@ -226,7 +286,7 @@ export const RADIO_SCENARIO_3: RadioLine[] = [
 
 export interface GuideSection {
   id: string;
-  category: 'zone' | 'odlazak' | 'dolazak' | 'ga' | 'odgovornosti';
+  category: 'zone' | 'odlazak' | 'dolazak' | 'ga' | 'odgovornosti' | 'jet_blast';
   title: string;
   summary: string;
   details: string[];
@@ -328,6 +388,57 @@ export const GUIDE_SECTIONS: GuideSection[] = [
       'Kontrolor opsluživanja: nalaže uklanjanje vozila i obavještava posade > 20 m na GA1–GA12 o obaveznom izvlačenju traktorom.',
     ],
   },
+  {
+    id: 'g_jb_factors',
+    category: 'jet_blast',
+    title: 'PRO.03.07: Faktori i deflektori izduvnog mlaza',
+    summary: 'Parkiranje „nosem ka rulnoj stazi“ na Tivtu izlaže servisnu cestu i susjedne pozicije udarnom mlazu.',
+    highlight: 'Deflektori postoje samo na pozicijama 4, 5 i 6. Pozicije 1, 2, 3 i 7 NEMAJU deflektore!',
+    details: [
+      'Kod parkiranja „nosem ka rulnoj stazi“ opasnost od jet blast-a nastaje pri ulasku na poziciju, startovanju motora i izlasku s pozicije.',
+      'Deflektori na pozicijama 1, 2 i 3 predstavljali bi prepreku za avione raspona krila 33–36 m, pa nisu postavljeni.',
+      'Parking pozicija 1 trpi mlaz aviona koji preko „B“ izlaze na PSS — dispečer NE parkira avione MTOW < 2 t na poziciju 1.',
+    ],
+  },
+  {
+    id: 'g_jb_zones',
+    category: 'jet_blast',
+    title: 'Zone uticaja mlaza i susjedne pozicije',
+    summary: 'Zabrana kretanja servisnom cestom i točenja goriva tokom ulaska/izlaska susjednog aviona.',
+    highlight: 'Zabranjeno točenje goriva i ukrcaj putnika na prednje stepenice na ugroženoj susjednoj poziciji!',
+    details: [
+      'High Risk (0–60 m iza motora): zabranjeno prisustvo osoblja, putnika i vozila. Caution (60–100 m): zona opreza.',
+      'Intake zona (usis): 7,5–15 m ispred motora. Bočna turbulencija: 7,5 m sa strane.',
+      'Pri ulasku na poziciju nižeg broja, mlaz pogađa poziciju većeg broja (npr. ulazak na 1 → udar na 2). Pri izlasku ka „A“, mlaz pogađa niži broj (npr. izlazak s 2 → udar na 1).',
+      'Pratiti anti-collision svjetlo! Parkirana vozila moraju imati aktiviranu ručnu kočnicu i dodatne stabilizatore/podmetače.',
+    ],
+  },
+  {
+    id: 'g_jb_passengers',
+    category: 'jet_blast',
+    title: 'Zaštita putnika i parkiranje vozila',
+    summary: 'Sigurnost putnika ima prednost nad redovnom prednošću vazduhoplova.',
+    details: [
+      'Zemaljska stjuardesa zaustavlja kolonu putnika ako na poziciju na putanji ulazi avion koji bi ugrozio putnike.',
+      'Parker-signalista u „FOLLOW ME“ zaustavlja ulazak aviona ako se putnici kreću ispred/pored pozicije.',
+      'Pri startovanju motora, parker-signalista čeka da kolona putnika prođe iza aviona.',
+      'Propisano parkiranje vozila: iza servisne ceste kod pozicija 6 i 7, i manjim dijelom iza ceste kod pozicije 2. Ne ostavljati prazne kontejnere neosigurane!',
+    ],
+  },
+  {
+    id: 'g_jb_engine_test',
+    category: 'jet_blast',
+    title: 'Testiranje motora — samo pozicija 7',
+    summary: 'Obavezne 4 mjere dispečera prije odobrenja testiranja motora na maksimalnoj snazi.',
+    highlight: 'Testiranje motora vazduhoplova moguće je obaviti SAMO na parking poziciji 7!',
+    details: [
+      '1. Fizički zatvoriti servisnu saobraćajnicu iza pozicije 7 postavljanjem znaka „STOP“.',
+      '2. Preko kanala 2 obavijestiti svo osoblje na platformi da je cesta iza pozicije 7 zatvorena.',
+      '3. Obavijestiti snabdjevača gorivom (Jugopetrol) da je onemogućeno kretanje cisterni iz njihove baze.',
+      '4. Obavijestiti Službu bezbjednosti da osoblje napusti montažni objekat pored servisnog puta između platforme i prolaza „E“.',
+      'Po završetku testiranja: javiti preko kanala 2 i ukloniti znak „STOP“.',
+    ],
+  },
 ];
 
 export interface QuizQuestion {
@@ -405,6 +516,39 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     correctIndex: 1,
     explanation: 'Prema tački 5.3, parkiranje na poziciji G1 moguće je ako nisu parkirani vazduhoplovi na GA10, GA11 i GA12.',
   },
+  {
+    id: 'q9',
+    question: 'Na kojim parking pozicijama postoje deflektori izduvnog mlaza (PRO.03.07)?',
+    options: ['Pozicije 1, 2 i 3', 'Pozicije 4, 5 i 6', 'Sve pozicije od 1 do 7', 'Samo na poziciji 7'],
+    correctIndex: 1,
+    explanation: 'Deflektori postoje samo na pozicijama 4, 5 i 6. Na pozicijama 1, 2, 3 i 7 ne postoje.',
+  },
+  {
+    id: 'q10',
+    question: 'Koliko iznosi zona visokog rizika (High Risk) iza motora za A320 / B737 (Code C)?',
+    options: ['0–20 m', '0–40 m', '0–60 m', '60–100 m'],
+    correctIndex: 2,
+    explanation: 'Zona High Risk (zabranjeno) iznosi 0–60 m iza motora, a zona Caution (oprez) 60–100 m.',
+  },
+  {
+    id: 'q11',
+    question: 'Na kojoj parking poziciji je JEDINO dozvoljeno testiranje motora vazduhoplova?',
+    options: ['Pozicija 1', 'Pozicija 4', 'Pozicija 6', 'Pozicija 7'],
+    correctIndex: 3,
+    explanation: 'Zbog orijentacije pozicija i infrastrukture, testiranje motora je dozvoljeno samo na parking poziciji 7.',
+  },
+  {
+    id: 'q12',
+    question: 'Zašto dispečer NE parkira vazduhoplove MTOW < 2 t na parking poziciju 1?',
+    options: [
+      'Nema rasvjete na poziciji 1',
+      'Trpi jak izduvni mlaz aviona koji preko „B“ izlaze na PSS',
+      'Udaljena je od terminala',
+      'Namijenjena je samo za vatrogasna vozila',
+    ],
+    correctIndex: 1,
+    explanation: 'Parking pozicija 1 trpi izduvni mlaz motora aviona koji preko rulne staze „B“ izlaze na PSS.',
+  },
 ];
 
 export interface MissionMeta {
@@ -412,7 +556,7 @@ export interface MissionMeta {
   number: string;
   title: string;
   subtitle: string;
-  cameraPreset: 'overview' | 'main' | 'marshal' | 'arrival' | 'ga' | 'followme';
+  cameraPreset: 'overview' | 'main' | 'marshal' | 'arrival' | 'ga' | 'followme' | 'jet_blast' | 'engine_test';
   badgeText: string;
 }
 
@@ -458,10 +602,26 @@ export const MISSIONS: MissionMeta[] = [
     badgeText: 'GA APN',
   },
   {
-    id: 'free_drive',
+    id: 'jet_blast',
     number: '06',
+    title: 'Zaštita od jet blast-a',
+    subtitle: 'Deflektori 4–6, High Risk 0–60 m, MTOW < 2t',
+    cameraPreset: 'jet_blast',
+    badgeText: 'PRO.03.07',
+  },
+  {
+    id: 'engine_test',
+    number: '07',
+    title: 'Testiranje motora (Poz. 7)',
+    subtitle: 'STOP znak, kanal 2, baza goriva, prolaz E',
+    cameraPreset: 'engine_test',
+    badgeText: 'PRO.03.07',
+  },
+  {
+    id: 'free_drive',
+    number: '08',
     title: 'Slobodna vožnja',
-    subtitle: 'Vozi FOLLOW ME po cijeloj platformi',
+    subtitle: 'Vozi FOLLOW ME uz deflektore i blast zone',
     cameraPreset: 'followme',
     badgeText: '3D Sandbox',
   },
