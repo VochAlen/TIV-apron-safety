@@ -1229,3 +1229,213 @@ export function createTogaBlastCorridor(): TogaCorridorHandle {
 
   return { group, togaBand, reachBar, plumes, shockRings };
 }
+
+export interface HotSpotOverlayHandle {
+  group: THREE.Group;
+  ring: THREE.Mesh;
+  disc: THREE.Mesh;
+  atcBar: THREE.Mesh;
+}
+
+function makeFlatPlate(text: string, bg: string, fg = '#FFFFFF', w = 12, h = 3.2): THREE.Mesh {
+  const c = document.createElement('canvas');
+  c.width = 320;
+  c.height = 84;
+  const ctx = c.getContext('2d')!;
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  ctx.roundRect(6, 6, 308, 72, 16);
+  ctx.fill();
+  ctx.strokeStyle = '#FFFFFF';
+  ctx.lineWidth = 4;
+  ctx.stroke();
+  ctx.fillStyle = fg;
+  ctx.font = 'bold 34px monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, 160, 44);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(
+    new THREE.PlaneGeometry(w, h),
+    new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide })
+  );
+  m.rotation.x = -Math.PI / 2;
+  return m;
+}
+
+/**
+ * 3D Hot Spot HS1 junction overlay matching AD 2 LYTV 02.1-1 (30 OCT 25):
+ * High-volume intersection connecting RWY 14/32, GA apron, and main apron at TWY B.
+ */
+export function createHotSpotOverlay(): HotSpotOverlayHandle {
+  const group = new THREE.Group();
+
+  const disc = new THREE.Mesh(
+    new THREE.CircleGeometry(15.5, 48),
+    new THREE.MeshBasicMaterial({
+      color: 0xef4444,
+      transparent: true,
+      opacity: 0.16,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    })
+  );
+  disc.rotation.x = -Math.PI / 2;
+  disc.position.y = 0.14;
+  group.add(disc);
+
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(14.3, 15.8, 48),
+    new THREE.MeshBasicMaterial({
+      color: 0xdc2626,
+      transparent: true,
+      opacity: 0.92,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    })
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.16;
+  group.add(ring);
+
+  // Orange dashed ATC / AD Operator boundary bar north of TWY B holding position
+  const atcBar = new THREE.Mesh(
+    new THREE.PlaneGeometry(34, 1.0),
+    new THREE.MeshBasicMaterial({
+      color: 0xf97316,
+      transparent: true,
+      opacity: 0.92,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    })
+  );
+  atcBar.rotation.x = -Math.PI / 2;
+  atcBar.position.set(0, 0.19, -10.5);
+  group.add(atcBar);
+
+  // HS1 badge plate inside ring
+  const hsPlate = makeFlatPlate('HS1 · ATC 118.0', '#B91C1C', '#FFFFFF', 15, 3.8);
+  hsPlate.position.set(10.5, 0.24, 9.5);
+  group.add(hsPlate);
+
+  // Wingspan limit plate near TWY B entry
+  const spanPlate = makeFlatPlate('MAX 36 M', '#0B3B60', '#FDE047', 11.5, 3.0);
+  spanPlate.position.set(-14, 0.24, -13.5);
+  group.add(spanPlate);
+
+  // Holding bar dashed chevrons
+  const dashMat = new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.9, depthWrite: false });
+  for (let i = -3; i <= 3; i++) {
+    const dash = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.55), dashMat);
+    dash.rotation.x = -Math.PI / 2;
+    dash.position.set(i * 4.5, 0.21, -8.8);
+    group.add(dash);
+  }
+
+  return { group, ring, disc, atcBar };
+}
+
+export interface PassengerFigure {
+  root: THREE.Group;
+  leftLeg: THREE.Mesh;
+  rightLeg: THREE.Mesh;
+  phase: number;
+}
+
+export interface PassengerColumnHandle {
+  group: THREE.Group;
+  figures: PassengerFigure[];
+  stewardess: MarshallerHandle;
+  pathBand: THREE.Mesh;
+}
+
+/**
+ * Animated walking column of passengers led by a ground stewardess (PRO.03.07 §5.3).
+ */
+export function createPassengerColumn(): PassengerColumnHandle {
+  const group = new THREE.Group();
+  const palette = [0x2563eb, 0x0f766e, 0xd97706, 0x7c3aed, 0xe11d48, 0x334155, 0x0284c7];
+  const pantsMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xe6b89c, roughness: 0.72 });
+
+  const pathBand = new THREE.Mesh(
+    new THREE.PlaneGeometry(3.8, 18),
+    new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.24,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    })
+  );
+  pathBand.rotation.x = -Math.PI / 2;
+  pathBand.position.set(0, 0.13, -1.5);
+  group.add(pathBand);
+
+  const figures: PassengerFigure[] = [];
+  palette.forEach((coatHex, i) => {
+    const root = new THREE.Group();
+    const row = Math.floor(i / 2);
+    const col = i % 2 === 0 ? -0.68 : 0.68;
+    root.position.set(i === palette.length - 1 ? 0 : col, 0, -2.0 - row * 1.9);
+
+    const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.88, 0.24), pantsMat);
+    leftLeg.position.set(-0.16, 0.44, 0);
+    leftLeg.castShadow = true;
+    root.add(leftLeg);
+
+    const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.88, 0.24), pantsMat);
+    rightLeg.position.set(0.16, 0.44, 0);
+    rightLeg.castShadow = true;
+    root.add(rightLeg);
+
+    const torso = new THREE.Mesh(
+      new THREE.BoxGeometry(0.64, 0.86, 0.36),
+      new THREE.MeshStandardMaterial({ color: coatHex, roughness: 0.62 })
+    );
+    torso.position.set(0, 1.32, 0);
+    torso.castShadow = true;
+    root.add(torso);
+
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 10), skinMat);
+    head.position.set(0, 2.02, 0);
+    root.add(head);
+
+    root.scale.setScalar(1.25);
+    group.add(root);
+    figures.push({ root, leftLeg, rightLeg, phase: i * 0.9 });
+  });
+
+  // Ground stewardess leading at front of column
+  const stewardess = createMarshaller();
+  stewardess.group.scale.setScalar(1.42);
+  stewardess.group.position.set(0, 0, 1.4);
+  group.add(stewardess.group);
+
+  return { group, figures, stewardess, pathBand };
+}
+
+export function updatePassengerColumn(
+  col: PassengerColumnHandle,
+  walking: boolean,
+  halted: boolean,
+  t: number
+) {
+  col.figures.forEach((f) => {
+    const swing = walking && !halted ? Math.sin(t * 7.5 + f.phase) * 0.42 : 0;
+    f.leftLeg.rotation.x = swing;
+    f.rightLeg.rotation.x = -swing;
+  });
+  updateMarshallerPose(col.stewardess, halted ? 'stop' : walking ? 'idle' : 'right_turn', t);
+  const bandMat = col.pathBand.material as THREE.MeshBasicMaterial;
+  bandMat.color.set(halted ? 0xef4444 : 0x22c55e);
+  bandMat.opacity = halted ? 0.34 : 0.24;
+}
+

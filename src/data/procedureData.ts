@@ -692,7 +692,18 @@ export interface MissionMeta {
   number: string;
   title: string;
   subtitle: string;
-  cameraPreset: 'overview' | 'main' | 'marshal' | 'arrival' | 'ga' | 'followme' | 'jet_blast' | 'engine_test' | 'toga_blast';
+  cameraPreset:
+    | 'overview'
+    | 'main'
+    | 'marshal'
+    | 'arrival'
+    | 'ga'
+    | 'followme'
+    | 'jet_blast'
+    | 'engine_test'
+    | 'toga_blast'
+    | 'hs1_hotspot'
+    | 'passenger_blast';
   badgeText: string;
 }
 
@@ -762,11 +773,183 @@ export const MISSIONS: MissionMeta[] = [
     badgeText: 'TO/GA 180 m',
   },
   {
-    id: 'free_drive',
+    id: 'hs1_hotspot',
     number: '09',
+    title: 'Hot Spot HS1 (TWY B / GA)',
+    subtitle: 'Raskrsnica RWY 14/32, limit 36 m, AKL 118.000',
+    cameraPreset: 'hs1_hotspot',
+    badgeText: 'LYTV HS1',
+  },
+  {
+    id: 'passenger_blast',
+    number: '10',
+    title: 'Zaštita kolone putnika',
+    subtitle: 'Prednost sigurnosti putnika kod jet blast-a',
+    cameraPreset: 'passenger_blast',
+    badgeText: 'PRO.03.07 §5.3',
+  },
+  {
+    id: 'free_drive',
+    number: '11',
     title: 'Slobodna vožnja',
     subtitle: 'Vozi FOLLOW ME uz deflektore i blast zone',
     cameraPreset: 'followme',
     badgeText: '3D Sandbox',
+  },
+];
+
+export interface Hs1Scenario {
+  id: string;
+  title: string;
+  titleEn: string;
+  aircraftType: string;
+  wingspanM: number;
+  prompt: string;
+  promptEn: string;
+  options: { id: string; label: string; labelEn: string }[];
+  correctId: string;
+  explanation: string;
+  explanationEn: string;
+}
+
+export const HS1_SCENARIOS: Hs1Scenario[] = [
+  {
+    id: 'hs1_clearance',
+    title: 'Prelazak granice AD Operator / ATC na HS1',
+    titleEn: 'Crossing AD Operator / ATC boundary at HS1',
+    aircraftType: 'A320',
+    wingspanM: 34.1,
+    prompt:
+      'Vozilo ili vazduhoplov prilazi crvenoj zoni Hot Spot HS1 iz smjera glavne platforme ka TWY B i RWY 14/32. Čije odobrenje je obavezno za ulazak na HS1 / TWY B?',
+    promptEn:
+      'A vehicle or aircraft approaches red Hot Spot HS1 from the main apron toward TWY B and RWY 14/32. Whose clearance is required to enter HS1 / TWY B?',
+    options: [
+      { id: 'free', label: 'Bez odobrenja (slobodna zona)', labelEn: 'No clearance required' },
+      { id: 'oc', label: 'Samo Operativni centar (OC)', labelEn: 'Operations Center (OC) only' },
+      { id: 'atc', label: 'Kontrola letenja AKL (118.000 MHz)', labelEn: 'Tivat ATC / Tower (118.000 MHz)' },
+    ],
+    correctId: 'atc',
+    explanation:
+      'Južno od granice odgovornosti (TWY B i RWY 14/32) počinje nadležnost AKL Tivat. Ulazak bez odobrenja kontrolora letenja (KL) na 118.000 MHz je strogo zabranjen.',
+    explanationEn:
+      'South of the boundary line (TWY B and RWY 14/32) is ATC area of responsibility. Entering without Tower/ATC clearance on 118.000 MHz is strictly prohibited.',
+  },
+  {
+    id: 'hs1_wingspan',
+    title: 'Ograničenje raspona krila na TWY B (poz. 1–4)',
+    titleEn: 'Wingspan restriction on TWY B (stands 1–4)',
+    aircraftType: 'B757-200',
+    wingspanM: 38.1,
+    prompt:
+      'Vazduhoplov raspona krila 38,1 m (npr. B757) traži voženje preko TWY B i ACFT stand taxilane od pozicije 1 do 4. Šta nalaže karta AD 2 LYTV 02.1-1?',
+    promptEn:
+      'An aircraft with a 38.1 m wingspan (e.g., B757) requests taxi via TWY B and stand taxilane from Stand 1 to Stand 4. What does chart AD 2 LYTV 02.1-1 state?',
+    options: [
+      { id: 'allow', label: 'Dozvoljeno uz FOLLOW ME', labelEn: 'Allowed with FOLLOW ME' },
+      { id: 'restrict', label: 'Ograničenje do 36 m — ne odobriti rutu', labelEn: 'Restricted to 36 m max — do not clear' },
+      { id: 'allow_fast', label: 'Dozvoljeno ako nema GA saobraćaja', labelEn: 'Allowed when GA apron is empty' },
+    ],
+    correctId: 'restrict',
+    explanation:
+      'Zvanična napomena sa karte: upotreba TWY B i ACFT stand taxilane od pozicije 1 do 4 ograničena je na vazduhoplove raspona krila do 36 m.',
+    explanationEn:
+      'Official chart restriction: Use of TWY B and ACFT stand taxilane from stand 1 to stand 4 is restricted to aircraft with wingspan up to 36 m.',
+  },
+  {
+    id: 'hs1_conflict',
+    title: 'Rizik raskrsnice: GA + Main Apron + RWY 14/32',
+    titleEn: 'Junction hazard: GA + Main Apron + RWY 14/32',
+    aircraftType: 'E195 + Citation',
+    wingspanM: 28.7,
+    prompt:
+      'Istovremeno biznis džet izlazi sa GA platforme, a E195 taksira sa glavne platforme prema TWY B u zoni HS1. Kako postupa osoblje i posada?',
+    promptEn:
+      'Simultaneously, a business jet exits the GA apron while an E195 taxis from the main apron toward TWY B inside HS1. What is the correct action?',
+    options: [
+      { id: 'hold', label: 'Zaustaviti prije granice i sačekati instrukciju KL', labelEn: 'Hold short of boundary and await ATC clearance' },
+      { id: 'rush', label: 'Ubrzati prolazak prije dolaska drugog aviona', labelEn: 'Expedite across before the other aircraft arrives' },
+      { id: 'ignore', label: 'GA avion uvijek ima prednost bez radio veze', labelEn: 'GA aircraft always has priority without radio' },
+    ],
+    correctId: 'hold',
+    explanation:
+      'HS1 je zona visokog intenziteta koja spaja RWY 14/32, GA platformu i glavnu platformu. Potreban je pojačan oprez i strogo poštovanje redoslijeda koji daje KL.',
+    explanationEn:
+      'HS1 is a high-volume intersection linking RWY 14/32, the GA apron, and the main apron. Exercise heightened caution and follow ATC sequencing strictly.',
+  },
+];
+
+export interface PassengerBlastScenario {
+  id: string;
+  phase: 'arrival' | 'departure' | 'stand_hazard';
+  title: string;
+  titleEn: string;
+  prompt: string;
+  promptEn: string;
+  options: { id: string; label: string; labelEn: string }[];
+  correctId: string;
+  explanation: string;
+  explanationEn: string;
+}
+
+export const PASSENGER_BLAST_SCENARIOS: PassengerBlastScenario[] = [
+  {
+    id: 'pax_arrival',
+    phase: 'arrival',
+    title: 'Dolazak putnika — ulazak aviona na susjednu poziciju (PRO.03.07 §5.3.1)',
+    titleEn: 'Arriving passengers — aircraft entering adjacent stand (PRO.03.07 §5.3.1)',
+    prompt:
+      'Kolona putnika ide od pozicije 4 ka Terminalu 1 dok A320 (upaljena anti-collision svjetla) ulazi na susjednu poziciju 3. Ko ima prednost?',
+    promptEn:
+      'A column of arriving passengers walks from Stand 4 to Terminal 1 while an A320 (anti-collision beacon ON) enters adjacent Stand 3. Who has priority?',
+    options: [
+      { id: 'aircraft_first', label: 'Avion uvijek prolazi prvi bez obzira na putnike', labelEn: 'Aircraft always proceeds first regardless of passengers' },
+      { id: 'both_stop', label: 'Stjuardesa zaustavlja kolonu I FOLLOW ME zaustavlja avion', labelEn: 'Stewardess halts column AND FOLLOW ME halts aircraft' },
+      { id: 'run_across', label: 'Putnici treba da potrče iza repa aviona', labelEn: 'Passengers should run behind the aircraft tail' },
+    ],
+    correctId: 'both_stop',
+    explanation:
+      'PRO.03.07 §5.3.1: Zemaljska stjuardesa zaustavlja kolonu putnika, a parker-signalista u FOLLOW ME zaustavlja ulazak aviona ako se putnici kreću pored/ispred pozicije — sigurnost putnika je prioritet!',
+    explanationEn:
+      'PRO.03.07 §5.3.1: The ground stewardess stops the passenger column AND the FOLLOW ME marshaller stops the aircraft if passengers are walking near/in front of the stand — passenger safety takes priority!',
+  },
+  {
+    id: 'pax_departure',
+    phase: 'departure',
+    title: 'Odlazak putnika — startovanje motora (PRO.03.07 §5.3.2)',
+    titleEn: 'Departing passengers — engine start (PRO.03.07 §5.3.2)',
+    prompt:
+      'Vazduhoplov na poziciji 2 spreman je za startovanje motora, ali se iza njega kreće kolona odlazećih putnika ka susjednom avionu. Kako postupa parker-signalista?',
+    promptEn:
+      'An aircraft on Stand 2 is ready for engine start, but a column of departing passengers is walking behind it toward the next stand. What must the marshaller do?',
+    options: [
+      { id: 'start_idle', label: 'Startovati motore na IDLE snazi', labelEn: 'Start engines at IDLE thrust' },
+      { id: 'hold_start', label: 'Ne započinjati startovanje dok kolona ne prođe', labelEn: 'Hold engine start until the column passes clear' },
+      { id: 'horn', label: 'Svirati sirenom da putnici ubrzaju', labelEn: 'Sound horn so passengers hurry' },
+    ],
+    correctId: 'hold_start',
+    explanation:
+      'PRO.03.07 §5.3.2: Parker-signalista neće započeti startovanje motora dok se iza vazduhoplova kreću putnici; zatražiće zaustavljanje putnika ili sačekati da kolona prođe.',
+    explanationEn:
+      'PRO.03.07 §5.3.2: The marshaller must NOT start engines while passengers are behind the aircraft; halt the column or wait until passengers are safely clear.',
+  },
+  {
+    id: 'pax_beacon',
+    phase: 'stand_hazard',
+    title: 'Prednje stepenice i anti-collision svjetlo (PRO.03.07 §5.1.2)',
+    titleEn: 'Forward stairs & anti-collision beacon (PRO.03.07 §5.1.2)',
+    prompt:
+      'Na susjednoj poziciji počinje ukrcaj preko prednjih stepenica i točenje goriva dok susjedni avion pali anti-collision svjetlo i ulazi na poziciju. Šta nalaže kontrolor opsluživanja?',
+    promptEn:
+      'Boarding via forward stairs and refueling are underway while an adjacent aircraft turns on its anti-collision beacon and taxies in. What must the handling supervisor order?',
+    options: [
+      { id: 'suspend', label: 'Odmah prekinuti točenje goriva i ukrcaj na prednje stepenice', labelEn: 'Immediately halt refueling & forward-stairs boarding' },
+      { id: 'continue', label: 'Nastaviti ukrcaj uz pojačanu pažnju', labelEn: 'Continue boarding with extra caution' },
+      { id: 'fuel_only', label: 'Prekinuti samo točenje goriva, putnici nastavljaju', labelEn: 'Stop refueling only; keep boarding passengers' },
+    ],
+    correctId: 'suspend',
+    explanation:
+      'Zabranjeno je i točenje goriva i ukrcaj putnika na prednje stepenice dok vazduhoplov ulazi na ugrožavajuću susjednu poziciju — kontrolor opsluživanja prekida obje aktivnosti.',
+    explanationEn:
+      'Both refueling and forward-stairs passenger boarding are strictly prohibited while an aircraft enters the hazard-producing adjacent stand — both must be halted.',
   },
 ];

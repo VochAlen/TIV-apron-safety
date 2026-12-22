@@ -458,6 +458,16 @@ const MISSION_EN: Record<string, { title: string; subtitle: string; badgeText: s
     subtitle: 'A320 / B737 at takeoff power (150–180 m)',
     badgeText: 'TO/GA 180 m',
   },
+  hs1_hotspot: {
+    title: 'Hot Spot HS1 (TWY B / GA)',
+    subtitle: 'RWY 14/32 junction, 36 m limit, ATC 118.000',
+    badgeText: 'LYTV HS1',
+  },
+  passenger_blast: {
+    title: 'Passenger Column Protection',
+    subtitle: 'Passenger safety priority vs. jet blast',
+    badgeText: 'PRO.03.07 §5.3',
+  },
   free_drive: {
     title: 'Free Drive',
     subtitle: 'Drive FOLLOW ME around deflectors & blast zones',

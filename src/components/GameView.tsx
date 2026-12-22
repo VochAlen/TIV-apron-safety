@@ -27,20 +27,25 @@ import {
 } from 'lucide-react';
 import {
   DEFLECTOR_STANDS,
-  DEPARTURE_CASES,
-  ENGINE_TEST_STEPS,
-  GA_CONFLICT_RULES,
+  HS1_SCENARIOS,
   MISSIONS,
-  RADIO_SCENARIO_2,
-  RADIO_SCENARIO_3,
+  PASSENGER_BLAST_SCENARIOS,
   TOGA_AIRCRAFT_SPECS,
-  TOGA_HAZARD_SUBJECTS,
-  TOGA_ZONE_LABELS,
   TogaAircraftId,
   TogaZoneClass,
   ZoneAuthority,
-  ZONES,
 } from '../data/procedureData';
+import {
+  getDepartureCases,
+  getEngineTestSteps,
+  getGaConflictRules,
+  getRadioScenario2,
+  getRadioScenario3,
+  getSpeakerLabel,
+  getTogaHazardSubjects,
+  getTogaZoneLabels,
+  getZones,
+} from '../data/procedureDataEn';
 import { MarshallerPose } from '../three/models';
 import { apronAudio } from '../utils/audio';
 import { getMissionCopy, UI_TEXT } from '../utils/i18n';
@@ -65,9 +70,9 @@ interface GameViewProps {
 }
 
 const ARRIVAL_VEHICLES = [
-  { id: 'arr_fuel', label: 'Cistijerna (Jugopetrol)', onRoad: true },
-  { id: 'arr_catering', label: 'Ketering vozilo', onRoad: true },
-  { id: 'arr_tug', label: 'Avio-traktor / tegljač', onRoad: true },
+  { id: 'arr_fuel', label: 'Cistijerna (Jugopetrol)', labelEn: 'Fuel Tanker (Jugopetrol)', onRoad: true },
+  { id: 'arr_catering', label: 'Ketering vozilo', labelEn: 'Catering Truck', onRoad: true },
+  { id: 'arr_tug', label: 'Avio-traktor / tegljač', labelEn: 'Tow Tractor / Tug', onRoad: true },
 ];
 
 const ALL_GA_BAYS = ['GA1', 'GA2', 'GA3', 'GA4', 'GA5', 'GA6', 'GA7', 'GA8', 'GA9', 'GA10', 'GA11', 'GA12'];
@@ -93,7 +98,17 @@ export const GameView: React.FC<GameViewProps> = ({
   onChangeParkingMode,
   onCompleteMission,
 }) => {
+  const isEn = language === 'en';
   const t = UI_TEXT[language];
+  const zones = getZones(language);
+  const departureCases = getDepartureCases(language);
+  const gaConflictRules = getGaConflictRules(language);
+  const engineTestSteps = getEngineTestSteps(language);
+  const togaHazardSubjects = getTogaHazardSubjects(language);
+  const togaZoneLabels = getTogaZoneLabels(language);
+  const radioScenario2 = getRadioScenario2(language);
+  const radioScenario3 = getRadioScenario3(language);
+
   const [missionId, setMissionId] = useState<string>(initialMissionId);
   const [dockExpanded, setDockExpanded] = useState(true);
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>('default');
@@ -154,11 +169,26 @@ export const GameView: React.FC<GameViewProps> = ({
   const [togaCompleted, setTogaCompleted] = useState(false);
   const [togaScore, setTogaScore] = useState(100);
 
-  // Mission 9: Free drive
+  // Mission 9: Hot Spot HS1 (AD 2 LYTV 02.1-1)
+  const [hs1Idx, setHs1Idx] = useState(0);
+  const [hs1Selected, setHs1Selected] = useState<string | null>(null);
+  const [hs1Cleared, setHs1Cleared] = useState(false);
+  const [hs1Score, setHs1Score] = useState(100);
+  const [hs1Done, setHs1Done] = useState(false);
+
+  // Mission 10: Passenger Column Protection (PRO.03.07 §5.3)
+  const [paxIdx, setPaxIdx] = useState(0);
+  const [paxSelected, setPaxSelected] = useState<string | null>(null);
+  const [paxHalted, setPaxHalted] = useState(false);
+  const [paxClear, setPaxClear] = useState(false);
+  const [paxScore, setPaxScore] = useState(100);
+  const [paxDone, setPaxDone] = useState(false);
+
+  // Mission 11: Free drive
   const driveInputRef = useRef<DriveInput>({ forward: 0, turn: 0 });
   const [showJetBlastOverlay, setShowJetBlastOverlay] = useState(false);
   const [liveZone, setLiveZone] = useState<{ name: string; authority: ZoneAuthority }>({
-    name: 'Servisna saobraćajnica',
+    name: isEn ? 'Service Road' : 'Servisna saobraćajnica',
     authority: 'free',
   });
 
@@ -192,11 +222,13 @@ export const GameView: React.FC<GameViewProps> = ({
       apronAudio.playSuccess();
       setFeedback({
         type: 'ok',
-        text: `A320 sigurno parkiran na poziciji ${arrivalStand}! Servisna saobraćajnica bila je slobodna.`,
+        text: isEn
+          ? `A320 safely parked on Stand ${arrivalStand}! Service road remained clear.`
+          : `A320 sigurno parkiran na poziciji ${arrivalStand}! Servisna saobraćajnica bila je slobodna.`,
       });
       onCompleteMission('arrival_road', 100);
     }
-  }, [missionId, arrivalProgress, arrivalDone, arrivalStand, onCompleteMission]);
+  }, [missionId, arrivalProgress, arrivalDone, arrivalStand, isEn, onCompleteMission]);
 
   const resetCurrentMission = useCallback((targetId: string) => {
     setFeedback(null);
@@ -247,6 +279,19 @@ export const GameView: React.FC<GameViewProps> = ({
       setTogaBlastTestActive(false);
       setTogaCompleted(false);
       setTogaScore(100);
+    } else if (targetId === 'hs1_hotspot') {
+      setHs1Idx(0);
+      setHs1Selected(null);
+      setHs1Cleared(false);
+      setHs1Score(100);
+      setHs1Done(false);
+    } else if (targetId === 'passenger_blast') {
+      setPaxIdx(0);
+      setPaxSelected(null);
+      setPaxHalted(false);
+      setPaxClear(false);
+      setPaxScore(100);
+      setPaxDone(false);
     }
   }, []);
 
@@ -260,7 +305,7 @@ export const GameView: React.FC<GameViewProps> = ({
   };
 
   // Mission 1 Handler
-  const activeZone = ZONES[zoneIdx] ?? null;
+  const activeZone = zones[zoneIdx] ?? null;
   const answerZone = (choice: ZoneAuthority) => {
     if (!activeZone) return;
     if (choice === activeZone.authority) {
@@ -269,8 +314,13 @@ export const GameView: React.FC<GameViewProps> = ({
       setRevealedZones(nextRev);
       const nextScore = zoneScore + 20;
       setZoneScore(nextScore);
-      setFeedback({ type: 'ok', text: `Tačno: ${activeZone.name} — ${activeZone.authorityLabel}.` });
-      if (zoneIdx + 1 >= ZONES.length) {
+      setFeedback({
+        type: 'ok',
+        text: isEn
+          ? `Correct: ${activeZone.name} — ${activeZone.authorityLabel}.`
+          : `Tačno: ${activeZone.name} — ${activeZone.authorityLabel}.`,
+      });
+      if (zoneIdx + 1 >= zones.length) {
         onCompleteMission('zones', nextScore);
       } else {
         setZoneIdx(zoneIdx + 1);
@@ -280,7 +330,9 @@ export const GameView: React.FC<GameViewProps> = ({
       setZoneScore((s) => Math.max(0, s - 5));
       setFeedback({
         type: 'err',
-        text: `Nije tačno. ${activeZone.name} je u nadležnosti ${activeZone.owner} (${activeZone.authorityLabel}).`,
+        text: isEn
+          ? `Incorrect. ${activeZone.name} is managed by ${activeZone.owner} (${activeZone.authorityLabel}).`
+          : `Nije tačno. ${activeZone.name} je u nadležnosti ${activeZone.owner} (${activeZone.authorityLabel}).`,
       });
     }
   };
@@ -291,49 +343,94 @@ export const GameView: React.FC<GameViewProps> = ({
     if (obsStep === 'fuel_assess') {
       if (action === 'marshal_pass') {
         setObsStep('fuel_marshal');
-        setFeedback({ type: 'ok', text: 'Ispravno! Prolaz ≥ 4,5 m je moguć uz parkera-signalistu pored cistijerne.' });
+        setFeedback({
+          type: 'ok',
+          text: isEn
+            ? 'Correct! Passing with ≥ 4.5 m clearance is permitted with a wing-walker beside the fuel tanker.'
+            : 'Ispravno! Prolaz ≥ 4,5 m je moguć uz parkera-signalistu pored cistijerne.',
+        });
       } else if (action === 'free_go') {
         apronAudio.playWarning();
         setObsScore((s) => Math.max(40, s - 15));
-        setFeedback({ type: 'err', text: 'Zabranjeno bez parkera-signaliste pored vozila! Ne smije se navoditi iz vozila FOLLOW ME.' });
+        setFeedback({
+          type: 'err',
+          text: isEn
+            ? 'Prohibited without a wing-walker beside the vehicle! Marshalling from inside the FOLLOW ME car is forbidden.'
+            : 'Zabranjeno bez parkera-signaliste pored vozila! Ne smije se navoditi iz vozila FOLLOW ME.',
+        });
       } else {
         apronAudio.playWarning();
         setObsScore((s) => Math.max(40, s - 10));
-        setFeedback({ type: 'err', text: 'Cistijerna zauzima samo manji dio (≥ 4,5 m razdvajanje). Vožnja je moguća uz signalistu.' });
+        setFeedback({
+          type: 'err',
+          text: isEn
+            ? 'The tanker occupies only a minor section (≥ 4.5 m clearance). Taxi is allowed with a wing-walker.'
+            : 'Cistijerna zauzima samo manji dio (≥ 4,5 m razdvajanje). Vožnja je moguća uz signalistu.',
+        });
       }
     } else if (obsStep === 'fuel_marshal') {
       if (action === 'confirm_arrived') {
         apronAudio.playSuccess();
         setObsStep('fuel_go');
-        setFeedback({ type: 'ok', text: 'Parker-signalista stigao i javio KL. A320 sigurno prolazi prema rulnoj stazi „B“.' });
+        setFeedback({
+          type: 'ok',
+          text: isEn
+            ? 'Wing-walker positioned and notified ATC. A320 passes safely toward Taxiway “B”.'
+            : 'Parker-signalista stigao i javio KL. A320 sigurno prolazi prema rulnoj stazi „B“.',
+        });
       } else {
         apronAudio.playWarning();
-        setFeedback({ type: 'err', text: 'Parker-signalista mora fizički izaći iz vozila FOLLOW ME i stati pored cistijerne!' });
+        setFeedback({
+          type: 'err',
+          text: isEn
+            ? 'The wing-walker must physically exit the FOLLOW ME car and stand beside the tanker!'
+            : 'Parker-signalista mora fizički izaći iz vozila FOLLOW ME i stati pored cistijerne!',
+        });
       }
     } else if (obsStep === 'fuel_go') {
       setObsStep('catering_assess');
-      setFeedback({ type: 'info', text: 'Novi scenario: Vozilo keteringa značajno je zauzelo rulnu stazu.' });
+      setFeedback({
+        type: 'info',
+        text: isEn
+          ? 'Next scenario: A catering truck significantly blocks the stand taxilane.'
+          : 'Novi scenario: Vozilo keteringa značajno je zauzelo rulnu stazu.',
+      });
     } else if (obsStep === 'catering_assess') {
       if (action === 'block_eta') {
         setObsStep('catering_wait');
-        setFeedback({ type: 'ok', text: 'Ispravno! Javili ste KL da vožnja nije moguća i tražite procjenu (5–7 min).' });
+        setFeedback({
+          type: 'ok',
+          text: isEn
+            ? 'Correct! You informed ATC that taxi is not possible and requested ETA (5–7 min).'
+            : 'Ispravno! Javili ste KL da vožnja nije moguća i tražite procjenu (5–7 min).',
+        });
       } else {
         apronAudio.playWarning();
         setObsScore((s) => Math.max(40, s - 15));
-        setFeedback({ type: 'err', text: 'Opasno! Vozilo keteringa značajno blokira rulnu stazu (< 4,5 m). Vožnja nije moguća.' });
+        setFeedback({
+          type: 'err',
+          text: isEn
+            ? 'Unsafe! The catering truck blocks too much of the taxilane (< 4.5 m). Taxi is not permitted.'
+            : 'Opasno! Vozilo keteringa značajno blokira rulnu stazu (< 4,5 m). Vožnja nije moguća.',
+        });
       }
     } else if (obsStep === 'catering_wait') {
       if (action === 'wait_clear') {
         apronAudio.playSuccess();
         setObsStep('catering_go');
         onCompleteMission('departure_obstacle', obsScore);
-        setFeedback({ type: 'ok', text: 'Odlično! Ketering napušta stazu, KL obaviješten i A320 nastavlja prema „B“.' });
+        setFeedback({
+          type: 'ok',
+          text: isEn
+            ? 'Well done! Catering clears the taxilane, ATC is notified, and A320 continues to “B”.'
+            : 'Odlično! Ketering napušta stazu, KL obaviješten i A320 nastavlja prema „B“.',
+        });
       }
     }
   };
 
   // Mission 3 Handler
-  const currentDepCase = DEPARTURE_CASES[depCaseIdx] ?? DEPARTURE_CASES[0];
+  const currentDepCase = departureCases[depCaseIdx] ?? departureCases[0];
   const pickMarshalStand = (standId: string) => {
     if (marshalPhase !== 'pick_stand') return;
     if (standId === currentDepCase.requiredMarshallerStand) {
@@ -345,13 +442,17 @@ export const GameView: React.FC<GameViewProps> = ({
       setMarshalPose('idle');
       setFeedback({
         type: 'ok',
-        text: `Tačno! Pozicija ${standId} štiti susjedni parkirani vazduhoplov. Sada izaberi ispravan ručni signal.`,
+        text: isEn
+          ? `Correct! Stand ${standId} protects the adjacent parked aircraft. Now select the right hand signal.`
+          : `Tačno! Pozicija ${standId} štiti susjedni parkirani vazduhoplov. Sada izaberi ispravan ručni signal.`,
       });
     } else {
       apronAudio.playWarning();
       setFeedback({
         type: 'err',
-        text: `Pogrešna pozicija (${standId}). Za polazak s pozicije ${currentDepCase.departingStand} prema „${currentDepCase.targetTwy}“, izaberi susjednu poziciju ka smjeru zaokreta!`,
+        text: isEn
+          ? `Wrong stand (${standId}). Departing Stand ${currentDepCase.departingStand} toward “${currentDepCase.targetTwy}” — pick the adjacent stand along the turn direction!`
+          : `Pogrešna pozicija (${standId}). Za polazak s pozicije ${currentDepCase.departingStand} prema „${currentDepCase.targetTwy}“, izaberi susjednu poziciju ka smjeru zaokreta!`,
       });
     }
   };
@@ -362,7 +463,9 @@ export const GameView: React.FC<GameViewProps> = ({
       apronAudio.playWarning();
       setFeedback({
         type: 'err',
-        text: 'ZABRANJENO! Ne pokazuj ALL CLEAR prije nego što vazduhoplov započne desni zaokret!',
+        text: isEn
+          ? 'PROHIBITED! Never show ALL CLEAR before the aircraft initiates its right turn!'
+          : 'ZABRANJENO! Ne pokazuj ALL CLEAR prije nego što vazduhoplov započne desni zaokret!',
       });
       return;
     }
@@ -374,13 +477,23 @@ export const GameView: React.FC<GameViewProps> = ({
         setAircraftEmergencyStop(true);
         setMarshalPhase('done');
         setMarshalScore((s) => s + 25);
-        setFeedback({ type: 'ok', text: 'Bravo! HITNO ZAUSTAVLJANJE spriječilo je kontakt sa susjednim vazduhoplovom!' });
-        if (depCaseIdx + 1 >= DEPARTURE_CASES.length) {
+        setFeedback({
+          type: 'ok',
+          text: isEn
+            ? 'Great! EMERGENCY STOP prevented contact with the adjacent aircraft!'
+            : 'Bravo! HITNO ZAUSTAVLJANJE spriječilo je kontakt sa susjednim vazduhoplovom!',
+        });
+        if (depCaseIdx + 1 >= departureCases.length) {
           onCompleteMission('marshalling', marshalScore + 25);
         }
       } else {
         apronAudio.playWarning();
-        setFeedback({ type: 'err', text: 'U ovom scenariju postoji opasnost od kontakta — signaliziraj HITNO ZAUSTAVLJANJE!' });
+        setFeedback({
+          type: 'err',
+          text: isEn
+            ? 'Contact risk exists in this scenario — signal EMERGENCY STOP!'
+            : 'U ovom scenariju postoji opasnost od kontakta — signaliziraj HITNO ZAUSTAVLJANJE!',
+        });
       }
     } else {
       if (sig === 'right_turn') {
@@ -389,20 +502,30 @@ export const GameView: React.FC<GameViewProps> = ({
         setAircraftEmergencyStop(false);
         setMarshalPhase('done');
         setMarshalScore((s) => s + 25);
-        setFeedback({ type: 'ok', text: 'Odlično! Signal DESNI ZAOKRET dat je odmah prije kretanja.' });
-        if (depCaseIdx + 1 >= DEPARTURE_CASES.length) {
+        setFeedback({
+          type: 'ok',
+          text: isEn
+            ? 'Excellent! RIGHT TURN signaled immediately prior to taxiing.'
+            : 'Odlično! Signal DESNI ZAOKRET dat je odmah prije kretanja.',
+        });
+        if (depCaseIdx + 1 >= departureCases.length) {
           onCompleteMission('marshalling', marshalScore + 25);
         }
       } else {
         apronAudio.playWarning();
-        setFeedback({ type: 'err', text: 'Nema opasnosti od kontakta — signaliziraj DESNI ZAOKRET!' });
+        setFeedback({
+          type: 'err',
+          text: isEn
+            ? 'No contact risk here — signal RIGHT TURN!'
+            : 'Nema opasnosti od kontakta — signaliziraj DESNI ZAOKRET!',
+        });
       }
     }
   };
 
   const nextMarshalCase = () => {
     apronAudio.playClick();
-    if (depCaseIdx + 1 < DEPARTURE_CASES.length) {
+    if (depCaseIdx + 1 < departureCases.length) {
       setDepCaseIdx(depCaseIdx + 1);
       setSelectedMarshalStand(null);
       setMarshalPhase('pick_stand');
@@ -420,11 +543,16 @@ export const GameView: React.FC<GameViewProps> = ({
     if (clearedVehs.includes(vid)) return;
     apronAudio.playRadioChirp();
     setClearedVehs((prev) => [...prev, vid]);
-    setFeedback({ type: 'info', text: 'Vozilo napušta servisnu saobraćajnicu ispred parking pozicije.' });
+    setFeedback({
+      type: 'info',
+      text: isEn
+        ? 'Vehicle clears the service road in front of the parking stand.'
+        : 'Vozilo napušta servisnu saobraćajnicu ispred parking pozicije.',
+    });
   };
 
   // Mission 5 Handler (GA Combined)
-  const currentGaRule = GA_CONFLICT_RULES[gaIdx] ?? GA_CONFLICT_RULES[0];
+  const currentGaRule = gaConflictRules[gaIdx] ?? gaConflictRules[0];
   const toggleGaBay = (bay: string) => {
     apronAudio.playClick();
     setGaWrong([]);
@@ -446,15 +574,22 @@ export const GameView: React.FC<GameViewProps> = ({
       apronAudio.playSuccess();
       const nextS = gaScore + 25;
       setGaScore(nextS);
-      setFeedback({ type: 'ok', text: `Tačno za ${currentGaRule.stand}! ${currentGaRule.description}` });
-      if (gaIdx + 1 >= GA_CONFLICT_RULES.length) {
+      setFeedback({
+        type: 'ok',
+        text: isEn
+          ? `Correct for ${currentGaRule.stand}! ${currentGaRule.description}`
+          : `Tačno za ${currentGaRule.stand}! ${currentGaRule.description}`,
+      });
+      if (gaIdx + 1 >= gaConflictRules.length) {
         onCompleteMission('ga_combined', nextS);
       }
     } else {
       apronAudio.playWarning();
       setFeedback({
         type: 'err',
-        text: `Nedostaje: ${missing.length ? missing.join(', ') : '—'} · Višak: ${wrong.length ? wrong.join(', ') : '—'}`,
+        text: isEn
+          ? `Missing: ${missing.length ? missing.join(', ') : '—'} · Extra: ${wrong.length ? wrong.join(', ') : '—'}`
+          : `Nedostaje: ${missing.length ? missing.join(', ') : '—'} · Višak: ${wrong.length ? wrong.join(', ') : '—'}`,
       });
     }
   };
@@ -478,14 +613,18 @@ export const GameView: React.FC<GameViewProps> = ({
       setJbFocusStand('2');
       setFeedback({
         type: 'ok',
-        text: 'Tačno! Deflektori postoje samo na pozicijama 4, 5 i 6. Pozicije 1, 2, 3 i 7 nemaju deflektore.',
+        text: isEn
+          ? 'Correct! Deflectors exist only on stands 4, 5, and 6. Stands 1, 2, 3, and 7 have none.'
+          : 'Tačno! Deflektori postoje samo na pozicijama 4, 5 i 6. Pozicije 1, 2, 3 i 7 nemaju deflektore.',
       });
     } else {
       apronAudio.playWarning();
       setJbScore((s) => Math.max(40, s - 15));
       setFeedback({
         type: 'err',
-        text: 'Nije tačno. Provjeri na 3D modelu zidove iza pozicija (deflektori na 1–3 smetali bi krilima 33–36 m).',
+        text: isEn
+          ? 'Incorrect. Inspect the steel deflector walls in 3D (stands 1–3 cannot fit them due to 33–36 m wingspans).'
+          : 'Nije tačno. Provjeri na 3D modelu zidove iza pozicija (deflektori na 1–3 smetali bi krilima 33–36 m).',
       });
     }
   };
@@ -497,14 +636,18 @@ export const GameView: React.FC<GameViewProps> = ({
       setJbFocusStand('1');
       setFeedback({
         type: 'ok',
-        text: 'Ispravno! Kontrolor opsluživanja prekida točenje goriva i ukrcaj putnika na prednje stepenice.',
+        text: isEn
+          ? 'Correct! The handling supervisor halts both refueling and forward-stairs boarding.'
+          : 'Ispravno! Kontrolor opsluživanja prekida točenje goriva i ukrcaj putnika na prednje stepenice.',
       });
     } else {
       apronAudio.playWarning();
       setJbScore((s) => Math.max(40, s - 15));
       setFeedback({
         type: 'err',
-        text: 'Opasno! Ulazak na poziciju 2 udara izduvnim mlazom na poziciju 3 — zabranjeno je točenje goriva i ukrcaj na prednje stepenice.',
+        text: isEn
+          ? 'Unsafe! Taxiing into Stand 2 blasts Stand 3 — both refueling and forward-stairs boarding are prohibited.'
+          : 'Opasno! Ulazak na poziciju 2 udara izduvnim mlazom na poziciju 3 — zabranjeno je točenje goriva i ukrcaj na prednje stepenice.',
       });
     }
   };
@@ -516,14 +659,18 @@ export const GameView: React.FC<GameViewProps> = ({
       onCompleteMission('jet_blast', jbScore);
       setFeedback({
         type: 'ok',
-        text: `Odlično! Pozicija 1 trpi mlaz aviona koji preko „B“ izlaze na PSS. Misija završena (${jbScore} bod.)!`,
+        text: isEn
+          ? `Excellent! Stand 1 suffers blast from departures via TWY B. Mission complete (${jbScore} pts)!`
+          : `Odlično! Pozicija 1 trpi mlaz aviona koji preko „B“ izlaze na PSS. Misija završena (${jbScore} bod.)!`,
       });
     } else {
       apronAudio.playWarning();
       setJbScore((s) => Math.max(40, s - 15));
       setFeedback({
         type: 'err',
-        text: 'Nije tačno. Prema PRO.03.07 (tačka 5.1.2), pozicija 1 trpi izduvni mlaz aviona koji preko „B“ izlaze na PSS.',
+        text: isEn
+          ? 'Incorrect. Per PRO.03.07 §5.1.2, Stand 1 is exposed to jet blast from departures entering RWY via TWY B.'
+          : 'Nije tačno. Prema PRO.03.07 (tačka 5.1.2), pozicija 1 trpi izduvni mlaz aviona koji preko „B“ izlaze na PSS.',
       });
     }
   };
@@ -535,14 +682,18 @@ export const GameView: React.FC<GameViewProps> = ({
       setEtSelectedStand('7');
       setFeedback({
         type: 'ok',
-        text: 'Tačno! Testiranje motora dozvoljeno je SAMO na parking poziciji 7. Sada izvrši 4 obavezne mjere dispečera.',
+        text: isEn
+          ? 'Correct! Engine run-ups are permitted ONLY on Stand 7. Complete all 4 mandatory dispatcher steps.'
+          : 'Tačno! Testiranje motora dozvoljeno je SAMO na parking poziciji 7. Sada izvrši 4 obavezne mjere dispečera.',
       });
     } else {
       apronAudio.playWarning();
       setEtScore((s) => Math.max(40, s - 15));
       setFeedback({
         type: 'err',
-        text: `Zabranjeno na poziciji ${sid}! Zbog orijentacije i infrastrukture, testiranje je moguće samo na poziciji 7.`,
+        text: isEn
+          ? `Prohibited on Stand ${sid}! Due to apron geometry and infrastructure, run-ups are only allowed on Stand 7.`
+          : `Zabranjeno na poziciji ${sid}! Zbog orijentacije i infrastrukture, testiranje je moguće samo na poziciji 7.`,
       });
     }
   };
@@ -556,11 +707,13 @@ export const GameView: React.FC<GameViewProps> = ({
   };
 
   const startEngineTest = () => {
-    if (etStepsDone.length < ENGINE_TEST_STEPS.length) {
+    if (etStepsDone.length < engineTestSteps.length) {
       apronAudio.playWarning();
       setFeedback({
         type: 'err',
-        text: 'Prvo označi sve 4 obavezne mjere dispečera (STOP znak, kanal 2, baza goriva, prolaz E).',
+        text: isEn
+          ? 'Check all 4 mandatory dispatcher steps first (STOP barrier, CH 2, fuel depot, Gate E).'
+          : 'Prvo označi sve 4 obavezne mjere dispečera (STOP znak, kanal 2, baza goriva, prolaz E).',
       });
       return;
     }
@@ -568,7 +721,9 @@ export const GameView: React.FC<GameViewProps> = ({
     setEtActive(true);
     setFeedback({
       type: 'info',
-      text: 'Testiranje motora u toku na poziciji 7! Po završetku objavi na kanalu 2 i ukloni znak „STOP“.',
+      text: isEn
+        ? 'Engine run-up in progress on Stand 7! When done, broadcast on Channel 2 and remove the “STOP” barrier.'
+        : 'Testiranje motora u toku na poziciji 7! Po završetku objavi na kanalu 2 i ukloni znak „STOP“.',
     });
   };
 
@@ -580,12 +735,14 @@ export const GameView: React.FC<GameViewProps> = ({
     onCompleteMission('engine_test', etScore);
     setFeedback({
       type: 'ok',
-      text: `Objavljeno na kanalu 2, znak „STOP“ uklonjen. Misija završena (${etScore} bod.)!`,
+      text: isEn
+        ? `Announced on Channel 2, “STOP” barrier removed. Mission complete (${etScore} pts)!`
+        : `Objavljeno na kanalu 2, znak „STOP“ uklonjen. Misija završena (${etScore} bod.)!`,
     });
   };
 
   // Mission 8 Handlers: Code C TO/GA Takeoff-Power Jet Blast (PRO.03.07)
-  const activeTogaSubject = TOGA_HAZARD_SUBJECTS.find((item) => item.id === togaSelectedId) ?? null;
+  const activeTogaSubject = togaHazardSubjects.find((item) => item.id === togaSelectedId) ?? null;
   const togaSpec = TOGA_AIRCRAFT_SPECS[togaAircraft];
 
   const selectTogaSubject = (sid: string) => {
@@ -610,12 +767,15 @@ export const GameView: React.FC<GameViewProps> = ({
       setFeedback({
         type: 'ok',
         text: activeTogaSubject.mustClearForToga
-          ? `Tačno (${TOGA_ZONE_LABELS[choice].label})! ${activeTogaSubject.label} je uklonjen van zone opasnosti.`
+          ? isEn
+            ? `Correct (${togaZoneLabels[choice].label})! ${activeTogaSubject.label} cleared outside the hazard corridor.`
+            : `Tačno (${togaZoneLabels[choice].label})! ${activeTogaSubject.label} je uklonjen van zone opasnosti.`
+          : isEn
+          ? `Correct! ${activeTogaSubject.explanation}`
           : `Tačno! ${activeTogaSubject.explanation}`,
       });
 
-      // Auto-advance selection to next unclassified subject
-      const nextItem = TOGA_HAZARD_SUBJECTS.find((it) => !nextClassified.includes(it.id));
+      const nextItem = togaHazardSubjects.find((it) => !nextClassified.includes(it.id));
       if (nextItem) {
         setTogaSelectedId(nextItem.id);
       }
@@ -624,7 +784,9 @@ export const GameView: React.FC<GameViewProps> = ({
       setTogaScore((s) => Math.max(40, s - 10));
       setFeedback({
         type: 'err',
-        text: `Nije tačno za „${activeTogaSubject.label}“ (${activeTogaSubject.distanceLabel}). ${activeTogaSubject.explanation}`,
+        text: isEn
+          ? `Incorrect for “${activeTogaSubject.label}” (${activeTogaSubject.distanceLabel}). ${activeTogaSubject.explanation}`
+          : `Nije tačno za „${activeTogaSubject.label}“ (${activeTogaSubject.distanceLabel}). ${activeTogaSubject.explanation}`,
       });
     }
   };
@@ -634,7 +796,7 @@ export const GameView: React.FC<GameViewProps> = ({
     setTogaThrottle('toga');
     setTogaBlastTestActive(true);
 
-    const remainingHazards = TOGA_HAZARD_SUBJECTS.filter(
+    const remainingHazards = togaHazardSubjects.filter(
       (s) => s.mustClearForToga && !togaClearedIds.includes(s.id)
     );
 
@@ -644,7 +806,9 @@ export const GameView: React.FC<GameViewProps> = ({
       const names = remainingHazards.map((r) => `${r.label} (${r.distanceLabel})`).join(', ');
       setFeedback({
         type: 'err',
-        text: `TO/GA TEST UPOZORENJE (150–180 m)! Ugroženo: ${names}. Klasifikuj i ukloni ih pa ponovi test.`,
+        text: isEn
+          ? `TO/GA WARNING (150–180 m)! Exposed: ${names}. Classify and clear them, then re-test.`
+          : `TO/GA TEST UPOZORENJE (150–180 m)! Ugroženo: ${names}. Klasifikuj i ukloni ih pa ponovi test.`,
       });
     } else {
       apronAudio.playSuccess();
@@ -652,9 +816,85 @@ export const GameView: React.FC<GameViewProps> = ({
       onCompleteMission('toga_blast', togaScore);
       setFeedback({
         type: 'ok',
-        text: `Siguran TO/GA test za ${togaSpec.name} (${togaSpec.togaRangeM})! Samo je FOLLOW ME ostao na 195 m van zone. (${togaScore} bod.)`,
+        text: isEn
+          ? `Safe TO/GA test for ${togaSpec.name} (${togaSpec.togaRangeM})! Only FOLLOW ME remained safe at 195 m. (${togaScore} pts)`
+          : `Siguran TO/GA test za ${togaSpec.name} (${togaSpec.togaRangeM})! Samo je FOLLOW ME ostao na 195 m van zone. (${togaScore} bod.)`,
       });
     }
+  };
+
+  // Mission 9 Handlers: Hot Spot HS1 (AD 2 LYTV 02.1-1)
+  const currentHs1 = HS1_SCENARIOS[hs1Idx] ?? HS1_SCENARIOS[0];
+  const answerHs1 = (optId: string) => {
+    if (hs1Done || hs1Selected === currentHs1.correctId) return;
+    setHs1Selected(optId);
+    if (optId === currentHs1.correctId) {
+      apronAudio.playSuccess();
+      setHs1Cleared(true);
+      setFeedback({
+        type: 'ok',
+        text: isEn ? currentHs1.explanationEn : currentHs1.explanation,
+      });
+      if (hs1Idx + 1 >= HS1_SCENARIOS.length) {
+        setHs1Done(true);
+        onCompleteMission('hs1_hotspot', hs1Score);
+      }
+    } else {
+      apronAudio.playWarning();
+      setHs1Cleared(false);
+      setHs1Score((s) => Math.max(40, s - 15));
+      setFeedback({
+        type: 'err',
+        text: isEn ? currentHs1.explanationEn : currentHs1.explanation,
+      });
+    }
+  };
+
+  const nextHs1 = () => {
+    apronAudio.playClick();
+    setHs1Idx((i) => i + 1);
+    setHs1Selected(null);
+    setHs1Cleared(false);
+    setFeedback(null);
+  };
+
+  // Mission 10 Handlers: Passenger Column Protection (PRO.03.07 §5.3)
+  const currentPax = PASSENGER_BLAST_SCENARIOS[paxIdx] ?? PASSENGER_BLAST_SCENARIOS[0];
+  const answerPax = (optId: string) => {
+    if (paxDone || paxSelected === currentPax.correctId) return;
+    setPaxSelected(optId);
+    if (optId === currentPax.correctId) {
+      apronAudio.playSuccess();
+      setPaxHalted(true);
+      setPaxClear(false);
+      setFeedback({
+        type: 'ok',
+        text: isEn ? currentPax.explanationEn : currentPax.explanation,
+      });
+      if (paxIdx + 1 >= PASSENGER_BLAST_SCENARIOS.length) {
+        setPaxDone(true);
+        setPaxClear(true);
+        setPaxHalted(false);
+        onCompleteMission('passenger_blast', paxScore);
+      }
+    } else {
+      apronAudio.playWarning();
+      setPaxHalted(false);
+      setPaxScore((s) => Math.max(40, s - 15));
+      setFeedback({
+        type: 'err',
+        text: isEn ? currentPax.explanationEn : currentPax.explanation,
+      });
+    }
+  };
+
+  const nextPax = () => {
+    apronAudio.playClick();
+    setPaxIdx((i) => i + 1);
+    setPaxSelected(null);
+    setPaxHalted(false);
+    setPaxClear(false);
+    setFeedback(null);
   };
 
   const handle3DClick = useCallback(
@@ -677,7 +917,7 @@ export const GameView: React.FC<GameViewProps> = ({
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [missionId, marshalPhase, currentDepCase, clearedVehs, gaSelected, jbStep, etSelectedStand, togaClearedIds, togaClassifiedIds, togaCompleted]
+    [missionId, marshalPhase, currentDepCase, clearedVehs, gaSelected, jbStep, etSelectedStand, togaClearedIds, togaClassifiedIds, togaCompleted, language]
   );
 
   // Mobile touch D-Pad helpers for Free Drive
@@ -760,6 +1000,11 @@ export const GameView: React.FC<GameViewProps> = ({
           togaClearedIds={togaClearedIds}
           togaSelectedId={togaSelectedId}
           togaBlastTestActive={togaBlastTestActive}
+          hs1ScenarioId={currentHs1.id}
+          hs1Cleared={hs1Cleared}
+          paxScenarioId={currentPax.id}
+          paxHalted={paxHalted}
+          paxClear={paxClear}
           driveInputRef={driveInputRef}
           onZoneChanged={(name, authority) => setLiveZone({ name, authority })}
           onObjectClicked={handle3DClick}
@@ -931,32 +1176,38 @@ export const GameView: React.FC<GameViewProps> = ({
                 <div>
                   <div className="flex items-baseline justify-between gap-2">
                     <p className="text-sm font-bold text-[#0E2439]">
-                      Površina {zoneIdx + 1}/{ZONES.length}: {activeZone.name}
+                      {isEn ? 'Surface' : 'Površina'} {zoneIdx + 1}/{zones.length}: {activeZone.name}
                     </p>
-                    <span className="font-mono-num text-xs font-semibold text-[#0B3B60]">{zoneScore} bod.</span>
+                    <span className="font-mono-num text-xs font-semibold text-[#0B3B60]">
+                      {zoneScore} {t.home.pointsSuffix}
+                    </span>
                   </div>
-                  <p className="mt-1 text-xs text-[#475569]">Koje odobrenje je potrebno za izlazak vozila ili lica?</p>
+                  <p className="mt-1 text-xs text-[#475569]">
+                    {isEn
+                      ? 'Which clearance is required for vehicles or personnel?'
+                      : 'Koje odobrenje je potrebno za izlazak vozila ili lica?'}
+                  </p>
                   <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-3">
                     <button
                       type="button"
                       onClick={() => answerZone('free')}
                       className="flex min-h-[44px] items-center justify-center rounded-xl bg-[#15803D] px-3 text-xs font-semibold text-white active:scale-[0.98]"
                     >
-                      Nije potrebno
+                      {isEn ? 'Not required' : 'Nije potrebno'}
                     </button>
                     <button
                       type="button"
                       onClick={() => answerZone('oc')}
                       className="flex min-h-[44px] items-center justify-center rounded-xl bg-[#CA8A04] px-3 text-xs font-semibold text-white active:scale-[0.98]"
                     >
-                      Odobrenje OC
+                      {isEn ? 'OC Clearance' : 'Odobrenje OC'}
                     </button>
                     <button
                       type="button"
                       onClick={() => answerZone('kl')}
                       className="flex min-h-[44px] items-center justify-center rounded-xl bg-[#C2410C] px-3 text-xs font-semibold text-white active:scale-[0.98]"
                     >
-                      Odobrenje KL
+                      {isEn ? 'ATC Clearance' : 'Odobrenje KL'}
                     </button>
                   </div>
                 </div>
@@ -968,7 +1219,11 @@ export const GameView: React.FC<GameViewProps> = ({
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-sm font-bold text-[#0E2439]">
                       {obsStep.startsWith('fuel')
-                        ? 'Scenario A: Cistijerna kod poz. 3 (razmak ≥ 4,5 m)'
+                        ? isEn
+                          ? 'Scenario A: Fuel tanker at Stand 3 (≥ 4.5 m)'
+                          : 'Scenario A: Cistijerna kod poz. 3 (razmak ≥ 4,5 m)'
+                        : isEn
+                        ? 'Scenario B: Catering truck blocks taxilane'
                         : 'Scenario B: Ketering blokira rulnu stazu'}
                     </p>
                     <button
@@ -984,17 +1239,19 @@ export const GameView: React.FC<GameViewProps> = ({
                   {obsStep === 'fuel_assess' && (
                     <>
                       <p className="mt-1 text-xs text-[#475569]">
-                        KL traži provjeru puta od pozicije 6 do „B“. Cistijerna zauzima manji dio staze (A320 može proći sa 4,5 m).
+                        {isEn
+                          ? 'ATC requests a route check from Stand 6 to “B”. Fuel tanker occupies a minor section (A320 clears with 4.5 m).'
+                          : 'KL traži provjeru puta od pozicije 6 do „B“. Cistijerna zauzima manji dio staze (A320 može proći sa 4,5 m).'}
                       </p>
                       <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-3">
                         <button type="button" onClick={() => handleObstacleChoice('free_go')} className="min-h-[44px] rounded-xl bg-[#F1F5F9] px-3 text-xs font-semibold text-[#0E2439] active:scale-[0.98]">
-                          Slobodno bez signaliste
+                          {isEn ? 'Clear without wing-walker' : 'Slobodno bez signaliste'}
                         </button>
                         <button type="button" onClick={() => handleObstacleChoice('marshal_pass')} className="min-h-[44px] rounded-xl bg-[#0B3B60] px-3 text-xs font-semibold text-white active:scale-[0.98]">
-                          Pozovi parkera-signalistu
+                          {isEn ? 'Call wing-walker' : 'Pozovi parkera-signalistu'}
                         </button>
                         <button type="button" onClick={() => handleObstacleChoice('hold_block')} className="min-h-[44px] rounded-xl bg-[#F1F5F9] px-3 text-xs font-semibold text-[#0E2439] active:scale-[0.98]">
-                          Vožnja nije moguća
+                          {isEn ? 'Taxi not possible' : 'Vožnja nije moguća'}
                         </button>
                       </div>
                     </>
@@ -1003,14 +1260,16 @@ export const GameView: React.FC<GameViewProps> = ({
                   {obsStep === 'fuel_marshal' && (
                     <>
                       <p className="mt-1 text-xs text-[#475569]">
-                        Kako parker-signalista smije da obezbjeđuje siguran prolaz pored cistijerne?
+                        {isEn
+                          ? 'How may the wing-walker guide the aircraft past the fuel tanker?'
+                          : 'Kako parker-signalista smije da obezbjeđuje siguran prolaz pored cistijerne?'}
                       </p>
                       <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
                         <button type="button" onClick={() => handleObstacleChoice('from_car')} className="min-h-[44px] rounded-xl bg-[#F1F5F9] px-3 text-xs font-semibold text-[#0E2439] active:scale-[0.98]">
-                          Navodi iz vozila FOLLOW ME
+                          {isEn ? 'Guide from inside FOLLOW ME' : 'Navodi iz vozila FOLLOW ME'}
                         </button>
                         <button type="button" onClick={() => handleObstacleChoice('confirm_arrived')} className="min-h-[44px] rounded-xl bg-[#15803D] px-3 text-xs font-semibold text-white active:scale-[0.98]">
-                          Izađi, stani pored cistijerne i javi KL
+                          {isEn ? 'Exit car, stand by tanker & inform ATC' : 'Izađi, stani pored cistijerne i javi KL'}
                         </button>
                       </div>
                     </>
@@ -1018,9 +1277,11 @@ export const GameView: React.FC<GameViewProps> = ({
 
                   {obsStep === 'fuel_go' && (
                     <div className="mt-2 flex items-center justify-between gap-2">
-                      <p className="text-xs text-[#475569]">A320 sigurno prolazi prema „B“.</p>
+                      <p className="text-xs text-[#475569]">
+                        {isEn ? 'A320 clears safely toward “B”.' : 'A320 sigurno prolazi prema „B“.'}
+                      </p>
                       <button type="button" onClick={() => handleObstacleChoice('next')} className="min-h-[44px] rounded-xl bg-[#0B3B60] px-4 text-xs font-semibold text-white active:scale-[0.98]">
-                        Sljedeći scenario
+                        {isEn ? 'Next scenario' : 'Sljedeći scenario'}
                       </button>
                     </div>
                   )}
@@ -1028,14 +1289,16 @@ export const GameView: React.FC<GameViewProps> = ({
                   {obsStep === 'catering_assess' && (
                     <>
                       <p className="mt-1 text-xs text-[#475569]">
-                        Vozilo keteringa značajno zauzima rulnu stazu (&lt; 4,5 m). Šta javljaš KL?
+                        {isEn
+                          ? 'The catering truck blocks too much of the taxilane (< 4.5 m). What do you report to ATC?'
+                          : 'Vozilo keteringa značajno zauzima rulnu stazu (< 4,5 m). Šta javljaš KL?'}
                       </p>
                       <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
                         <button type="button" onClick={() => handleObstacleChoice('pass_anyway')} className="min-h-[44px] rounded-xl bg-[#F1F5F9] px-3 text-xs font-semibold text-[#0E2439] active:scale-[0.98]">
-                          Prođi uz parkera-signalistu
+                          {isEn ? 'Pass with wing-walker' : 'Prođi uz parkera-signalistu'}
                         </button>
                         <button type="button" onClick={() => handleObstacleChoice('block_eta')} className="min-h-[44px] rounded-xl bg-[#C2410C] px-3 text-xs font-semibold text-white active:scale-[0.98]">
-                          Vožnja nije moguća, provjeri ETA
+                          {isEn ? 'Taxi blocked, check ETA' : 'Vožnja nije moguća, provjeri ETA'}
                         </button>
                       </div>
                     </>
@@ -1044,19 +1307,23 @@ export const GameView: React.FC<GameViewProps> = ({
                   {obsStep === 'catering_wait' && (
                     <>
                       <p className="mt-1 text-xs text-[#475569]">
-                        Vozač keteringa javlja: „Za 5–7 min završavamo.“ KL čeka potvrdu oslobađanja.
+                        {isEn
+                          ? 'Catering driver reports: “Finished in 5–7 min.” ATC awaits confirmation that the taxilane is clear.'
+                          : 'Vozač keteringa javlja: „Za 5–7 min završavamo.“ KL čeka potvrdu oslobađanja.'}
                       </p>
                       <button type="button" onClick={() => handleObstacleChoice('wait_clear')} className="mt-2.5 min-h-[44px] w-full rounded-xl bg-[#15803D] px-4 text-xs font-semibold text-white active:scale-[0.98]">
-                        Ketering napustio stazu — javi KL „Slobodno do B“
+                        {isEn ? 'Catering cleared — report “Clear to B”' : 'Ketering napustio stazu — javi KL „Slobodno do B“'}
                       </button>
                     </>
                   )}
 
                   {obsStep === 'catering_go' && (
                     <div className="mt-2 flex items-center justify-between gap-2">
-                      <p className="text-xs font-semibold text-[#15803D]">Misija završena ({obsScore} bod.)!</p>
+                      <p className="text-xs font-semibold text-[#15803D]">
+                        {isEn ? `Mission complete (${obsScore} pts)!` : `Misija završena (${obsScore} bod.)!`}
+                      </p>
                       <button type="button" onClick={() => switchMission('marshalling')} className="min-h-[44px] rounded-xl bg-[#0B3B60] px-4 text-xs font-semibold text-white active:scale-[0.98]">
-                        Misija 03
+                        {isEn ? 'Mission 03' : 'Misija 03'}
                       </button>
                     </div>
                   )}
@@ -1068,7 +1335,7 @@ export const GameView: React.FC<GameViewProps> = ({
                 <div>
                   <div className="flex items-baseline justify-between gap-2">
                     <p className="text-sm font-bold text-[#0E2439]">
-                      Scenario {depCaseIdx + 1}/{DEPARTURE_CASES.length}: Poz. {currentDepCase.departingStand} → „{currentDepCase.targetTwy}“
+                      {isEn ? 'Scenario' : 'Scenario'} {depCaseIdx + 1}/{departureCases.length}: {isEn ? 'Stand' : 'Poz.'} {currentDepCase.departingStand} → „{currentDepCase.targetTwy}“
                     </p>
                     <span className="font-mono-num text-xs text-[#475569]">{currentDepCase.aircraftType} ({currentDepCase.wingspanM} m)</span>
                   </div>
@@ -1076,7 +1343,9 @@ export const GameView: React.FC<GameViewProps> = ({
 
                   {marshalPhase === 'pick_stand' && (
                     <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                      <span className="text-xs font-semibold text-[#334155]">Dodirni poziciju na 3D mapi ili ovdje:</span>
+                      <span className="text-xs font-semibold text-[#334155]">
+                        {isEn ? 'Tap the stand on the 3D map or here:' : 'Dodirni poziciju na 3D mapi ili ovdje:'}
+                      </span>
                       {['1', '2', '3', '4', '5'].map((sid) => (
                         <button
                           key={sid}
@@ -1097,7 +1366,7 @@ export const GameView: React.FC<GameViewProps> = ({
                         onClick={() => pickMarshalSignal('right_turn')}
                         className="flex min-h-[48px] flex-col items-center justify-center rounded-xl bg-[#15803D] px-2 py-1.5 text-[11px] font-semibold text-white active:scale-[0.98]"
                       >
-                        Desni zaokret
+                        {isEn ? 'Right turn' : 'Desni zaokret'}
                       </button>
                       <button
                         type="button"
@@ -1111,7 +1380,7 @@ export const GameView: React.FC<GameViewProps> = ({
                         onClick={() => pickMarshalSignal('stop')}
                         className="flex min-h-[48px] flex-col items-center justify-center rounded-xl bg-[#B91C1C] px-2 py-1.5 text-[11px] font-semibold text-white active:scale-[0.98]"
                       >
-                        Hitno stani
+                        {isEn ? 'Emergency stop' : 'Hitno stani'}
                       </button>
                     </div>
                   )}
@@ -1122,7 +1391,13 @@ export const GameView: React.FC<GameViewProps> = ({
                       onClick={nextMarshalCase}
                       className="mt-2.5 min-h-[44px] w-full rounded-xl bg-[#0B3B60] text-xs font-semibold text-white active:scale-[0.98]"
                     >
-                      {depCaseIdx + 1 < DEPARTURE_CASES.length ? 'Sljedeći scenario' : 'Ponovi misiju'}
+                      {depCaseIdx + 1 < departureCases.length
+                        ? isEn
+                          ? 'Next scenario'
+                          : 'Sljedeći scenario'
+                        : isEn
+                        ? 'Restart mission'
+                        : 'Ponovi misiju'}
                     </button>
                   )}
                 </div>
@@ -1133,18 +1408,23 @@ export const GameView: React.FC<GameViewProps> = ({
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-sm font-bold text-[#0E2439]">
-                      Dolazak A320 (34,1 m) na poziciju {arrivalStand}
+                      {isEn
+                        ? `A320 Arrival (34.1 m) to Stand ${arrivalStand}`
+                        : `Dolazak A320 (34,1 m) na poziciju ${arrivalStand}`}
                     </p>
                     <span className="font-mono-num text-xs font-semibold text-[#0B3B60]">
                       {clearedVehs.length}/{ARRIVAL_VEHICLES.length}
                     </span>
                   </div>
                   <p className="mt-1 text-xs text-[#475569]">
-                    Ukloni sva vozila sa crveno šrafirane servisne saobraćajnice ispred pozicija 1, 2 i 3 prije zaustavljanja aviona.
+                    {isEn
+                      ? 'Clear all vehicles from the service road in front of Stands 1, 2, and 3 before the aircraft stops.'
+                      : 'Ukloni sva vozila sa crveno šrafirane servisne saobraćajnice ispred pozicija 1, 2 i 3 prije zaustavljanja aviona.'}
                   </p>
                   <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-3">
                     {ARRIVAL_VEHICLES.map((v) => {
                       const done = clearedVehs.includes(v.id);
+                      const vLabel = isEn ? v.labelEn : v.label;
                       return (
                         <button
                           key={v.id}
@@ -1158,7 +1438,9 @@ export const GameView: React.FC<GameViewProps> = ({
                           }`}
                         >
                           <Truck className="h-3.5 w-3.5 shrink-0" />
-                          <span className="truncate">{done ? `${v.label} ✓` : `Ukloni: ${v.label.split(' ')[0]}`}</span>
+                          <span className="truncate">
+                            {done ? `${vLabel} ✓` : `${isEn ? 'Clear' : 'Ukloni'}: ${vLabel.split(' ')[0]}`}
+                          </span>
                         </button>
                       );
                     })}
@@ -1171,14 +1453,16 @@ export const GameView: React.FC<GameViewProps> = ({
                 <div>
                   <div className="flex items-baseline justify-between gap-2">
                     <p className="text-sm font-bold text-[#0E2439]">
-                      GA kombinovani režim: pozicija {currentGaRule.stand}
+                      {isEn ? `GA combined mode: stand ${currentGaRule.stand}` : `GA kombinovani režim: pozicija ${currentGaRule.stand}`}
                     </p>
                     <span className="font-mono-num text-xs text-[#475569]">
-                      {gaIdx + 1}/{GA_CONFLICT_RULES.length}
+                      {gaIdx + 1}/{gaConflictRules.length}
                     </span>
                   </div>
                   <p className="mt-1 text-xs text-[#475569]">
-                    Označi SVE GA pozicije koje moraju biti slobodne da bi avion (&lt; 20 m) ušao na {currentGaRule.stand} (dodirni na 3D mapi ili dugmad):
+                    {isEn
+                      ? `Select ALL GA bays that must remain vacant for an aircraft (< 20 m) to enter ${currentGaRule.stand}:`
+                      : `Označi SVE GA pozicije koje moraju biti slobodne da bi avion (< 20 m) ušao na ${currentGaRule.stand} (dodirni na 3D mapi ili dugmad):`}
                   </p>
                   <div className="mt-2 grid grid-cols-6 gap-1.5">
                     {ALL_GA_BAYS.map((bay) => {
@@ -1211,7 +1495,7 @@ export const GameView: React.FC<GameViewProps> = ({
                       onClick={checkGaRule}
                       className="min-h-[44px] flex-1 rounded-xl bg-[#0B3B60] text-xs font-semibold text-white active:scale-[0.98]"
                     >
-                      Provjeri odgovor
+                      {isEn ? 'Check answer' : 'Provjeri odgovor'}
                     </button>
                     <button
                       type="button"
@@ -1219,12 +1503,12 @@ export const GameView: React.FC<GameViewProps> = ({
                         setGaSelected([]);
                         setGaCorrect([]);
                         setGaWrong([]);
-                        setGaIdx((i) => (i + 1) % GA_CONFLICT_RULES.length);
+                        setGaIdx((i) => (i + 1) % gaConflictRules.length);
                         setFeedback(null);
                       }}
                       className="min-h-[44px] rounded-xl bg-[#F1F5F9] px-4 text-xs font-semibold text-[#0E2439] active:scale-[0.98]"
                     >
-                      Sljedeća
+                      {isEn ? 'Next' : 'Sljedeća'}
                     </button>
                   </div>
                 </div>
@@ -1238,21 +1522,39 @@ export const GameView: React.FC<GameViewProps> = ({
                       <Wind className="h-4 w-4 text-[#C2410C]" />
                       <p className="text-sm font-bold text-[#0E2439]">
                         {jbStep === 'deflectors'
-                          ? 'Korak 1/3: Deflektori izduvnog mlaza'
+                          ? isEn
+                            ? 'Step 1/3: Jet blast deflectors'
+                            : 'Korak 1/3: Deflektori izduvnog mlaza'
                           : jbStep === 'refuel_ban'
-                          ? 'Korak 2/3: Susjedna parking pozicija'
+                          ? isEn
+                            ? 'Step 2/3: Adjacent parking stand'
+                            : 'Korak 2/3: Susjedna parking pozicija'
                           : jbStep === 'mtow_stand1'
-                          ? 'Korak 3/3: Pozicija 1 i MTOW < 2 t'
+                          ? isEn
+                            ? 'Step 3/3: Stand 1 & MTOW < 2 t'
+                            : 'Korak 3/3: Pozicija 1 i MTOW < 2 t'
+                          : isEn
+                          ? 'PRO.03.07 — Jet Blast Protection'
                           : 'PRO.03.07 — Zaštita od jet blast-a'}
                       </p>
                     </div>
-                    <span className="font-mono-num text-xs font-semibold text-[#0B3B60]">{jbScore} bod.</span>
+                    <span className="font-mono-num text-xs font-semibold text-[#0B3B60]">
+                      {jbScore} {t.home.pointsSuffix}
+                    </span>
                   </div>
 
                   {jbStep === 'deflectors' && (
                     <>
                       <p className="mt-1 text-xs text-[#475569]">
-                        Označi SVE parking pozicije koje <strong>IMAJU deflektore</strong> izduvnog mlaza (dodirni na 3D mapi ili dugmad ispod):
+                        {isEn ? (
+                          <>
+                            Select ALL parking stands that <strong>HAVE jet blast deflectors</strong>:
+                          </>
+                        ) : (
+                          <>
+                            Označi SVE parking pozicije koje <strong>IMAJU deflektore</strong> izduvnog mlaza (dodirni na 3D mapi ili dugmad ispod):
+                          </>
+                        )}
                       </p>
                       <div className="mt-2 grid grid-cols-7 gap-1.5">
                         {['1', '2', '3', '4', '5', '6', '7'].map((sid) => {
@@ -1276,7 +1578,7 @@ export const GameView: React.FC<GameViewProps> = ({
                         onClick={checkDeflectors}
                         className="mt-2.5 min-h-[44px] w-full rounded-xl bg-[#C2410C] text-xs font-semibold text-white active:scale-[0.98]"
                       >
-                        Provjeri deflektore
+                        {isEn ? 'Verify deflectors' : 'Provjeri deflektore'}
                       </button>
                     </>
                   )}
@@ -1284,7 +1586,15 @@ export const GameView: React.FC<GameViewProps> = ({
                   {jbStep === 'refuel_ban' && (
                     <>
                       <p className="mt-1 text-xs text-[#475569]">
-                        Avion ulazi na <strong>poziciju 2</strong> (nosem ka rulnoj stazi), pa izduvni mlaz pogađa <strong>poziciju 3</strong>. Šta je zabranjeno na poziciji 3?
+                        {isEn ? (
+                          <>
+                            An aircraft taxies into <strong>Stand 2</strong> (nose toward taxilane), blasting <strong>Stand 3</strong>. What is prohibited on Stand 3?
+                          </>
+                        ) : (
+                          <>
+                            Avion ulazi na <strong>poziciju 2</strong> (nosem ka rulnoj stazi), pa izduvni mlaz pogađa <strong>poziciju 3</strong>. Šta je zabranjeno na poziciji 3?
+                          </>
+                        )}
                       </p>
                       <div className="mt-2.5 grid grid-cols-1 gap-2">
                         <button
@@ -1292,21 +1602,25 @@ export const GameView: React.FC<GameViewProps> = ({
                           onClick={() => answerJbRefuel('ban_refuel_boarding')}
                           className="min-h-[44px] rounded-xl bg-[#0B3B60] px-3 text-left text-xs font-semibold text-white active:scale-[0.98]"
                         >
-                          Točenje goriva i ukrcaj putnika na prednje stepenice
+                          {isEn
+                            ? 'Refueling and forward-stairs passenger boarding'
+                            : 'Točenje goriva i ukrcaj putnika na prednje stepenice'}
                         </button>
                         <button
                           type="button"
                           onClick={() => answerJbRefuel('only_chocks')}
                           className="min-h-[44px] rounded-xl bg-[#F1F5F9] px-3 text-left text-xs font-semibold text-[#0E2439] active:scale-[0.98]"
                         >
-                          Samo postavljanje podmetača pod točkove
+                          {isEn ? 'Placing wheel chocks only' : 'Samo postavljanje podmetača pod točkove'}
                         </button>
                         <button
                           type="button"
                           onClick={() => answerJbRefuel('nothing')}
                           className="min-h-[44px] rounded-xl bg-[#F1F5F9] px-3 text-left text-xs font-semibold text-[#0E2439] active:scale-[0.98]"
                         >
-                          Ništa nije zabranjeno ako radi anti-collision svjetlo
+                          {isEn
+                            ? 'Nothing is banned if the anti-collision beacon is ON'
+                            : 'Ništa nije zabranjeno ako radi anti-collision svjetlo'}
                         </button>
                       </div>
                     </>
@@ -1315,7 +1629,15 @@ export const GameView: React.FC<GameViewProps> = ({
                   {jbStep === 'mtow_stand1' && (
                     <>
                       <p className="mt-1 text-xs text-[#475569]">
-                        Zašto dispečer saobraćaja NE parkira vazduhoplove lakše od <strong>MTOW &lt; 2 t</strong> na parking poziciju 1?
+                        {isEn ? (
+                          <>
+                            Why does the dispatcher avoid parking aircraft lighter than <strong>MTOW &lt; 2 t</strong> on Stand 1?
+                          </>
+                        ) : (
+                          <>
+                            Zašto dispečer saobraćaja NE parkira vazduhoplove lakše od <strong>MTOW &lt; 2 t</strong> na parking poziciju 1?
+                          </>
+                        )}
                       </p>
                       <div className="mt-2.5 grid grid-cols-1 gap-2">
                         <button
@@ -1323,14 +1645,18 @@ export const GameView: React.FC<GameViewProps> = ({
                           onClick={() => answerJbMtow('no_lights')}
                           className="min-h-[44px] rounded-xl bg-[#F1F5F9] px-3 text-left text-xs font-semibold text-[#0E2439] active:scale-[0.98]"
                         >
-                          Pozicija 1 nema prilaz za servisnu saobraćajnicu
+                          {isEn
+                            ? 'Stand 1 lacks service road access'
+                            : 'Pozicija 1 nema prilaz za servisnu saobraćajnicu'}
                         </button>
                         <button
                           type="button"
                           onClick={() => answerJbMtow('twy_b_blast')}
                           className="min-h-[44px] rounded-xl bg-[#0B3B60] px-3 text-left text-xs font-semibold text-white active:scale-[0.98]"
                         >
-                          Trpi izduvni mlaz aviona koji preko „B“ izlaze na PSS
+                          {isEn
+                            ? 'Exposed to jet blast from departures via TWY “B”'
+                            : 'Trpi izduvni mlaz aviona koji preko „B“ izlaze na PSS'}
                         </button>
                       </div>
                     </>
@@ -1338,13 +1664,15 @@ export const GameView: React.FC<GameViewProps> = ({
 
                   {jbStep === 'done' && (
                     <div className="mt-2 flex items-center justify-between gap-2">
-                      <p className="text-xs font-semibold text-[#15803D]">Misija završena ({jbScore} bod.)!</p>
+                      <p className="text-xs font-semibold text-[#15803D]">
+                        {isEn ? `Mission complete (${jbScore} pts)!` : `Misija završena (${jbScore} bod.)!`}
+                      </p>
                       <button
                         type="button"
                         onClick={() => switchMission('engine_test')}
                         className="min-h-[44px] rounded-xl bg-[#0B3B60] px-4 text-xs font-semibold text-white active:scale-[0.98]"
                       >
-                        Misija 07: Test motora
+                        {isEn ? 'Mission 07: Engine Run-Up' : 'Misija 07: Test motora'}
                       </button>
                     </div>
                   )}
@@ -1358,18 +1686,26 @@ export const GameView: React.FC<GameViewProps> = ({
                     <div className="flex items-center gap-1.5">
                       <Flame className="h-4 w-4 text-[#DC2626]" />
                       <p className="text-sm font-bold text-[#0E2439]">
-                        Testiranje motora (PRO.03.07)
+                        {isEn ? 'Engine Run-Up (PRO.03.07)' : 'Testiranje motora (PRO.03.07)'}
                       </p>
                     </div>
                     <span className="font-mono-num text-xs font-semibold text-[#0B3B60]">
-                      {etSelectedStand ? `${etStepsDone.length}/4 mjere` : 'Korak 1'}
+                      {etSelectedStand ? `${etStepsDone.length}/4 ${isEn ? 'steps' : 'mjere'}` : isEn ? 'Step 1' : 'Korak 1'}
                     </span>
                   </div>
 
                   {!etSelectedStand ? (
                     <>
                       <p className="mt-1 text-xs text-[#475569]">
-                        Na kojoj parking poziciji je <strong>JEDINO</strong> dozvoljeno testiranje motora?
+                        {isEn ? (
+                          <>
+                            Which parking stand is the <strong>ONLY</strong> one approved for engine run-ups?
+                          </>
+                        ) : (
+                          <>
+                            Na kojoj parking poziciji je <strong>JEDINO</strong> dozvoljeno testiranje motora?
+                          </>
+                        )}
                       </p>
                       <div className="mt-2.5 grid grid-cols-4 gap-2">
                         {['1', '4', '6', '7'].map((sid) => (
@@ -1379,7 +1715,7 @@ export const GameView: React.FC<GameViewProps> = ({
                             onClick={() => pickEngineTestStand(sid)}
                             className="min-h-[44px] rounded-xl bg-[#F1F5F9] font-mono-num text-sm font-bold text-[#0B3B60] active:scale-[0.98]"
                           >
-                            Poz. {sid}
+                            {isEn ? `Stand ${sid}` : `Poz. ${sid}`}
                           </button>
                         ))}
                       </div>
@@ -1387,10 +1723,12 @@ export const GameView: React.FC<GameViewProps> = ({
                   ) : !etFinished ? (
                     <>
                       <p className="mt-1 text-xs text-[#475569]">
-                        Izvrši sve 4 obavezne mjere dispečera (svaka aktivira oznaku u 3D sceni):
+                        {isEn
+                          ? 'Complete all 4 mandatory dispatcher actions (each activates a 3D marker):'
+                          : 'Izvrši sve 4 obavezne mjere dispečera (svaka aktivira oznaku u 3D sceni):'}
                       </p>
                       <div className="mt-2 space-y-1.5">
-                        {ENGINE_TEST_STEPS.map((st) => {
+                        {engineTestSteps.map((st) => {
                           const done = etStepsDone.includes(st.id);
                           return (
                             <button
@@ -1420,7 +1758,7 @@ export const GameView: React.FC<GameViewProps> = ({
                           onClick={startEngineTest}
                           className="mt-2.5 min-h-[44px] w-full rounded-xl bg-[#C2410C] text-xs font-semibold text-white active:scale-[0.98]"
                         >
-                          Pokreni testiranje motora
+                          {isEn ? 'Start engine run-up' : 'Pokreni testiranje motora'}
                         </button>
                       ) : (
                         <button
@@ -1428,21 +1766,23 @@ export const GameView: React.FC<GameViewProps> = ({
                           onClick={finishEngineTest}
                           className="mt-2.5 min-h-[44px] w-full rounded-xl bg-[#15803D] text-xs font-semibold text-white active:scale-[0.98]"
                         >
-                          Završi test (kanal 2 + ukloni STOP)
+                          {isEn ? 'Finish test (CH 2 + remove STOP)' : 'Završi test (kanal 2 + ukloni STOP)'}
                         </button>
                       )}
                     </>
                   ) : (
                     <div className="mt-2 flex items-center justify-between gap-2">
                       <p className="text-xs font-semibold text-[#15803D]">
-                        Test završen, STOP uklonjen ({etScore} bod.)!
+                        {isEn
+                          ? `Test complete, STOP removed (${etScore} pts)!`
+                          : `Test završen, STOP uklonjen (${etScore} bod.)!`}
                       </p>
                       <button
                         type="button"
                         onClick={() => switchMission('toga_blast')}
                         className="min-h-[44px] rounded-xl bg-[#0B3B60] px-4 text-xs font-semibold text-white active:scale-[0.98]"
                       >
-                        Misija 08: TO/GA test
+                        {isEn ? 'Mission 08: TO/GA test' : 'Misija 08: TO/GA test'}
                       </button>
                     </div>
                   )}
@@ -1481,7 +1821,7 @@ export const GameView: React.FC<GameViewProps> = ({
                   </div>
 
                   <p className="mt-0.5 text-[11px] text-[#64748B]">
-                    Motor: {togaSpec.engine} · IDLE <span className="font-mono-num font-semibold text-[#C2410C]">{togaSpec.idleRangeM}</span> · TO/GA <span className="font-mono-num font-semibold text-[#B91C1C]">{togaSpec.togaRangeM}</span>
+                    {isEn ? 'Engine' : 'Motor'}: {togaSpec.engine} · IDLE <span className="font-mono-num font-semibold text-[#C2410C]">{togaSpec.idleRangeM}</span> · TO/GA <span className="font-mono-num font-semibold text-[#B91C1C]">{togaSpec.togaRangeM}</span>
                   </p>
 
                   {/* Interactive Throttle Level Switcher */}
@@ -1514,7 +1854,7 @@ export const GameView: React.FC<GameViewProps> = ({
 
                   {/* Interactive 6-Object Strip (mirrors 3D raycast selection) */}
                   <div className="no-scrollbar mt-2.5 flex items-center gap-1.5 overflow-x-auto pb-0.5">
-                    {TOGA_HAZARD_SUBJECTS.map((sub) => {
+                    {togaHazardSubjects.map((sub) => {
                       const sel = togaSelectedId === sub.id;
                       const done = togaClassifiedIds.includes(sub.id);
                       const cleared = togaClearedIds.includes(sub.id);
@@ -1546,7 +1886,15 @@ export const GameView: React.FC<GameViewProps> = ({
                   {!togaCompleted && activeTogaSubject && (
                     <div className="mt-2">
                       <p className="text-xs text-[#475569]">
-                        Odredi zonu za <strong>{activeTogaSubject.label}</strong> ({activeTogaSubject.distanceLabel}):
+                        {isEn ? (
+                          <>
+                            Classify zone for <strong>{activeTogaSubject.label}</strong> ({activeTogaSubject.distanceLabel}):
+                          </>
+                        ) : (
+                          <>
+                            Odredi zonu za <strong>{activeTogaSubject.label}</strong> ({activeTogaSubject.distanceLabel}):
+                          </>
+                        )}
                       </p>
                       <div className="mt-1.5 grid grid-cols-3 gap-1.5">
                         {(['intake', 'side', 'high_risk', 'caution', 'toga_zone', 'safe'] as TogaZoneClass[]).map((zk) => (
@@ -1555,9 +1903,9 @@ export const GameView: React.FC<GameViewProps> = ({
                             type="button"
                             onClick={() => classifyTogaZone(zk)}
                             className="min-h-[44px] rounded-xl px-2 text-[11px] font-bold text-white transition active:scale-[0.96]"
-                            style={{ backgroundColor: TOGA_ZONE_LABELS[zk].colorHex }}
+                            style={{ backgroundColor: togaZoneLabels[zk].colorHex }}
                           >
-                            {TOGA_ZONE_LABELS[zk].short}
+                            {togaZoneLabels[zk].short}
                           </button>
                         ))}
                       </div>
@@ -1573,20 +1921,152 @@ export const GameView: React.FC<GameViewProps> = ({
                     >
                       <Flame className="h-4 w-4 shrink-0" />
                       <span>
-                        Pokreni TO/GA test ({togaClearedIds.length}/5 uklonjeno)
+                        {isEn
+                          ? `Run TO/GA test (${togaClearedIds.length}/5 cleared)`
+                          : `Pokreni TO/GA test (${togaClearedIds.length}/5 uklonjeno)`}
                       </span>
                     </button>
                   ) : (
                     <div className="mt-2.5 flex items-center justify-between gap-2">
                       <p className="text-xs font-semibold text-[#15803D]">
-                        TO/GA zona čista! ({togaScore} bod.)
+                        {isEn ? `TO/GA corridor clear! (${togaScore} pts)` : `TO/GA zona čista! (${togaScore} bod.)`}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => switchMission('hs1_hotspot')}
+                        className="min-h-[44px] rounded-xl bg-[#0B3B60] px-4 text-xs font-semibold text-white active:scale-[0.98]"
+                      >
+                        {isEn ? 'Mission 09: HS1' : 'Misija 09: HS1'}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* MISSION 9: HOT SPOT HS1 (AD 2 LYTV 02.1-1) */}
+              {missionId === 'hs1_hotspot' && (
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5">
+                      <AlertTriangle className="h-4 w-4 text-[#DC2626]" />
+                      <p className="text-sm font-bold text-[#0E2439]">
+                        {hs1Idx + 1}/{HS1_SCENARIOS.length}: {isEn ? currentHs1.titleEn : currentHs1.title}
+                      </p>
+                    </div>
+                    <span className="font-mono-num text-xs font-semibold text-[#0B3B60]">
+                      {hs1Score} {t.home.pointsSuffix}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs leading-relaxed text-[#475569]">
+                    {isEn ? currentHs1.promptEn : currentHs1.prompt}
+                  </p>
+                  <div className="mt-2.5 space-y-1.5">
+                    {currentHs1.options.map((opt) => {
+                      const chosen = hs1Selected === opt.id;
+                      const isCorrect = opt.id === currentHs1.correctId;
+                      let cls = 'bg-[#F1F5F9] text-[#0E2439]';
+                      if (hs1Selected === currentHs1.correctId && isCorrect) {
+                        cls = 'bg-[#DCFCE7] text-[#14532D] border border-[#15803D]';
+                      } else if (chosen && !isCorrect) {
+                        cls = 'bg-[#FEE2E2] text-[#7F1D1D] border border-[#DC2626]';
+                      }
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => answerHs1(opt.id)}
+                          className={`flex min-h-[44px] w-full items-center rounded-xl px-3 py-2 text-left text-xs font-semibold transition active:scale-[0.98] ${cls}`}
+                        >
+                          {isEn ? opt.labelEn : opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {hs1Selected === currentHs1.correctId && !hs1Done && (
+                    <button
+                      type="button"
+                      onClick={nextHs1}
+                      className="mt-2.5 min-h-[44px] w-full rounded-xl bg-[#0B3B60] text-xs font-semibold text-white active:scale-[0.98]"
+                    >
+                      {isEn ? 'Next HS1 scenario' : 'Sljedeći HS1 scenario'}
+                    </button>
+                  )}
+                  {hs1Done && (
+                    <div className="mt-2.5 flex items-center justify-between gap-2">
+                      <p className="text-xs font-semibold text-[#15803D]">
+                        {isEn ? `HS1 complete (${hs1Score} pts)!` : `HS1 završeno (${hs1Score} bod.)!`}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => switchMission('passenger_blast')}
+                        className="min-h-[44px] rounded-xl bg-[#0B3B60] px-4 text-xs font-semibold text-white active:scale-[0.98]"
+                      >
+                        {isEn ? 'Mission 10: Passengers' : 'Misija 10: Putnici'}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* MISSION 10: PASSENGER COLUMN PROTECTION (PRO.03.07 §5.3) */}
+              {missionId === 'passenger_blast' && (
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5">
+                      <ShieldAlert className="h-4 w-4 text-[#15803D]" />
+                      <p className="text-sm font-bold text-[#0E2439]">
+                        {paxIdx + 1}/{PASSENGER_BLAST_SCENARIOS.length}: {isEn ? currentPax.titleEn : currentPax.title}
+                      </p>
+                    </div>
+                    <span className="font-mono-num text-xs font-semibold text-[#0B3B60]">
+                      {paxScore} {t.home.pointsSuffix}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs leading-relaxed text-[#475569]">
+                    {isEn ? currentPax.promptEn : currentPax.prompt}
+                  </p>
+                  <div className="mt-2.5 space-y-1.5">
+                    {currentPax.options.map((opt) => {
+                      const chosen = paxSelected === opt.id;
+                      const isCorrect = opt.id === currentPax.correctId;
+                      let cls = 'bg-[#F1F5F9] text-[#0E2439]';
+                      if (paxSelected === currentPax.correctId && isCorrect) {
+                        cls = 'bg-[#DCFCE7] text-[#14532D] border border-[#15803D]';
+                      } else if (chosen && !isCorrect) {
+                        cls = 'bg-[#FEE2E2] text-[#7F1D1D] border border-[#DC2626]';
+                      }
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => answerPax(opt.id)}
+                          className={`flex min-h-[44px] w-full items-center rounded-xl px-3 py-2 text-left text-xs font-semibold transition active:scale-[0.98] ${cls}`}
+                        >
+                          {isEn ? opt.labelEn : opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {paxSelected === currentPax.correctId && !paxDone && (
+                    <button
+                      type="button"
+                      onClick={nextPax}
+                      className="mt-2.5 min-h-[44px] w-full rounded-xl bg-[#0B3B60] text-xs font-semibold text-white active:scale-[0.98]"
+                    >
+                      {isEn ? 'Next passenger scenario' : 'Sljedeći scenario'}
+                    </button>
+                  )}
+                  {paxDone && (
+                    <div className="mt-2.5 flex items-center justify-between gap-2">
+                      <p className="text-xs font-semibold text-[#15803D]">
+                        {isEn ? `Mission complete (${paxScore} pts)!` : `Misija završena (${paxScore} bod.)!`}
                       </p>
                       <button
                         type="button"
                         onClick={() => switchMission('free_drive')}
                         className="min-h-[44px] rounded-xl bg-[#0B3B60] px-4 text-xs font-semibold text-white active:scale-[0.98]"
                       >
-                        Slobodna vožnja
+                        {isEn ? 'Free Drive' : 'Slobodna vožnja'}
                       </button>
                     </div>
                   )}
@@ -1681,17 +2161,19 @@ export const GameView: React.FC<GameViewProps> = ({
             <div className="mt-2">
               <SpeakButton
                 id="game_radio_sheet"
-                text={(obsStep.startsWith('fuel') ? RADIO_SCENARIO_2 : RADIO_SCENARIO_3)
-                  .map((l) => `${l.speaker}: ${l.text}`)
+                text={(obsStep.startsWith('fuel') ? radioScenario2 : radioScenario3)
+                  .map((l) => `${getSpeakerLabel(l.speaker, language)}: ${l.text}`)
                   .join(' ')}
                 label={t.game.readVhf}
                 lang={language}
               />
             </div>
             <div className="mt-3 space-y-2.5">
-              {(obsStep.startsWith('fuel') ? RADIO_SCENARIO_2 : RADIO_SCENARIO_3).map((line, i) => (
+              {(obsStep.startsWith('fuel') ? radioScenario2 : radioScenario3).map((line, i) => (
                 <div key={i} className="rounded-xl bg-[#F4F7FA] p-3 text-xs leading-relaxed text-[#1E293B]">
-                  <div className="font-mono-num text-[11px] font-bold text-[#0B3B60]">{line.speaker}</div>
+                  <div className="font-mono-num text-[11px] font-bold text-[#0B3B60]">
+                    {getSpeakerLabel(line.speaker, language)}
+                  </div>
                   <div className="mt-0.5">{line.text}</div>
                 </div>
               ))}

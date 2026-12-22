@@ -1,8 +1,10 @@
 import React from 'react';
+import type { AppLang } from '../utils/progressStore';
 
 interface SignalProps {
   signal: 'right_turn' | 'all_clear' | 'stop';
   size?: number;
+  lang?: AppLang;
 }
 
 /**
@@ -11,7 +13,21 @@ interface SignalProps {
  * - ALL CLEAR (forbidden prior to right turn)
  * - HITNO ZAUSTAVLJANJE (crossed wands overhead)
  */
-export const MarshallerSignalSVG: React.FC<SignalProps> = ({ signal, size = 112 }) => {
+export const MarshallerSignalSVG: React.FC<SignalProps> = ({ signal, size = 112, lang = 'cg' }) => {
+  const isEn = lang === 'en';
+  const aria =
+    signal === 'right_turn'
+      ? isEn
+        ? 'Right turn marshalling signal'
+        : 'Signal desni zaokret'
+      : signal === 'all_clear'
+      ? isEn
+        ? 'Forbidden all clear signal before right turn'
+        : 'Zabranjen signal all clear prije zaokreta'
+      : isEn
+      ? 'Emergency stop signal'
+      : 'Signal hitno zaustavljanje';
+
   return (
     <svg
       width={size}
@@ -19,13 +35,7 @@ export const MarshallerSignalSVG: React.FC<SignalProps> = ({ signal, size = 112 
       viewBox="0 0 120 120"
       fill="none"
       role="img"
-      aria-label={
-        signal === 'right_turn'
-          ? 'Signal desni zaokret'
-          : signal === 'all_clear'
-          ? 'Zabranjen signal all clear prije zaokreta'
-          : 'Signal hitno zaustavljanje'
-      }
+      aria-label={aria}
       className="shrink-0"
     >
       <rect width="120" height="120" rx="14" fill="#F1F5F9" />

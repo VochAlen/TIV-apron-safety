@@ -17,9 +17,11 @@ import {
   createFollowMeCar,
   createFuelBase,
   createFuelTanker,
+  createHotSpotOverlay,
   createJetBlastDeflector,
   createJetBlastHazardZones,
   createMarshaller,
+  createPassengerColumn,
   createSecurityBooth,
   createStopBarrier,
   createTivatEnvironment,
@@ -27,6 +29,7 @@ import {
   MarshallerPose,
   TOGA_SCALE,
   updateMarshallerPose,
+  updatePassengerColumn,
 } from '../three/models';
 import {
   createApronTexture,
@@ -48,6 +51,8 @@ export type SceneMode =
   | 'jet_blast'
   | 'engine_test'
   | 'toga_blast'
+  | 'hs1_hotspot'
+  | 'passenger_blast'
   | 'free_drive';
 
 export type CameraPreset = 'default' | 'tower' | 'top' | 'chase';
@@ -95,6 +100,13 @@ export interface SceneStateProps {
   togaClearedIds?: string[];
   togaSelectedId?: string | null;
   togaBlastTestActive?: boolean;
+  // Hot Spot HS1 Mission (09)
+  hs1ScenarioId?: string;
+  hs1Cleared?: boolean;
+  // Passenger Column Protection Mission (10)
+  paxScenarioId?: string;
+  paxHalted?: boolean;
+  paxClear?: boolean;
   // Free drive
   driveInputRef?: React.MutableRefObject<DriveInput>;
   onZoneChanged?: (zoneName: string, authority: ZoneAuthority) => void;
@@ -129,15 +141,16 @@ const G_STAND_COORDS: Record<string, { x: number; z: number }> = {
   G6: { x: 107, z: -6.5 },
 };
 
-function detectZoneAt(x: number, z: number): { name: string; authority: ZoneAuthority } {
-  if (z >= 33) return { name: 'Poletno-sletna staza (PSS)', authority: 'kl' };
+function detectZoneAt(x: number, z: number, lang: AppLang): { name: string; authority: ZoneAuthority } {
+  const isEn = lang === 'en';
+  if (z >= 33) return { name: isEn ? 'Runway (RWY 14/32)' : 'Poletno-sletna staza (PSS)', authority: 'kl' };
   if (z >= 17 && z < 33) {
-    if (x < -58 || x > 32) return { name: 'Rulna staza A / B', authority: 'kl' };
-    return { name: 'Rulna staza A / B (granica)', authority: 'kl' };
+    if (x < -58 || x > 32) return { name: isEn ? 'Taxiway A / B' : 'Rulna staza A / B', authority: 'kl' };
+    return { name: isEn ? 'Taxiway A / B (boundary)' : 'Rulna staza A / B (granica)', authority: 'kl' };
   }
-  if (z >= 8 && z < 17) return { name: 'Rulna staza do parkirnog mjesta', authority: 'oc' };
-  if (z >= -24 && z < -15) return { name: 'Servisna saobraćajnica', authority: 'free' };
-  return { name: 'Parking pozicije', authority: 'free' };
+  if (z >= 8 && z < 17) return { name: isEn ? 'Aircraft Stand Taxilane' : 'Rulna staza do parkirnog mjesta', authority: 'oc' };
+  if (z >= -24 && z < -15) return { name: isEn ? 'Service Road' : 'Servisna saobraćajnica', authority: 'free' };
+  return { name: isEn ? 'Parking Stands' : 'Parking pozicije', authority: 'free' };
 }
 
 export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
@@ -153,12 +166,20 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
 
   // Trigger smooth camera move when mode, preset, or mission focus changes
   useEffect(() => {
-    const key = `${props.mode}|${props.cameraPreset}|${props.departingStand ?? ''}|${props.arrivalStand ?? ''}|${props.gaTargetStand ?? ''}`;
+    const key = `${props.mode}|${props.cameraPreset}|${props.departingStand ?? ''}|${props.arrivalStand ?? ''}|${props.gaTargetStand ?? ''}|${props.hs1ScenarioId ?? ''}|${props.paxScenarioId ?? ''}`;
     if (key !== lastCameraModeRef.current) {
       lastCameraModeRef.current = key;
       cameraLerpingRef.current = true;
     }
-  }, [props.mode, props.cameraPreset, props.departingStand, props.arrivalStand, props.gaTargetStand]);
+  }, [
+    props.mode,
+    props.cameraPreset,
+    props.departingStand,
+    props.arrivalStand,
+    props.gaTargetStand,
+    props.hs1ScenarioId,
+    props.paxScenarioId,
+  ]);
 
   useEffect(() => {
     const container = mountRef.current;
@@ -296,9 +317,14 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
     labelTwr.position.set(22, 32, -36);
     scene.add(labelTwr);
 
-    const labelFire = createLabelSprite('VATROGASCI', '#991B1B', '#FFFFFF', 0.95);
-    labelFire.position.set(46, 11.5, -34);
-    scene.add(labelFire);
+    const labelFireCg = createLabelSprite('VATROGASCI', '#991B1B', '#FFFFFF', 0.95);
+    labelFireCg.position.set(46, 11.5, -34);
+    scene.add(labelFireCg);
+
+    const labelFireEn = createLabelSprite('FIRE STATION', '#991B1B', '#FFFFFF', 0.95);
+    labelFireEn.position.set(46, 11.5, -34);
+    labelFireEn.visible = false;
+    scene.add(labelFireEn);
 
     const labelHangar = createLabelSprite('HANGAR', '#1E3A5F', '#FFFFFF', 0.95);
     labelHangar.position.set(78, 14.5, -34);
@@ -639,6 +665,24 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
     makeTogaObj('container_135m', createFuelTanker(), TOGA_ORIGIN_X - 135 * TOGA_SCALE, TOGA_ORIGIN_Z, TOGA_ORIGIN_Z + 17, Math.PI / 2);
     makeTogaObj('followme_195m', createFollowMeCar(checkeredTex).group, TOGA_ORIGIN_X - 195 * TOGA_SCALE, TOGA_ORIGIN_Z, TOGA_ORIGIN_Z, Math.PI / 2);
 
+    // Hot Spot HS1 Junction Overlay & GA conflicting business jet (Mission 09)
+    const hs1Overlay = createHotSpotOverlay();
+    hs1Overlay.group.position.set(62, 0, 27);
+    hs1Overlay.group.visible = false;
+    scene.add(hs1Overlay.group);
+
+    const bizJetHs1 = createBizJet(false, 0x0b3b60);
+    bizJetHs1.position.set(77, 0, 12);
+    bizJetHs1.rotation.y = -Math.PI * 0.72;
+    bizJetHs1.visible = false;
+    scene.add(bizJetHs1);
+
+    // Animated Passenger Column + Stewardess (Mission 10: PRO.03.07 §5.3)
+    const paxColumn = createPassengerColumn();
+    paxColumn.group.position.set(-2, 0, -14);
+    paxColumn.group.visible = false;
+    scene.add(paxColumn.group);
+
     // Pre-compile shaders on GPU for instant first frame
     if (!isSoftwareGl) {
       renderer.compile(scene, camera);
@@ -901,13 +945,22 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
       Object.values(togaObjects).forEach((t) => {
         t.obj.visible = s.mode === 'toga_blast';
       });
+      // Sync localized Fire Station floating label
+      const isEnLang = s.language === 'en';
+      labelFireCg.visible = !isEnLang;
+      labelFireEn.visible = isEnLang;
+
       stopBarrier.visible = false;
       fuelBaseRing.visible = false;
       securityRing.visible = false;
+      hs1Overlay.group.visible = s.mode === 'hs1_hotspot';
+      bizJetHs1.visible = s.mode === 'hs1_hotspot';
+      paxColumn.group.visible = s.mode === 'passenger_blast';
       Object.values(arrivalVehicles).forEach((v) => {
         v.obj.visible = s.mode === 'arrival_road';
       });
-      marshaller.group.visible = s.mode === 'marshalling' || s.mode === 'departure_obstacle' || s.mode === 'hero';
+      marshaller.group.visible =
+        s.mode === 'marshalling' || s.mode === 'departure_obstacle' || s.mode === 'hero' || s.mode === 'passenger_blast';
       heroJet.group.visible = s.mode !== 'zones';
 
       // Default parked airliner visibility
@@ -1140,9 +1193,10 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
           controls.target.lerp(_vec3, 1 - Math.exp(-6 * dt));
         }
 
-        const zInfo = detectZoneAt(driveState.x, driveState.z);
-        if (zInfo.name !== lastZoneText) {
-          lastZoneText = zInfo.name;
+        const zInfo = detectZoneAt(driveState.x, driveState.z, s.language ?? 'cg');
+        const zoneKey = `${s.language ?? 'cg'}:${zInfo.name}`;
+        if (zoneKey !== lastZoneText) {
+          lastZoneText = zoneKey;
           s.onZoneChanged?.(zInfo.name, zInfo.authority);
         }
 
@@ -1284,6 +1338,114 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
             togaSelectionRing.scale.setScalar(1 + Math.sin(elapsed * 6) * 0.08);
           }
         });
+      } else if (s.mode === 'hs1_hotspot') {
+        const scenario = s.hs1ScenarioId ?? 'hs1_clearance';
+        const cleared = Boolean(s.hs1Cleared);
+        const ringMat = hs1Overlay.ring.material as THREE.MeshBasicMaterial;
+        ringMat.opacity = 0.72 + Math.sin(elapsed * 4.5) * 0.18;
+        const barMat = hs1Overlay.atcBar.material as THREE.MeshBasicMaterial;
+        barMat.color.set(cleared ? 0x22c55e : 0xf97316);
+
+        // Main jet approaching HS1 from Stand 1 / TWY B
+        if (scenario === 'hs1_wingspan') {
+          heroJet.group.scale.setScalar(0.41); // Visually larger >36m aircraft (B757)
+        } else {
+          heroJet.group.scale.setScalar(0.36);
+        }
+        const jetTargetX = cleared && scenario !== 'hs1_wingspan' ? 62 : 48;
+        const jetTargetZ = cleared && scenario !== 'hs1_wingspan' ? 28 : 13.5;
+        const jetTargetYaw = cleared && scenario !== 'hs1_wingspan' ? Math.PI * 0.15 : Math.PI * 0.48;
+        heroJet.group.position.x = THREE.MathUtils.damp(heroJet.group.position.x, jetTargetX, 1.8, dt);
+        heroJet.group.position.z = THREE.MathUtils.damp(heroJet.group.position.z, jetTargetZ, 1.8, dt);
+        heroJet.group.rotation.y = THREE.MathUtils.damp(heroJet.group.rotation.y, jetTargetYaw, 2.5, dt);
+
+        // Conflicting GA business jet exiting GA apron toward HS1
+        const bizActive = scenario === 'hs1_conflict';
+        bizJetHs1.visible = bizActive;
+        const bizX = cleared ? 65.5 : 75;
+        const bizZ = cleared ? 20 : 12;
+        bizJetHs1.position.x = THREE.MathUtils.damp(bizJetHs1.position.x, bizX, 1.6, dt);
+        bizJetHs1.position.z = THREE.MathUtils.damp(bizJetHs1.position.z, bizZ, 1.6, dt);
+        bizJetHs1.rotation.y = -Math.PI * 0.65;
+
+        followMe.group.position.set(52, 0, 17);
+        followMe.group.rotation.y = Math.PI * 0.45;
+      } else if (s.mode === 'passenger_blast') {
+        heroJet.group.scale.setScalar(0.36);
+        const scenario = s.paxScenarioId ?? 'pax_arrival';
+        const halted = Boolean(s.paxHalted);
+        const clear = Boolean(s.paxClear);
+
+        // Fuel tanker shown during forward-stairs + refueling halt scenario
+        fuelTanker.visible = scenario === 'pax_beacon';
+        fuelTanker.position.set(22, 0, -9);
+        fuelTanker.rotation.y = Math.PI * 0.5;
+
+        // Position hero aircraft with glowing anti-collision beacon & jet blast zone
+        let jetX = 16;
+        let jetZ = -2.5;
+        let jetYaw = parkingMode === 'angled_45' ? Math.PI / 4 : Math.PI;
+        if (scenario === 'pax_arrival') {
+          jetX = 16;
+          jetZ = clear ? -2.5 : halted ? 9.5 : 6.5;
+          jetYaw = Math.PI;
+        } else if (scenario === 'pax_departure') {
+          jetX = 34;
+          jetZ = -2.5;
+          jetYaw = parkingMode === 'angled_45' ? Math.PI / 4 : Math.PI;
+        } else {
+          jetX = 16;
+          jetZ = clear ? 11.5 : 4.5;
+          jetYaw = Math.PI;
+        }
+        heroJet.group.position.x = THREE.MathUtils.damp(heroJet.group.position.x, jetX, 1.9, dt);
+        heroJet.group.position.z = THREE.MathUtils.damp(heroJet.group.position.z, jetZ, 1.9, dt);
+        heroJet.group.rotation.y = THREE.MathUtils.damp(heroJet.group.rotation.y, jetYaw, 2.4, dt);
+
+        // Strong anti-collision beacon & active jet blast overlay
+        (heroJet.beacon.material as THREE.MeshStandardMaterial).emissiveIntensity =
+          (0.8 + Math.pow(Math.sin(elapsed * 9), 4) * 3.0) * beaconMult;
+        jetBlastHandle.group.visible = true;
+        jetBlastHandle.group.position.set(heroJet.group.position.x, 0, heroJet.group.position.z);
+        jetBlastHandle.group.rotation.y = heroJet.group.rotation.y;
+        const plumeSpeed = scenario === 'pax_departure' && !halted ? 1.8 : 1.1;
+        jetBlastHandle.plumes.forEach((p) => {
+          const cycle = (elapsed * plumeSpeed + (p.userData.offset as number)) % 1;
+          p.position.z = (p.userData.baseZ as number) - cycle * 12;
+          p.scale.setScalar(0.8 + cycle * 0.9);
+        });
+
+        // Animate passenger column walking between Stands and Terminal 1
+        const startX = scenario === 'pax_departure' ? 36 : 0;
+        const targetColX = clear ? (scenario === 'pax_departure' ? 14 : -10) : scenario === 'pax_departure' ? 28 : 4;
+        const startZ = scenario === 'pax_departure' ? -15.5 : -13;
+        const targetColZ = clear ? -23.5 : scenario === 'pax_departure' ? -15.5 : -14.5;
+        paxColumn.group.position.x = THREE.MathUtils.damp(
+          paxColumn.group.position.x,
+          halted ? startX : targetColX,
+          1.4,
+          dt
+        );
+        paxColumn.group.position.z = THREE.MathUtils.damp(
+          paxColumn.group.position.z,
+          halted ? startZ : targetColZ,
+          1.4,
+          dt
+        );
+        paxColumn.group.rotation.y = scenario === 'pax_departure' ? -Math.PI / 2 : Math.PI;
+        updatePassengerColumn(paxColumn, !halted, halted, elapsed);
+
+        // Wing-walker / FOLLOW ME marshaller halting aircraft if passengers are in front/adjacent
+        marshaller.group.position.set(16, 0, 12.5);
+        marshaller.group.rotation.y = 0;
+        updateMarshallerPose(marshaller, halted || scenario === 'pax_beacon' ? 'stop' : 'idle', elapsed);
+        followMe.group.position.set(6, 0, 14);
+        followMe.group.rotation.y = Math.PI / 2;
+      }
+
+      // Restore heroJet scale outside HS1 wingspan scenario
+      if (s.mode !== 'hs1_hotspot') {
+        heroJet.group.scale.setScalar(0.36);
       }
 
       // Smooth scripted camera preset transitions (canceled on user orbit drag)
@@ -1317,6 +1479,12 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
         } else if (s.mode === 'toga_blast') {
           _camGoal.set(20, 56, 128);
           _targetPos.set(10, 0, 42);
+        } else if (s.mode === 'hs1_hotspot') {
+          _camGoal.set(62, 46, 56);
+          _targetPos.set(62, 0, 22);
+        } else if (s.mode === 'passenger_blast') {
+          _camGoal.set(16, 28, 30);
+          _targetPos.set(14, 0, -9);
         } else if (s.mode === 'zones') {
           _camGoal.set(0, 68, 72);
           _targetPos.set(0, 0, 8);
@@ -1397,7 +1565,12 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
       {/* Top-left overlay stack (never overlaps) */}
       {(() => {
         const showWeatherBadge = weather !== 'clear' && props.mode !== 'hero' && props.mode !== 'free_drive';
-        const showLegend = props.mode === 'zones' || props.mode === 'jet_blast' || props.mode === 'toga_blast';
+        const showLegend =
+          props.mode === 'zones' ||
+          props.mode === 'jet_blast' ||
+          props.mode === 'toga_blast' ||
+          props.mode === 'hs1_hotspot' ||
+          props.mode === 'passenger_blast';
         if (!showWeatherBadge && !showLegend) return null;
         return (
         <div className="pointer-events-none absolute top-3 left-3 z-10 flex flex-col items-start gap-1.5">
@@ -1470,6 +1643,34 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
               <div className="flex items-center gap-2">
                 <span className="h-2.5 w-2.5 rounded-sm bg-[#16A34A]" />
                 <span>{lang === 'en' ? 'Safe: > 180 m' : 'Sigurno: > 180 m'}</span>
+              </div>
+            </div>
+          )}
+          {props.mode === 'hs1_hotspot' && (
+            <div className="flex flex-col gap-1 rounded-xl bg-[#0E2439]/90 px-3 py-2 text-[11px] font-medium text-white shadow">
+              <div className="flex items-center gap-2">
+                <span className="h-2.5 w-2.5 rounded-sm bg-[#DC2626]" />
+                <span>{lang === 'en' ? 'Hot Spot HS1: high traffic' : 'Hot Spot HS1: gust saobraćaj'}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="h-2.5 w-2.5 rounded-sm bg-[#F97316]" />
+                <span>{lang === 'en' ? 'ATC boundary · 118.000 MHz' : 'Granica AKL · 118.000 MHz'}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="h-2.5 w-2.5 rounded-sm bg-[#FDE047]" />
+                <span>{lang === 'en' ? 'TWY B & 1–4: MAX 36 M' : 'TWY B i poz. 1–4: MAX 36 M'}</span>
+              </div>
+            </div>
+          )}
+          {props.mode === 'passenger_blast' && (
+            <div className="flex flex-col gap-1 rounded-xl bg-[#0E2439]/90 px-3 py-2 text-[11px] font-medium text-white shadow">
+              <div className="flex items-center gap-2">
+                <span className="h-2.5 w-2.5 rounded-sm bg-[#22C55E]" />
+                <span>{lang === 'en' ? 'PRO.03.07 §5.3: Pax priority' : 'PRO.03.07 §5.3: Prioritet putnici'}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="h-2.5 w-2.5 rounded-sm bg-[#EF4444]" />
+                <span>{lang === 'en' ? 'Anti-collision beacon ON' : 'Anti-collision svjetlo ON'}</span>
               </div>
             </div>
           )}

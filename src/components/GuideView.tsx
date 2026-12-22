@@ -2,21 +2,24 @@ import React, { useMemo, useState } from 'react';
 import { FileText, Search, Volume2, X } from 'lucide-react';
 import {
   DEFLECTOR_STANDS,
-  ENGINE_TEST_STEPS,
   GA_STANDS_OFFICIAL,
-  GUIDE_SECTIONS,
   JET_BLAST_META,
-  JET_BLAST_TABLE,
   MAIN_STANDS,
   NO_DEFLECTOR_STANDS,
   PARKING_CHART_META,
   PROCEDURE_META,
-  RADIO_SCENARIO_2,
-  RADIO_SCENARIO_3,
-  STAKEHOLDERS,
   WIDE_NARROWBODY_TYPES,
-  ZONES,
 } from '../data/procedureData';
+import {
+  getEngineTestSteps,
+  getGuideSections,
+  getJetBlastTable,
+  getRadioScenario2,
+  getRadioScenario3,
+  getSpeakerLabel,
+  getStakeholders,
+  getZones,
+} from '../data/procedureDataEn';
 import { UI_TEXT } from '../utils/i18n';
 import type { AppLang } from '../utils/progressStore';
 import {
@@ -40,6 +43,7 @@ interface GuideViewProps {
 }
 
 export const GuideView: React.FC<GuideViewProps> = ({ language }) => {
+  const isEn = language === 'en';
   const t = UI_TEXT[language];
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<FilterCat>('sve');
@@ -48,9 +52,17 @@ export const GuideView: React.FC<GuideViewProps> = ({ language }) => {
   const [activeVoiceLabel, setActiveVoiceLabel] = useState(() => getActiveVoiceLabel(language));
   const ttsSupported = isTtsSupported();
 
+  const zones = useMemo(() => getZones(language), [language]);
+  const jetBlastTable = useMemo(() => getJetBlastTable(language), [language]);
+  const engineTestSteps = useMemo(() => getEngineTestSteps(language), [language]);
+  const guideSections = useMemo(() => getGuideSections(language), [language]);
+  const radioScenario2 = useMemo(() => getRadioScenario2(language), [language]);
+  const radioScenario3 = useMemo(() => getRadioScenario3(language), [language]);
+  const stakeholders = useMemo(() => getStakeholders(language), [language]);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return GUIDE_SECTIONS.filter((sec) => {
+    return guideSections.filter((sec) => {
       if (filter !== 'sve' && sec.category !== filter) return false;
       if (!q) return true;
       return (
@@ -59,9 +71,14 @@ export const GuideView: React.FC<GuideViewProps> = ({ language }) => {
         sec.details.some((d) => d.toLowerCase().includes(q))
       );
     });
-  }, [query, filter]);
+  }, [guideSections, query, filter]);
 
-  const activeSection = GUIDE_SECTIONS.find((s) => s.id === selectedId) ?? null;
+  const activeSection = guideSections.find((s) => s.id === selectedId) ?? null;
+
+  const getCategoryLabel = (cat: string) => {
+    const map = t.guide.filters as Record<string, string>;
+    return map[cat] ?? cat;
+  };
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-5 pb-24">
@@ -100,7 +117,7 @@ export const GuideView: React.FC<GuideViewProps> = ({ language }) => {
             className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#93C5FD] bg-[#EFF6FF] px-3 text-xs font-semibold text-[#1E40AF] transition active:scale-[0.98]"
           >
             <FileText className="h-4 w-4 shrink-0" />
-            <span className="whitespace-nowrap">{language === 'en' ? 'LYTV Chart' : 'Karta LYTV'}</span>
+            <span className="whitespace-nowrap">{isEn ? 'LYTV Chart' : 'Karta LYTV'}</span>
           </a>
           {ttsSupported && (
             <button
@@ -149,7 +166,7 @@ export const GuideView: React.FC<GuideViewProps> = ({ language }) => {
       {/* Zone Legend Strip */}
       {(filter === 'sve' || filter === 'zone') && !query && (
         <section className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
-          {ZONES.slice(0, 5).map((z) => (
+          {zones.slice(0, 5).map((z) => (
             <div key={z.id} className="flex items-start gap-3 rounded-2xl bg-white p-3.5 border border-[#E2E8F0]">
               <span className="mt-1 h-3.5 w-3.5 shrink-0 rounded-sm" style={{ backgroundColor: z.colorHex }} />
               <div className="min-w-0">
@@ -166,36 +183,50 @@ export const GuideView: React.FC<GuideViewProps> = ({ language }) => {
       {(filter === 'sve' || filter === 'odlazak') && !query && (
         <section className="mt-6">
           <h2 className="font-display text-2xl font-bold text-[#0E2439]">
-            Ručni signali parkera-signaliste (str. 11)
+            {isEn ? 'Wing-walker Hand Signals (p. 11)' : 'Ručni signali parkera-signaliste (str. 11)'}
           </h2>
           <p className="mt-1 text-xs text-[#475569]">
-            Važi za vazduhoplove raspona krila 33–36 m: {WIDE_NARROWBODY_TYPES.join(', ')}.
+            {isEn
+              ? `Applies to 33–36 m wingspan aircraft: ${WIDE_NARROWBODY_TYPES.join(', ')}.`
+              : `Važi za vazduhoplove raspona krila 33–36 m: ${WIDE_NARROWBODY_TYPES.join(', ')}.`}
           </p>
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="flex items-center gap-3.5 rounded-2xl bg-white p-3.5 border border-[#E2E8F0]">
-              <MarshallerSignalSVG signal="right_turn" size={88} />
+              <MarshallerSignalSVG signal="right_turn" size={88} lang={language} />
               <div>
-                <h3 className="text-sm font-bold text-[#15803D]">Desni zaokret</h3>
+                <h3 className="text-sm font-bold text-[#15803D]">
+                  {isEn ? 'Right turn' : 'Desni zaokret'}
+                </h3>
                 <p className="mt-1 text-xs leading-snug text-[#475569]">
-                  Signalizirati odmah prije kretanja dok ne bude jasno da nema kontakta.
+                  {isEn
+                    ? 'Signal immediately before taxi starts until clearance is visually certain.'
+                    : 'Signalizirati odmah prije kretanja dok ne bude jasno da nema kontakta.'}
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-3.5 rounded-2xl bg-white p-3.5 border border-[#E2E8F0]">
-              <MarshallerSignalSVG signal="all_clear" size={88} />
+              <MarshallerSignalSVG signal="all_clear" size={88} lang={language} />
               <div>
-                <h3 className="text-sm font-bold text-[#B91C1C]">All clear (zabranjeno)</h3>
+                <h3 className="text-sm font-bold text-[#B91C1C]">
+                  {isEn ? 'All clear (prohibited)' : 'All clear (zabranjeno)'}
+                </h3>
                 <p className="mt-1 text-xs leading-snug text-[#475569]">
-                  Ne koristiti prije desnog zaokreta — može se pogrešno protumačiti kao pravolinijski izlazak.
+                  {isEn
+                    ? 'Do not use before the right turn — may be misread as clearance to roll straight ahead.'
+                    : 'Ne koristiti prije desnog zaokreta — može se pogrešno protumačiti kao pravolinijski izlazak.'}
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-3.5 rounded-2xl bg-white p-3.5 border border-[#E2E8F0]">
-              <MarshallerSignalSVG signal="stop" size={88} />
+              <MarshallerSignalSVG signal="stop" size={88} lang={language} />
               <div>
-                <h3 className="text-sm font-bold text-[#DC2626]">Hitno zaustavljanje</h3>
+                <h3 className="text-sm font-bold text-[#DC2626]">
+                  {isEn ? 'Emergency stop' : 'Hitno zaustavljanje'}
+                </h3>
                 <p className="mt-1 text-xs leading-snug text-[#475569]">
-                  Ukršteni štapovi iznad glave pri najmanjoj sumnji od kontakta.
+                  {isEn
+                    ? 'Crossed wands overhead at the slightest doubt of potential contact.'
+                    : 'Ukršteni štapovi iznad glave pri najmanjoj sumnji od kontakta.'}
                 </p>
               </div>
             </div>
@@ -208,30 +239,32 @@ export const GuideView: React.FC<GuideViewProps> = ({ language }) => {
         <section className="mt-6 space-y-4">
           <div>
             <p className="text-xs font-medium text-[#9A3412]">
-              {JET_BLAST_META.code} · Datum {JET_BLAST_META.date} · Izd/Rev {JET_BLAST_META.edition}
+              {JET_BLAST_META.code} · {isEn ? 'Date' : 'Datum'} {JET_BLAST_META.date} · {isEn ? 'Ed/Rev' : 'Izd/Rev'} {JET_BLAST_META.edition}
             </p>
             <h2 className="font-display text-2xl font-bold text-[#0E2439]">
-              Zaštita od izduvnog mlaza (Jet Blast)
+              {isEn ? 'Jet Blast Protection' : 'Zaštita od izduvnog mlaza (Jet Blast)'}
             </h2>
           </div>
 
           {/* Standardized Jet Blast Zones Table (p.7) */}
           <div className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white">
             <div className="border-b border-[#E2E8F0] bg-[#0B3B60] px-4 py-2.5 text-xs font-semibold text-white">
-              Standardizovane sigurnosne zone (PRO.03.07, str. 7)
+              {isEn
+                ? 'Standardized Safety Zones (PRO.03.07, p. 7)'
+                : 'Standardizovane sigurnosne zone (PRO.03.07, str. 7)'}
             </div>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[440px] border-collapse text-left text-xs">
                 <thead>
                   <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[#334155]">
-                    <th className="px-4 py-2.5 font-semibold">Tip vazduhoplova</th>
-                    <th className="px-3 py-2.5 font-semibold">Motor (tipično)</th>
+                    <th className="px-4 py-2.5 font-semibold">{isEn ? 'Aircraft Type' : 'Tip vazduhoplova'}</th>
+                    <th className="px-3 py-2.5 font-semibold">{isEn ? 'Engine (typical)' : 'Motor (tipično)'}</th>
                     <th className="px-3 py-2.5 font-semibold">IDLE</th>
                     <th className="px-4 py-2.5 font-semibold">TO/GA</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#F1F5F9]">
-                  {JET_BLAST_TABLE.map((row) => (
+                  {jetBlastTable.map((row) => (
                     <tr key={row.aircraft} className="text-[#0E2439]">
                       <td className="px-4 py-2.5 font-semibold">{row.aircraft}</td>
                       <td className="px-3 py-2.5 text-[#475569]">{row.engine}</td>
@@ -248,44 +281,48 @@ export const GuideView: React.FC<GuideViewProps> = ({ language }) => {
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="flex flex-col items-center rounded-2xl border border-[#E2E8F0] bg-white p-4">
               <h3 className="w-full font-display text-xl font-bold text-[#0E2439]">
-                Zone opasnosti — Code C (str. 8)
+                {isEn ? 'Hazard Zones — Code C (p. 8)' : 'Zone opasnosti — Code C (str. 8)'}
               </h3>
               <p className="mt-0.5 mb-3 w-full text-xs text-[#475569]">
-                A320 / B737: High Risk 0–60 m, Caution 60–100 m, usis 7,5–15 m.
+                {isEn
+                  ? 'A320 / B737: High Risk 0–60 m, Caution 60–100 m, intake 7.5–15 m.'
+                  : 'A320 / B737: High Risk 0–60 m, Caution 60–100 m, usis 7,5–15 m.'}
               </p>
-              <JetBlastDiagramSVG />
+              <JetBlastDiagramSVG lang={language} />
             </div>
 
             <div className="flex flex-col gap-3">
               <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4">
                 <h3 className="font-display text-xl font-bold text-[#0E2439]">
-                  Deflektori izduvnog mlaza
+                  {isEn ? 'Jet Blast Deflectors' : 'Deflektori izduvnog mlaza'}
                 </h3>
                 <div className="mt-2.5 grid grid-cols-2 gap-2.5 text-xs">
                   <div className="rounded-xl bg-[#DCFCE7] p-3 text-[#14532D]">
-                    <div className="font-semibold">Postoje deflektori</div>
+                    <div className="font-semibold">{isEn ? 'Equipped' : 'Postoje deflektori'}</div>
                     <div className="font-mono-num mt-1 text-lg font-bold">
-                      Poz. {DEFLECTOR_STANDS.join(', ')}
+                      {isEn ? 'Stands' : 'Poz.'} {DEFLECTOR_STANDS.join(', ')}
                     </div>
                   </div>
                   <div className="rounded-xl bg-[#FEE2E2] p-3 text-[#7F1D1D]">
-                    <div className="font-semibold">Nema deflektora</div>
+                    <div className="font-semibold">{isEn ? 'No deflector' : 'Nema deflektora'}</div>
                     <div className="font-mono-num mt-1 text-lg font-bold">
-                      Poz. {NO_DEFLECTOR_STANDS.join(', ')}
+                      {isEn ? 'Stands' : 'Poz.'} {NO_DEFLECTOR_STANDS.join(', ')}
                     </div>
                   </div>
                 </div>
                 <p className="mt-2.5 text-xs leading-relaxed text-[#475569]">
-                  Na pozicijama 1–3 deflektori bi ometali krila 33–36 m. Na poziciju 1 ne parkirati vazduhoplove MTOW &lt; 2 t.
+                  {isEn
+                    ? 'On stands 1–3, deflectors would obstruct 33–36 m wingspans. Do not park aircraft under MTOW 2 t on Stand 1.'
+                    : 'Na pozicijama 1–3 deflektori bi ometali krila 33–36 m. Na poziciju 1 ne parkirati vazduhoplove MTOW < 2 t.'}
                 </p>
               </div>
 
               <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4">
                 <h3 className="font-display text-xl font-bold text-[#0E2439]">
-                  Testiranje motora — samo pozicija 7
+                  {isEn ? 'Engine Run-Up — Stand 7 Only' : 'Testiranje motora — samo pozicija 7'}
                 </h3>
                 <ol className="mt-2.5 space-y-1.5 text-xs text-[#334155]">
-                  {ENGINE_TEST_STEPS.map((st, idx) => (
+                  {engineTestSteps.map((st, idx) => (
                     <li key={st.id} className="flex items-start gap-2 rounded-lg bg-[#F8FAFC] p-2">
                       <span className="font-mono-num font-bold text-[#0B3B60]">{idx + 1}.</span>
                       <span>
@@ -302,11 +339,17 @@ export const GuideView: React.FC<GuideViewProps> = ({ language }) => {
 
       {/* Procedure Chapters List */}
       <section className="mt-6 space-y-2.5">
-        <h2 className="font-display text-2xl font-bold text-[#0E2439]">Poglavlja procedure</h2>
+        <h2 className="font-display text-2xl font-bold text-[#0E2439]">
+          {isEn ? 'Procedure Chapters' : 'Poglavlja procedure'}
+        </h2>
         {filtered.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-[#CBD5E1] bg-white p-8 text-center">
-            <p className="text-sm font-semibold text-[#0E2439]">Nema rezultata za „{query}“</p>
-            <p className="mt-1 text-xs text-[#64748B]">Pokušajte drugi pojam ili resetujte filtere.</p>
+            <p className="text-sm font-semibold text-[#0E2439]">
+              {isEn ? `No results for “${query}”` : `Nema rezultata za „${query}“`}
+            </p>
+            <p className="mt-1 text-xs text-[#64748B]">
+              {isEn ? 'Try another term or reset filters.' : 'Pokušajte drugi pojam ili resetujte filtere.'}
+            </p>
             <button
               type="button"
               onClick={() => {
@@ -315,7 +358,7 @@ export const GuideView: React.FC<GuideViewProps> = ({ language }) => {
               }}
               className="mt-4 min-h-[44px] rounded-xl bg-[#0B3B60] px-4 text-xs font-semibold text-white active:scale-[0.98]"
             >
-              Prikaži sve
+              {isEn ? 'Show all' : 'Prikaži sve'}
             </button>
           </div>
         ) : (
@@ -328,11 +371,13 @@ export const GuideView: React.FC<GuideViewProps> = ({ language }) => {
                 className="flex min-h-[68px] flex-col items-start justify-between rounded-2xl border border-[#E2E8F0] bg-white p-4 text-left transition active:scale-[0.98]"
               >
                 <div className="w-full">
-                  <div className="text-xs font-medium text-[#64748B] capitalize">{sec.category}</div>
+                  <div className="text-xs font-medium text-[#64748B]">{getCategoryLabel(sec.category)}</div>
                   <h3 className="mt-0.5 text-base font-bold text-[#0E2439]">{sec.title}</h3>
                   <p className="mt-1 text-xs leading-relaxed text-[#475569]">{sec.summary}</p>
                 </div>
-                <span className="mt-2.5 text-xs font-semibold text-[#0B3B60]">Otvori detalje →</span>
+                <span className="mt-2.5 text-xs font-semibold text-[#0B3B60]">
+                  {isEn ? 'Open details →' : 'Otvori detalje →'}
+                </span>
               </button>
             ))}
           </div>
@@ -343,28 +388,33 @@ export const GuideView: React.FC<GuideViewProps> = ({ language }) => {
       {!query && (filter === 'sve' || filter === 'odlazak') && (
         <section className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
           <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4">
-            <h3 className="font-display text-xl font-bold text-[#0E2439]">VHF primjer: Cistijerna (str. 9)</h3>
+            <h3 className="font-display text-xl font-bold text-[#0E2439]">
+              {isEn ? 'VHF Sample: Fuel Tanker (p. 9)' : 'VHF primjer: Cistijerna (str. 9)'}
+            </h3>
             <div className="mt-3 space-y-2">
-              {RADIO_SCENARIO_2.map((l, i) => (
+              {radioScenario2.map((l, i) => (
                 <div key={i} className="text-xs leading-relaxed text-[#334155]">
-                  <strong className="text-[#0B3B60]">{l.speaker}:</strong> {l.text}
+                  <strong className="text-[#0B3B60]">{getSpeakerLabel(l.speaker, language)}:</strong> {l.text}
                 </div>
               ))}
             </div>
           </div>
           <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4">
-            <h3 className="font-display text-xl font-bold text-[#0E2439]">VHF primjer: Ketering blokada (str. 10)</h3>
+            <h3 className="font-display text-xl font-bold text-[#0E2439]">
+              {isEn ? 'VHF Sample: Catering Blockage (p. 10)' : 'VHF primjer: Ketering blokada (str. 10)'}
+            </h3>
             <div className="mt-3 space-y-2">
-              {RADIO_SCENARIO_3.map((l, i) => (
+              {radioScenario3.map((l, i) => (
                 <div key={i} className="text-xs leading-relaxed text-[#334155]">
-                  <strong className="text-[#0B3B60]">{l.speaker}:</strong> {l.text}
+                  <strong className="text-[#0B3B60]">{getSpeakerLabel(l.speaker, language)}:</strong> {l.text}
                 </div>
               ))}
             </div>
             <SpeakButton
               id="guide_radio_3"
-              text={RADIO_SCENARIO_3.map((l) => `${l.speaker}: ${l.text}`).join(' ')}
-              label="Pročitaj VHF primjer"
+              text={radioScenario3.map((l) => `${getSpeakerLabel(l.speaker, language)}: ${l.text}`).join(' ')}
+              label={t.game.readVhf}
+              lang={language}
               className="mt-3"
             />
           </div>
@@ -384,14 +434,16 @@ export const GuideView: React.FC<GuideViewProps> = ({ language }) => {
           </div>
           <div className="grid grid-cols-1 gap-4 p-4 md:grid-cols-2">
             <div>
-              <div className="mb-2 text-xs font-bold text-[#0E2439]">Glavna platforma (APN) — {PARKING_CHART_META.apnPcn}</div>
+              <div className="mb-2 text-xs font-bold text-[#0E2439]">
+                {isEn ? 'Main Apron (APN)' : 'Glavna platforma (APN)'} — {PARKING_CHART_META.apnPcn}
+              </div>
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left text-[11px]">
                   <thead>
                     <tr className="border-b border-[#E2E8F0] text-[#64748B]">
-                      <th className="py-1.5 font-semibold">Poz.</th>
-                      <th className="py-1.5 font-semibold">Max raspon</th>
-                      <th className="py-1.5 font-semibold">INS koordinate</th>
+                      <th className="py-1.5 font-semibold">{isEn ? 'Stand' : 'Poz.'}</th>
+                      <th className="py-1.5 font-semibold">{isEn ? 'Max span' : 'Max raspon'}</th>
+                      <th className="py-1.5 font-semibold">{isEn ? 'INS coords' : 'INS koordinate'}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#F1F5F9]">
@@ -407,14 +459,16 @@ export const GuideView: React.FC<GuideViewProps> = ({ language }) => {
               </div>
             </div>
             <div>
-              <div className="mb-2 text-xs font-bold text-[#0E2439]">GA platforma — {PARKING_CHART_META.gaPcn}</div>
+              <div className="mb-2 text-xs font-bold text-[#0E2439]">
+                {isEn ? 'GA Apron' : 'GA platforma'} — {PARKING_CHART_META.gaPcn}
+              </div>
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left text-[11px]">
                   <thead>
                     <tr className="border-b border-[#E2E8F0] text-[#64748B]">
-                      <th className="py-1.5 font-semibold">Poz.</th>
-                      <th className="py-1.5 font-semibold">Max raspon</th>
-                      <th className="py-1.5 font-semibold">INS koordinate</th>
+                      <th className="py-1.5 font-semibold">{isEn ? 'Stand' : 'Poz.'}</th>
+                      <th className="py-1.5 font-semibold">{isEn ? 'Max span' : 'Max raspon'}</th>
+                      <th className="py-1.5 font-semibold">{isEn ? 'INS coords' : 'INS koordinate'}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#F1F5F9]">
@@ -429,7 +483,10 @@ export const GuideView: React.FC<GuideViewProps> = ({ language }) => {
                 </table>
               </div>
               <div className="mt-3 rounded-xl bg-[#FEE2E2] p-2.5 text-[11px] font-medium text-[#7F1D1D]">
-                <strong>Hot Spot HS1:</strong> {PARKING_CHART_META.hotSpot}. Povećan oprez za sav dolazni i odlazni saobraćaj!
+                <strong>Hot Spot HS1:</strong>{' '}
+                {isEn
+                  ? 'High-volume intersection linking RWY 14/32, GA apron, and main apron. Use of TWY B and stand taxilane from Stand 1 to Stand 4 is restricted to 36 m wingspan max.'
+                  : `${PARKING_CHART_META.hotSpot}. Povećan oprez za sav dolazni i odlazni saobraćaj!`}
               </div>
             </div>
           </div>
@@ -438,23 +495,25 @@ export const GuideView: React.FC<GuideViewProps> = ({ language }) => {
 
       {!query && (filter === 'sve' || filter === 'odgovornosti') && (
         <section className="mt-6 rounded-2xl border border-[#E2E8F0] bg-white p-4">
-          <h3 className="font-display text-xl font-bold text-[#0E2439]">Učesnici na koje se procedura odnosi</h3>
+          <h3 className="font-display text-xl font-bold text-[#0E2439]">
+            {isEn ? 'Applicable Stakeholders' : 'Učesnici na koje se procedura odnosi'}
+          </h3>
           <ul className="mt-3 grid grid-cols-1 gap-1.5 text-xs text-[#334155] sm:grid-cols-2">
-            {STAKEHOLDERS.map((s) => (
+            {stakeholders.map((s) => (
               <li key={s} className="py-1 border-b border-[#F1F5F9]">
                 {s}
               </li>
             ))}
           </ul>
           <p className="mt-3 text-[11px] text-[#64748B]">
-            PRO.: Nosilac izrade {PROCEDURE_META.author} · Pregledao {PROCEDURE_META.reviewer}.
+            PRO.: {isEn ? 'Author' : 'Nosilac izrade'} {PROCEDURE_META.author} · {isEn ? 'Reviewed by' : 'Pregledao'} {PROCEDURE_META.reviewer}.
             <br />
-            PRO.03.07: Nosilac izrade {JET_BLAST_META.author} · Pregledao {JET_BLAST_META.reviewer} · Odobrio {JET_BLAST_META.approver}.
+            PRO.03.07: {isEn ? 'Author' : 'Nosilac izrade'} {JET_BLAST_META.author} · {isEn ? 'Reviewed by' : 'Pregledao'} {JET_BLAST_META.reviewer} · {isEn ? 'Approved by' : 'Odobrio'} {JET_BLAST_META.approver}.
           </p>
         </section>
       )}
 
-      {/* Detail Bottom Sheet with Serbian Female TTS */}
+      {/* Detail Bottom Sheet with CG/EN Female TTS */}
       {activeSection && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#0E2439]/60 sm:items-center sm:p-4">
           <div className="animate-sheet-up max-h-[84dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 pb-8 shadow-2xl sm:rounded-2xl pb-safe">
@@ -463,7 +522,7 @@ export const GuideView: React.FC<GuideViewProps> = ({ language }) => {
               <h3 className="font-display text-2xl font-bold text-[#0E2439]">{activeSection.title}</h3>
               <button
                 type="button"
-                aria-label="Zatvori"
+                aria-label={t.guide.close}
                 onClick={() => {
                   stopSpeech();
                   setSelectedId(null);

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Award, CheckCircle2, RotateCcw, Trash2 } from 'lucide-react';
-import { MISSIONS, QUIZ_QUESTIONS } from '../data/procedureData';
+import { MISSIONS } from '../data/procedureData';
+import { getQuizQuestions } from '../data/procedureDataEn';
 import { apronAudio } from '../utils/audio';
 import { getMissionCopy, UI_TEXT } from '../utils/i18n';
 import { AppLang, StoredProgress } from '../utils/progressStore';
@@ -22,6 +23,7 @@ export const QuizView: React.FC<QuizViewProps> = ({
   onLaunchMission,
 }) => {
   const t = UI_TEXT[language];
+  const quizQuestions = getQuizQuestions(language);
   const [loading, setLoading] = useState(true);
   const [step, setStep] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
@@ -35,7 +37,7 @@ export const QuizView: React.FC<QuizViewProps> = ({
     return () => window.clearTimeout(timer);
   }, []);
 
-  const currentQ = QUIZ_QUESTIONS[step];
+  const currentQ = quizQuestions[step];
   const completedCount = Object.keys(progress.completedMissions).length;
 
   const choose = (idx: number) => {
@@ -51,12 +53,12 @@ export const QuizView: React.FC<QuizViewProps> = ({
 
   const next = () => {
     apronAudio.playClick();
-    if (step + 1 < QUIZ_QUESTIONS.length) {
+    if (step + 1 < quizQuestions.length) {
       setStep(step + 1);
       setSelected(null);
     } else {
       setFinished(true);
-      onSaveQuizScore(correctCount, QUIZ_QUESTIONS.length);
+      onSaveQuizScore(correctCount, quizQuestions.length);
     }
   };
 
@@ -100,7 +102,7 @@ export const QuizView: React.FC<QuizViewProps> = ({
         <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4">
           <div className="text-xs text-[#64748B]">{t.quiz.bestScore}</div>
           <div className="font-mono-num mt-1 text-2xl font-bold text-[#15803D]">
-            {progress.bestQuizScore !== null ? `${progress.bestQuizScore}/${QUIZ_QUESTIONS.length}` : '—'}
+            {progress.bestQuizScore !== null ? `${progress.bestQuizScore}/${quizQuestions.length}` : '—'}
           </div>
         </div>
         <div className="col-span-2 rounded-2xl border border-[#E2E8F0] bg-white p-4 sm:col-span-1">
@@ -116,13 +118,13 @@ export const QuizView: React.FC<QuizViewProps> = ({
         {!finished ? (
           <>
             <div className="flex items-center justify-between text-xs font-medium text-[#64748B]">
-              <span>{t.quiz.questionOf(step + 1, QUIZ_QUESTIONS.length)}</span>
+              <span>{t.quiz.questionOf(step + 1, quizQuestions.length)}</span>
               <span className="font-mono-num">{t.quiz.correctCount(correctCount)}</span>
             </div>
             <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
               <div
                 className="h-full bg-[#0B3B60] transition-all duration-300"
-                style={{ width: `${((step + (selected !== null ? 1 : 0)) / QUIZ_QUESTIONS.length) * 100}%` }}
+                style={{ width: `${((step + (selected !== null ? 1 : 0)) / quizQuestions.length) * 100}%` }}
               />
             </div>
 
@@ -182,7 +184,7 @@ export const QuizView: React.FC<QuizViewProps> = ({
                   onClick={next}
                   className="min-h-[48px] w-full rounded-xl bg-[#0B3B60] text-sm font-semibold text-white active:scale-[0.98]"
                 >
-                  {step + 1 < QUIZ_QUESTIONS.length ? t.quiz.nextQuestion : t.quiz.showResults}
+                  {step + 1 < quizQuestions.length ? t.quiz.nextQuestion : t.quiz.showResults}
                 </button>
               </div>
             )}
@@ -191,7 +193,7 @@ export const QuizView: React.FC<QuizViewProps> = ({
           <div className="flex flex-col items-center py-4 text-center">
             <Award className="h-12 w-12 text-[#0B3B60]" />
             <h2 className="font-display mt-3 text-3xl font-bold text-[#0E2439]">
-              {t.quiz.resultTitle(correctCount, QUIZ_QUESTIONS.length)}
+              {t.quiz.resultTitle(correctCount, quizQuestions.length)}
             </h2>
             <p className="mt-1.5 max-w-sm text-sm text-[#475569]">
               {correctCount >= 7 ? t.quiz.resultGood : t.quiz.resultReview}
