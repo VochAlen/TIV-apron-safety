@@ -8,13 +8,17 @@ import {
   CloudRain,
   EyeOff,
   Gamepad2,
+  HelpCircle,
   Home,
+  Info,
   Plane,
   Play,
   Sun,
 } from 'lucide-react';
 import { GameView } from './components/GameView';
 import { GuideView } from './components/GuideView';
+import { HelpView } from './components/HelpView';
+import { InfoView } from './components/InfoView';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { QuizView } from './components/QuizView';
@@ -33,7 +37,7 @@ import {
 } from './utils/progressStore';
 import { stopSpeech } from './utils/tts';
 
-type TabId = 'home' | 'game' | 'guide' | 'quiz';
+type TabId = 'home' | 'game' | 'guide' | 'quiz' | 'help' | 'info';
 
 const WEATHER_OPTIONS: { id: WeatherMode; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: 'clear', icon: Sun },
@@ -55,6 +59,8 @@ export default function App() {
     { id: 'game', label: t.nav.game, icon: Gamepad2 },
     { id: 'guide', label: t.nav.guide, icon: BookOpen },
     { id: 'quiz', label: t.nav.quiz, icon: Award },
+    { id: 'help', label: t.nav.help, icon: HelpCircle },
+    { id: 'info', label: t.nav.info, icon: Info },
   ];
 
   useEffect(() => {
@@ -139,7 +145,7 @@ export default function App() {
           </button>
 
           {/* Desktop concise single-line nav links */}
-          <nav className="hidden items-center gap-6 md:flex">
+          <nav className="hidden items-center gap-4 md:flex lg:gap-6">
             {tabs.map((item) => (
               <button
                 key={item.id}
@@ -148,8 +154,9 @@ export default function App() {
                   apronAudio.playClick();
                   stopSpeech();
                   setTab(item.id);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                className={`shrink-0 whitespace-nowrap text-sm font-semibold transition-colors ${
+                className={`shrink-0 whitespace-nowrap text-xs font-semibold transition-colors lg:text-sm ${
                   tab === item.id
                     ? 'text-[#0B3B60] underline decoration-2 underline-offset-8'
                     : 'text-[#475569] hover:text-[#0E2439]'
@@ -436,14 +443,28 @@ export default function App() {
             onLaunchMission={handleLaunchMission}
           />
         )}
+
+        {tab === 'help' && (
+          <HelpView
+            language={lang}
+            onNavigateTab={(target) => {
+              stopSpeech();
+              setTab(target);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onLaunchMission={handleLaunchMission}
+          />
+        )}
+
+        {tab === 'info' && <InfoView language={lang} />}
       </main>
 
-      {/* Fixed Mobile-First Bottom Tab Bar (max 4 tabs, >= 44px targets, safe area) */}
+      {/* Fixed Mobile-First Bottom Tab Bar (6 tabs, >= 44px targets, safe area) */}
       <nav
         aria-label={t.nav.ariaLabel}
         className="pb-safe fixed right-0 bottom-0 left-0 z-40 border-t border-[#0B3B60]/12 bg-white"
       >
-        <div className="mx-auto grid h-[60px] max-w-lg grid-cols-4 items-center">
+        <div className="mx-auto grid h-[60px] max-w-xl grid-cols-6 items-center">
           {tabs.map((item) => {
             const Icon = item.icon;
             const active = tab === item.id;
@@ -455,16 +476,17 @@ export default function App() {
                   apronAudio.playClick();
                   stopSpeech();
                   setTab(item.id);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                className={`relative flex min-h-[48px] flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition active:scale-[0.96] ${
+                className={`relative flex min-h-[48px] flex-col items-center justify-center gap-0.5 px-0.5 text-[10px] font-semibold transition active:scale-[0.96] sm:text-[11px] ${
                   active ? 'text-[#0B3B60]' : 'text-[#64748B]'
                 }`}
               >
                 {active && (
-                  <span className="absolute top-0 h-[3px] w-10 rounded-b-full bg-[#0B3B60]" />
+                  <span className="absolute top-0 h-[3px] w-8 rounded-b-full bg-[#0B3B60]" />
                 )}
-                <Icon className="h-5 w-5 shrink-0" />
-                <span className="whitespace-nowrap">{item.label}</span>
+                <Icon className="h-[19px] w-[19px] shrink-0" />
+                <span className="max-w-full truncate whitespace-nowrap">{item.label}</span>
               </button>
             );
           })}

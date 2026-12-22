@@ -6,6 +6,8 @@ export interface UiDictionary {
     game: string;
     guide: string;
     quiz: string;
+    help: string;
+    info: string;
     ariaLabel: string;
   };
   startBtn: string;
@@ -131,6 +133,8 @@ export const UI_TEXT: Record<AppLang, UiDictionary> = {
       game: '3D Igra',
       guide: 'Priručnik',
       quiz: 'Kviz',
+      help: 'Uputstvo',
+      info: 'Info',
       ariaLabel: 'Glavna navigacija',
     },
     startBtn: 'Start',
@@ -276,6 +280,8 @@ export const UI_TEXT: Record<AppLang, UiDictionary> = {
       game: '3D Game',
       guide: 'Handbook',
       quiz: 'Quiz',
+      help: 'Guide',
+      info: 'Info',
       ariaLabel: 'Main navigation',
     },
     startBtn: 'Start',
