@@ -7,7 +7,11 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  CloudFog,
+  CloudRain,
   Compass,
+  EyeOff,
+  Plane,
   Radio,
   RotateCcw,
   Sun,
@@ -39,6 +43,8 @@ import {
 } from '../data/procedureData';
 import { MarshallerPose } from '../three/models';
 import { apronAudio } from '../utils/audio';
+import { getMissionCopy, UI_TEXT } from '../utils/i18n';
+import { AppLang, ParkingMode, WeatherMode } from '../utils/progressStore';
 import { stopSpeech } from '../utils/tts';
 import { SpeakButton } from './SpeakButton';
 import { CameraPreset, DriveInput, SceneMode, TivatAirport3D } from './TivatAirport3D';
@@ -48,8 +54,13 @@ interface GameViewProps {
   completedMissions: Record<string, { score: number; completedAt: string }>;
   soundEnabled: boolean;
   lightingMode: 'day' | 'golden';
+  weatherMode: WeatherMode;
+  parkingMode: ParkingMode;
+  language: AppLang;
   onToggleSound: () => void;
   onToggleLighting: () => void;
+  onChangeWeather: (mode: WeatherMode) => void;
+  onChangeParkingMode: (mode: ParkingMode) => void;
   onCompleteMission: (missionId: string, score: number) => void;
 }
 
@@ -61,15 +72,28 @@ const ARRIVAL_VEHICLES = [
 
 const ALL_GA_BAYS = ['GA1', 'GA2', 'GA3', 'GA4', 'GA5', 'GA6', 'GA7', 'GA8', 'GA9', 'GA10', 'GA11', 'GA12'];
 
+const WEATHER_ITEMS: { id: WeatherMode; icon: React.ComponentType<{ className?: string }> }[] = [
+  { id: 'clear', icon: Sun },
+  { id: 'rain', icon: CloudRain },
+  { id: 'fog', icon: CloudFog },
+  { id: 'low_vis', icon: EyeOff },
+];
+
 export const GameView: React.FC<GameViewProps> = ({
   initialMissionId = 'zones',
   completedMissions,
   soundEnabled,
   lightingMode,
+  weatherMode,
+  parkingMode,
+  language,
   onToggleSound,
   onToggleLighting,
+  onChangeWeather,
+  onChangeParkingMode,
   onCompleteMission,
 }) => {
+  const t = UI_TEXT[language];
   const [missionId, setMissionId] = useState<string>(initialMissionId);
   const [dockExpanded, setDockExpanded] = useState(true);
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>('default');
@@ -671,10 +695,10 @@ export const GameView: React.FC<GameViewProps> = ({
 
   const zoneBadgeLabel =
     liveZone.authority === 'free'
-      ? 'AD Tivat — bez odobrenja'
+      ? t.game.authFree
       : liveZone.authority === 'oc'
-      ? 'AD Tivat — potrebno OC'
-      : 'AKL Tivat — potrebno KL';
+      ? t.game.authOc
+      : t.game.authKl;
 
   return (
     <div className="relative flex h-[calc(100dvh-118px)] min-h-[480px] w-full flex-col overflow-hidden bg-[#CDE4F7]">
@@ -683,6 +707,7 @@ export const GameView: React.FC<GameViewProps> = ({
         {MISSIONS.map((m) => {
           const active = m.id === missionId;
           const done = Boolean(completedMissions[m.id]);
+          const copy = getMissionCopy(m, language);
           return (
             <button
               key={m.id}
@@ -695,7 +720,7 @@ export const GameView: React.FC<GameViewProps> = ({
               }`}
             >
               <span className="font-mono-num opacity-75">{m.number}</span>
-              <span className="whitespace-nowrap">{m.title}</span>
+              <span className="whitespace-nowrap">{copy.title}</span>
               {done && <CheckCircle2 className={`h-3.5 w-3.5 shrink-0 ${active ? 'text-[#4ADE80]' : 'text-[#15803D]'}`} />}
             </button>
           );
@@ -707,6 +732,9 @@ export const GameView: React.FC<GameViewProps> = ({
         <TivatAirport3D
           mode={missionId as SceneMode}
           lightingMode={lightingMode}
+          weatherMode={weatherMode}
+          parkingMode={parkingMode}
+          language={language}
           cameraPreset={cameraPreset}
           activeZoneId={missionId === 'zones' ? activeZone?.id : null}
           revealedZones={revealedZones}
@@ -742,7 +770,7 @@ export const GameView: React.FC<GameViewProps> = ({
           <button
             type="button"
             onClick={onToggleLighting}
-            aria-label="Promijeni osvjetljenje"
+            aria-label={t.game.lightAria}
             className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl bg-white/95 text-[#0E2439] shadow active:scale-[0.98]"
           >
             {lightingMode === 'day' ? <Sunset className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
@@ -750,7 +778,7 @@ export const GameView: React.FC<GameViewProps> = ({
           <button
             type="button"
             onClick={onToggleSound}
-            aria-label="Zvuk"
+            aria-label={t.game.soundAria}
             className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl bg-white/95 text-[#0E2439] shadow active:scale-[0.98]"
           >
             {soundEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4 text-[#64748B]" />}
@@ -758,7 +786,7 @@ export const GameView: React.FC<GameViewProps> = ({
           <button
             type="button"
             onClick={() => resetCurrentMission(missionId)}
-            aria-label="Resetuj misiju"
+            aria-label={t.game.resetAria}
             className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl bg-white/95 text-[#0E2439] shadow active:scale-[0.98]"
           >
             <RotateCcw className="h-4 w-4" />
@@ -770,6 +798,9 @@ export const GameView: React.FC<GameViewProps> = ({
           <div className={`pointer-events-none absolute top-3 left-3 z-20 rounded-xl px-3 py-2 text-xs font-semibold text-white shadow ${zoneBadgeBg}`}>
             <div>{liveZone.name}</div>
             <div className="text-[11px] font-normal opacity-95">{zoneBadgeLabel}</div>
+            {weatherMode !== 'clear' && (
+              <div className="mt-0.5 text-[10px] font-semibold opacity-95">{t.weather.badge[weatherMode]}</div>
+            )}
           </div>
         )}
 
@@ -782,25 +813,25 @@ export const GameView: React.FC<GameViewProps> = ({
               className="flex min-h-[36px] items-center gap-1.5 rounded-t-xl bg-[#0E2439] px-4 text-xs font-semibold text-white shadow"
             >
               {dockExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
-              <span>{dockExpanded ? 'Sakrij panel' : 'Prikaži zadatak'}</span>
+              <span>{dockExpanded ? t.game.hidePanel : t.game.showTask}</span>
             </button>
           </div>
 
           {dockExpanded && (
-            <div className="max-h-[42dvh] overflow-y-auto rounded-2xl bg-white p-3.5 text-[#0E2439] shadow-2xl border border-[#CBD5E1]">
+            <div className="max-h-[44dvh] overflow-y-auto rounded-2xl bg-white p-3.5 text-[#0E2439] shadow-2xl border border-[#CBD5E1]">
               {/* Camera preset row */}
-              <div className="mb-2.5 flex items-center justify-between gap-2">
+              <div className="mb-2 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#475569]">
                   <Compass className="h-3.5 w-3.5" />
-                  <span>Kamera</span>
+                  <span>{t.game.camera}</span>
                 </div>
                 <div className="flex items-center gap-1">
                   {(
                     [
-                      { id: 'default', label: 'Fokus' },
-                      { id: 'tower', label: 'TWR' },
-                      { id: 'top', label: 'Mapa' },
-                      ...(missionId === 'free_drive' ? [{ id: 'chase', label: 'Auto' }] : []),
+                      { id: 'default', label: t.game.camDefault },
+                      { id: 'tower', label: t.game.camTower },
+                      { id: 'top', label: t.game.camTop },
+                      ...(missionId === 'free_drive' ? [{ id: 'chase', label: t.game.camChase }] : []),
                     ] as { id: CameraPreset; label: string }[]
                   ).map((cam) => (
                     <button
@@ -817,6 +848,60 @@ export const GameView: React.FC<GameViewProps> = ({
                       {cam.label}
                     </button>
                   ))}
+                </div>
+              </div>
+
+              {/* Weather & 45° Parking Control Rows */}
+              <div className="mb-2.5 space-y-1.5 border-b border-[#E2E8F0] pb-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="shrink-0 text-[11px] font-semibold text-[#475569]">
+                    {t.weather.label}
+                  </span>
+                  <div className="no-scrollbar flex items-center gap-1 overflow-x-auto">
+                    {WEATHER_ITEMS.map((w) => {
+                      const Icon = w.icon;
+                      const active = weatherMode === w.id;
+                      return (
+                        <button
+                          key={w.id}
+                          type="button"
+                          onClick={() => onChangeWeather(w.id)}
+                          aria-pressed={active}
+                          className={`inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg px-2 text-[11px] font-semibold whitespace-nowrap transition active:scale-[0.97] ${
+                            active ? 'bg-[#0B3B60] text-white' : 'bg-[#F1F5F9] text-[#334155]'
+                          }`}
+                        >
+                          <Icon className="h-3.5 w-3.5 shrink-0" />
+                          <span>{t.weather.options[w.id]}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-[#475569]">
+                    <Plane className="h-3.5 w-3.5 shrink-0" />
+                    <span>{t.parking.label}</span>
+                  </span>
+                  <div className="flex items-center gap-1">
+                    {(['angled_45', 'standard'] as ParkingMode[]).map((pm) => {
+                      const active = parkingMode === pm;
+                      return (
+                        <button
+                          key={pm}
+                          type="button"
+                          onClick={() => onChangeParkingMode(pm)}
+                          aria-pressed={active}
+                          className={`min-h-[36px] shrink-0 rounded-lg px-2.5 text-[11px] font-semibold whitespace-nowrap transition active:scale-[0.97] ${
+                            active ? 'bg-[#0B3B60] text-white' : 'bg-[#F1F5F9] text-[#334155]'
+                          }`}
+                        >
+                          {t.parking.options[pm]}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
 
@@ -837,7 +922,7 @@ export const GameView: React.FC<GameViewProps> = ({
                     <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
                   )}
                   <span className="flex-1">{feedback.text}</span>
-                  <SpeakButton id="game_feedback" text={feedback.text} compact label="Pročitaj poruku" />
+                  <SpeakButton id="game_feedback" text={feedback.text} compact label={t.game.readMsg} lang={language} />
                 </div>
               )}
 
@@ -1512,9 +1597,7 @@ export const GameView: React.FC<GameViewProps> = ({
               {missionId === 'free_drive' && (
                 <div>
                   <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-xs text-[#475569]">
-                      Vozi <strong>FOLLOW ME</strong> po platformi Tivat (strelice / WASD ili dugmad).
-                    </p>
+                    <p className="text-xs text-[#475569]">{t.game.freeDriveHint}</p>
                     <button
                       type="button"
                       onClick={() => {
@@ -1528,13 +1611,13 @@ export const GameView: React.FC<GameViewProps> = ({
                       }`}
                     >
                       <Wind className="h-3.5 w-3.5" />
-                      <span>{showJetBlastOverlay ? 'Sakrij Jet Blast' : 'Prikaži Jet Blast'}</span>
+                      <span>{showJetBlastOverlay ? t.game.hideBlast : t.game.showBlast}</span>
                     </button>
                   </div>
                   <div className="flex items-center justify-center gap-3">
                     <button
                       type="button"
-                      aria-label="Skreni lijevo"
+                      aria-label={t.game.steerLeft}
                       onPointerDown={() => setDrive(0.8, 1)}
                       onPointerUp={() => setDrive(0, 0)}
                       onPointerLeave={() => setDrive(0, 0)}
@@ -1544,7 +1627,7 @@ export const GameView: React.FC<GameViewProps> = ({
                     </button>
                     <button
                       type="button"
-                      aria-label="Naprijed"
+                      aria-label={t.game.driveFwd}
                       onPointerDown={() => setDrive(1, 0)}
                       onPointerUp={() => setDrive(0, 0)}
                       onPointerLeave={() => setDrive(0, 0)}
@@ -1554,7 +1637,7 @@ export const GameView: React.FC<GameViewProps> = ({
                     </button>
                     <button
                       type="button"
-                      aria-label="Nazad"
+                      aria-label={t.game.driveBack}
                       onPointerDown={() => setDrive(-0.8, 0)}
                       onPointerUp={() => setDrive(0, 0)}
                       onPointerLeave={() => setDrive(0, 0)}
@@ -1564,7 +1647,7 @@ export const GameView: React.FC<GameViewProps> = ({
                     </button>
                     <button
                       type="button"
-                      aria-label="Skreni desno"
+                      aria-label={t.game.steerRight}
                       onPointerDown={() => setDrive(0.8, -1)}
                       onPointerUp={() => setDrive(0, 0)}
                       onPointerLeave={() => setDrive(0, 0)}
@@ -1586,13 +1669,13 @@ export const GameView: React.FC<GameViewProps> = ({
           <div className="animate-sheet-up max-h-[82dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 pb-8 shadow-2xl sm:rounded-2xl pb-safe">
             <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-[#CBD5E1] sm:hidden" />
             <div className="flex items-center justify-between gap-2">
-              <h3 className="font-display text-2xl font-bold text-[#0E2439]">Primjer VHF korespondencije</h3>
+              <h3 className="font-display text-2xl font-bold text-[#0E2439]">{t.game.radioTitle}</h3>
               <button
                 type="button"
                 onClick={() => setShowRadioSheet(false)}
                 className="min-h-[44px] rounded-xl bg-[#F1F5F9] px-4 text-xs font-semibold text-[#0E2439] active:scale-[0.98]"
               >
-                Zatvori
+                {t.game.close}
               </button>
             </div>
             <div className="mt-2">
@@ -1601,7 +1684,8 @@ export const GameView: React.FC<GameViewProps> = ({
                 text={(obsStep.startsWith('fuel') ? RADIO_SCENARIO_2 : RADIO_SCENARIO_3)
                   .map((l) => `${l.speaker}: ${l.text}`)
                   .join(' ')}
-                label="Pročitaj VHF (SR)"
+                label={t.game.readVhf}
+                lang={language}
               />
             </div>
             <div className="mt-3 space-y-2.5">

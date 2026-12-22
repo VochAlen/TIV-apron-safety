@@ -3,9 +3,11 @@
  * Works natively in modern browsers with graceful South Slavic fallback (hr-HR / bs-BA).
  */
 
+import type { AppLang } from './progressStore';
+
 const VOICE_PREF_KEY = 'tivat_apron_tts_voice_v1';
 
-const FEMALE_HINTS = [
+const FEMALE_HINTS_SR = [
   'female',
   'woman',
   'žensk',
@@ -30,7 +32,56 @@ const FEMALE_HINTS = [
   'google srpski',
 ];
 
-const MALE_HINTS = ['male', 'mušk', 'musk', 'nicholas', 'marko', 'nikola', 'stefan', 'miloš', 'milos', 'dušan', 'dusan', 'ivan', 'petar', 'aleksandar', 'srećko'];
+const FEMALE_HINTS_EN = [
+  'female',
+  'woman',
+  'samantha',
+  'victoria',
+  'karen',
+  'serena',
+  'moira',
+  'tessa',
+  'fiona',
+  'zira',
+  'susan',
+  'hazel',
+  'libby',
+  'sonia',
+  'jenny',
+  'aria',
+  'ava',
+  'emma',
+  'olivia',
+  'allison',
+  'google uk english female',
+  'google us english',
+];
+
+const MALE_HINTS = [
+  'male',
+  'mušk',
+  'musk',
+  'nicholas',
+  'marko',
+  'nikola',
+  'stefan',
+  'miloš',
+  'milos',
+  'dušan',
+  'dusan',
+  'ivan',
+  'petar',
+  'aleksandar',
+  'srećko',
+  'daniel',
+  'david',
+  'george',
+  'oliver',
+  'thomas',
+  'ryan',
+  'guy',
+  'fred',
+];
 
 type TtsListener = (speakingId: string | null) => void;
 
@@ -85,56 +136,67 @@ if (isTtsSupported()) {
   }
 }
 
-function scoreVoice(v: SpeechSynthesisVoice): number {
+function scoreVoice(v: SpeechSynthesisVoice, appLang: AppLang): number {
   const lang = v.lang.toLowerCase();
   const name = v.name.toLowerCase();
   let score = 0;
 
-  // Language preference
-  if (lang.startsWith('sr-rs') || lang.startsWith('sr-latn') || lang === 'sr') score += 120;
-  else if (lang.startsWith('sr')) score += 110;
-  else if (lang.startsWith('cnr') || lang.startsWith('sr-me')) score += 115;
-  else if (lang.startsWith('bs')) score += 75;
-  else if (lang.startsWith('hr')) score += 70;
-  else if (lang.startsWith('sl')) score += 20;
-  else return -100;
+  if (appLang === 'en') {
+    if (lang.startsWith('en-gb') || lang.startsWith('en-ie')) score += 120;
+    else if (lang.startsWith('en-us') || lang.startsWith('en-au') || lang === 'en') score += 110;
+    else if (lang.startsWith('en')) score += 95;
+    else return -100;
+  } else {
+    if (lang.startsWith('sr-rs') || lang.startsWith('sr-latn') || lang === 'sr') score += 120;
+    else if (lang.startsWith('sr')) score += 110;
+    else if (lang.startsWith('cnr') || lang.startsWith('sr-me')) score += 115;
+    else if (lang.startsWith('bs')) score += 75;
+    else if (lang.startsWith('hr')) score += 70;
+    else if (lang.startsWith('sl')) score += 20;
+    else return -100;
+  }
 
-  // Female voice boost / male voice penalty
-  const isFemale = FEMALE_HINTS.some((h) => name.includes(h));
+  const femaleHints = appLang === 'en' ? FEMALE_HINTS_EN : FEMALE_HINTS_SR;
+  const isFemale = femaleHints.some((h) => name.includes(h));
   const isMale = MALE_HINTS.some((h) => name.includes(h));
   if (isFemale && !isMale) score += 45;
   if (isMale) score -= 35;
 
-  // Quality hint
   if (name.includes('google') || name.includes('neural') || name.includes('natural')) score += 12;
 
   return score;
 }
 
-export function getBestSerbianFemaleVoice(): SpeechSynthesisVoice | null {
+export function getBestSerbianFemaleVoice(appLang: AppLang = 'cg'): SpeechSynthesisVoice | null {
   const voices = loadVoices();
   if (voices.length === 0) return null;
 
   if (preferredVoiceURI) {
     const picked = voices.find((v) => v.voiceURI === preferredVoiceURI);
-    if (picked) return picked;
+    if (picked) {
+      const l = picked.lang.toLowerCase();
+      if (appLang === 'en' ? l.startsWith('en') : !l.startsWith('en')) {
+        return picked;
+      }
+    }
   }
 
   const ranked = [...voices]
-    .map((v) => ({ v, s: scoreVoice(v) }))
+    .map((v) => ({ v, s: scoreVoice(v, appLang) }))
     .filter((item) => item.s > -50)
     .sort((a, b) => b.s - a.s);
 
   return ranked[0]?.v ?? null;
 }
 
-export function getAvailableRegionalVoices(): SpeechSynthesisVoice[] {
+export function getAvailableRegionalVoices(appLang: AppLang = 'cg'): SpeechSynthesisVoice[] {
   const voices = loadVoices();
-  const regional = voices.filter((v) => {
+  const filtered = voices.filter((v) => {
     const l = v.lang.toLowerCase();
+    if (appLang === 'en') return l.startsWith('en');
     return l.startsWith('sr') || l.startsWith('hr') || l.startsWith('bs') || l.startsWith('cnr') || l.startsWith('sl');
   });
-  return regional.length > 0 ? regional : voices.slice(0, 12);
+  return filtered.length > 0 ? filtered.slice(0, 14) : voices.slice(0, 12);
 }
 
 export function setPreferredVoiceURI(uri: string | null) {
@@ -147,10 +209,12 @@ export function setPreferredVoiceURI(uri: string | null) {
   }
 }
 
-export function getActiveVoiceLabel(): string {
-  if (!isTtsSupported()) return 'TTS nije podržan u ovom pretraživaču';
-  const v = getBestSerbianFemaleVoice();
-  if (!v) return 'Podrazumijevani glas (sr-RS)';
+export function getActiveVoiceLabel(appLang: AppLang = 'cg'): string {
+  if (!isTtsSupported()) {
+    return appLang === 'en' ? 'TTS is not supported in this browser' : 'TTS nije podržan u ovom pretraživaču';
+  }
+  const v = getBestSerbianFemaleVoice(appLang);
+  if (!v) return appLang === 'en' ? 'Default voice (en-GB)' : 'Podrazumijevani glas (sr-RS)';
   return `${v.name} (${v.lang})`;
 }
 
@@ -170,11 +234,13 @@ export function stopSpeech() {
 export function speakText(
   text: string,
   id = 'default',
-  options?: { rate?: number; pitch?: number }
+  options?: { rate?: number; pitch?: number; lang?: AppLang }
 ) {
   if (!isTtsSupported()) return false;
   const cleaned = text.replace(/\s+/g, ' ').trim();
   if (!cleaned) return false;
+
+  const appLang: AppLang = options?.lang ?? 'cg';
 
   // Toggle off if already reading the exact same item
   if (activeSpeakingId === id && window.speechSynthesis.speaking) {
@@ -185,18 +251,18 @@ export function speakText(
   try {
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(cleaned);
-    const voice = getBestSerbianFemaleVoice();
+    const voice = getBestSerbianFemaleVoice(appLang);
     if (voice) {
       utter.voice = voice;
       utter.lang = voice.lang;
     } else {
-      utter.lang = 'sr-RS';
+      utter.lang = appLang === 'en' ? 'en-GB' : 'sr-RS';
     }
 
-    // Slightly warmer/clearer female-tuned cadence
     const lowerName = (voice?.name ?? '').toLowerCase();
-    const clearlyFemale = FEMALE_HINTS.some((h) => lowerName.includes(h));
-    utter.rate = options?.rate ?? 0.96;
+    const femaleHints = appLang === 'en' ? FEMALE_HINTS_EN : FEMALE_HINTS_SR;
+    const clearlyFemale = femaleHints.some((h) => lowerName.includes(h));
+    utter.rate = options?.rate ?? (appLang === 'en' ? 0.98 : 0.96);
     utter.pitch = options?.pitch ?? (clearlyFemale ? 1.02 : 1.08);
     utter.volume = 1;
 

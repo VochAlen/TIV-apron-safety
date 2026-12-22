@@ -1,9 +1,16 @@
+export type WeatherMode = 'clear' | 'rain' | 'fog' | 'low_vis';
+export type ParkingMode = 'standard' | 'angled_45';
+export type AppLang = 'cg' | 'en';
+
 export interface StoredProgress {
   completedMissions: Record<string, { score: number; completedAt: string }>;
   bestQuizScore: number | null;
   totalQuizAttempts: number;
   soundEnabled: boolean;
   lightingMode: 'day' | 'golden';
+  weatherMode: WeatherMode;
+  parkingMode: ParkingMode;
+  language: AppLang;
 }
 
 const STORAGE_KEY = 'tivat_apron_3d_progress_v1';
@@ -14,19 +21,34 @@ const DEFAULT_PROGRESS: StoredProgress = {
   totalQuizAttempts: 0,
   soundEnabled: true,
   lightingMode: 'day',
+  weatherMode: 'clear',
+  parkingMode: 'angled_45',
+  language: 'cg',
 };
+
+const VALID_WEATHERS: WeatherMode[] = ['clear', 'rain', 'fog', 'low_vis'];
 
 export function loadProgress(): StoredProgress {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_PROGRESS;
     const parsed = JSON.parse(raw) as Partial<StoredProgress>;
+    const weatherMode: WeatherMode =
+      parsed.weatherMode && VALID_WEATHERS.includes(parsed.weatherMode)
+        ? parsed.weatherMode
+        : 'clear';
+    const parkingMode: ParkingMode =
+      parsed.parkingMode === 'standard' ? 'standard' : 'angled_45';
+    const language: AppLang = parsed.language === 'en' ? 'en' : 'cg';
     return {
       completedMissions: parsed.completedMissions ?? {},
       bestQuizScore: typeof parsed.bestQuizScore === 'number' ? parsed.bestQuizScore : null,
       totalQuizAttempts: typeof parsed.totalQuizAttempts === 'number' ? parsed.totalQuizAttempts : 0,
       soundEnabled: typeof parsed.soundEnabled === 'boolean' ? parsed.soundEnabled : true,
       lightingMode: parsed.lightingMode === 'golden' ? 'golden' : 'day',
+      weatherMode,
+      parkingMode,
+      language,
     };
   } catch {
     return DEFAULT_PROGRESS;

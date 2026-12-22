@@ -1,12 +1,17 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
+  ArrowRight,
   Award,
   BookOpen,
   CheckCircle2,
+  CloudFog,
+  CloudRain,
+  EyeOff,
   Gamepad2,
   Home,
+  Plane,
   Play,
-  ArrowRight,
+  Sun,
 } from 'lucide-react';
 import { GameView } from './components/GameView';
 import { GuideView } from './components/GuideView';
@@ -16,22 +21,41 @@ import { QuizView } from './components/QuizView';
 import { TivatAirport3D } from './components/TivatAirport3D';
 import { JET_BLAST_META, MISSIONS, PROCEDURE_META } from './data/procedureData';
 import { apronAudio } from './utils/audio';
-import { clearProgress, loadProgress, saveProgress, StoredProgress } from './utils/progressStore';
+import { getMissionCopy, UI_TEXT } from './utils/i18n';
+import {
+  AppLang,
+  clearProgress,
+  loadProgress,
+  ParkingMode,
+  saveProgress,
+  StoredProgress,
+  WeatherMode,
+} from './utils/progressStore';
 import { stopSpeech } from './utils/tts';
 
 type TabId = 'home' | 'game' | 'guide' | 'quiz';
 
-const TABS: { id: TabId; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-  { id: 'home', label: 'Početna', icon: Home },
-  { id: 'game', label: '3D Igra', icon: Gamepad2 },
-  { id: 'guide', label: 'Priručnik', icon: BookOpen },
-  { id: 'quiz', label: 'Kviz', icon: Award },
+const WEATHER_OPTIONS: { id: WeatherMode; icon: React.ComponentType<{ className?: string }> }[] = [
+  { id: 'clear', icon: Sun },
+  { id: 'rain', icon: CloudRain },
+  { id: 'fog', icon: CloudFog },
+  { id: 'low_vis', icon: EyeOff },
 ];
 
 export default function App() {
   const [tab, setTab] = useState<TabId>('home');
   const [selectedMissionId, setSelectedMissionId] = useState<string>('zones');
   const [progress, setProgress] = useState<StoredProgress>(() => loadProgress());
+
+  const lang = progress.language;
+  const t = UI_TEXT[lang];
+
+  const tabs: { id: TabId; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+    { id: 'home', label: t.nav.home, icon: Home },
+    { id: 'game', label: t.nav.game, icon: Gamepad2 },
+    { id: 'guide', label: t.nav.guide, icon: BookOpen },
+    { id: 'quiz', label: t.nav.quiz, icon: Award },
+  ];
 
   useEffect(() => {
     apronAudio.setEnabled(progress.soundEnabled);
@@ -83,52 +107,94 @@ export default function App() {
     }));
   }, []);
 
+  const handleChangeWeather = useCallback((weatherMode: WeatherMode) => {
+    apronAudio.playClick();
+    setProgress((prev) => ({ ...prev, weatherMode }));
+  }, []);
+
+  const handleChangeParkingMode = useCallback((parkingMode: ParkingMode) => {
+    apronAudio.playClick();
+    setProgress((prev) => ({ ...prev, parkingMode }));
+  }, []);
+
+  const handleChangeLanguage = useCallback((language: AppLang) => {
+    apronAudio.playClick();
+    stopSpeech();
+    setProgress((prev) => ({ ...prev, language }));
+  }, []);
+
   const completedCount = Object.keys(progress.completedMissions).length;
 
   return (
     <div className="flex min-h-dvh flex-col bg-[#F4F7FA] text-[#0E2439]">
       {/* Compact Sticky Top Header (safe-area aware) */}
       <header className="pt-safe sticky top-0 z-40 border-b border-[#0B3B60]/10 bg-white">
-        <div className="mx-auto flex h-13 max-w-7xl items-center justify-between gap-4 px-4">
+        <div className="mx-auto flex h-13 max-w-7xl items-center justify-between gap-2 px-3 sm:gap-4 sm:px-4">
           <button
             type="button"
             onClick={() => setTab('home')}
-            className="font-display shrink-0 whitespace-nowrap text-xl font-bold tracking-tight text-[#0B3B60] active:scale-[0.98]"
+            className="font-display shrink-0 whitespace-nowrap text-lg font-bold tracking-tight text-[#0B3B60] active:scale-[0.98] sm:text-xl"
           >
             Tivat Apron
           </button>
 
           {/* Desktop concise single-line nav links */}
           <nav className="hidden items-center gap-6 md:flex">
-            {TABS.map((t) => (
+            {tabs.map((item) => (
               <button
-                key={t.id}
+                key={item.id}
                 type="button"
                 onClick={() => {
                   apronAudio.playClick();
                   stopSpeech();
-                  setTab(t.id);
+                  setTab(item.id);
                 }}
-                className={`whitespace-nowrap shrink-0 text-sm font-semibold transition-colors ${
-                  tab === t.id
+                className={`shrink-0 whitespace-nowrap text-sm font-semibold transition-colors ${
+                  tab === item.id
                     ? 'text-[#0B3B60] underline decoration-2 underline-offset-8'
                     : 'text-[#475569] hover:text-[#0E2439]'
                 }`}
               >
-                {t.label}
+                {item.label}
               </button>
             ))}
           </nav>
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            {/* Language Switcher: Montenegrin (CG) / English (EN) */}
+            <div
+              role="group"
+              aria-label="Language switcher"
+              className="flex items-center rounded-xl border border-[#CBD5E1] bg-[#F1F5F9] p-0.5"
+            >
+              {(['cg', 'en'] as AppLang[]).map((code) => {
+                const active = lang === code;
+                return (
+                  <button
+                    key={code}
+                    type="button"
+                    onClick={() => handleChangeLanguage(code)}
+                    aria-pressed={active}
+                    className={`min-h-[34px] min-w-[36px] rounded-lg px-2 text-xs font-bold uppercase whitespace-nowrap transition active:scale-[0.96] ${
+                      active
+                        ? 'bg-[#0B3B60] text-white shadow-sm'
+                        : 'text-[#475569] hover:text-[#0E2439]'
+                    }`}
+                  >
+                    {code.toUpperCase()}
+                  </button>
+                );
+              })}
+            </div>
+
             <PWAInstallButton compact />
             <button
               type="button"
               onClick={() => handleLaunchMission(selectedMissionId)}
-              className="flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl bg-[#0B3B60] px-3.5 text-xs font-semibold text-white whitespace-nowrap transition active:scale-[0.98]"
+              className="flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl bg-[#0B3B60] px-3 text-xs font-semibold text-white whitespace-nowrap transition active:scale-[0.98] sm:px-3.5"
             >
               <Play className="h-3.5 w-3.5 shrink-0 fill-current" />
-              <span>Start</span>
+              <span>{t.startBtn}</span>
             </button>
           </div>
         </div>
@@ -141,11 +207,14 @@ export default function App() {
         {tab === 'home' && (
           <div className="pb-24">
             {/* Full-Bleed Live 3D Hero Section */}
-            <section className="relative h-[58dvh] min-h-[410px] max-h-[580px] w-full overflow-hidden bg-[#CDE4F7]">
+            <section className="relative h-[56dvh] min-h-[400px] max-h-[560px] w-full overflow-hidden bg-[#CDE4F7]">
               <div className="absolute inset-0">
                 <TivatAirport3D
                   mode="hero"
                   lightingMode={progress.lightingMode}
+                  weatherMode={progress.weatherMode}
+                  parkingMode={progress.parkingMode}
+                  language={lang}
                   cameraPreset="default"
                 />
               </div>
@@ -157,10 +226,10 @@ export default function App() {
                   {PROCEDURE_META.operator} · {PROCEDURE_META.code} {PROCEDURE_META.edition} · {JET_BLAST_META.code}
                 </p>
                 <h1 className="font-display mt-1.5 max-w-2xl text-[clamp(2rem,4.5vw,3.5rem)] leading-[1.04] font-bold tracking-tight text-white [text-wrap:balance]">
-                  Sigurno voženje vazduhoplova i zaštita od izduvnog mlaza
+                  {t.hero.title}
                 </h1>
                 <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#E2E8F0]">
-                  Interaktivna 3D simulacija za pravila kretanja vozila, signalizaciju, GA režime, zaštitu od jet blast-a i testiranje motora na Aerodromu Tivat.
+                  {t.hero.subtitle}
                 </p>
                 <div className="mt-4 flex flex-wrap items-center gap-3">
                   <button
@@ -169,7 +238,7 @@ export default function App() {
                     className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#F5B400] px-6 text-sm font-bold text-[#0E2439] shadow-lg transition active:scale-[0.98]"
                   >
                     <Play className="h-4 w-4 shrink-0 fill-current" />
-                    <span className="whitespace-nowrap">Započni 3D igru</span>
+                    <span className="whitespace-nowrap">{t.hero.ctaGame}</span>
                   </button>
                   <button
                     type="button"
@@ -179,9 +248,69 @@ export default function App() {
                     }}
                     className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-white/95 px-5 text-sm font-semibold text-[#0B3B60] transition active:scale-[0.98]"
                   >
-                    <span>Priručnik</span>
+                    <span>{t.hero.ctaGuide}</span>
                     <ArrowRight className="h-4 w-4 shrink-0" />
                   </button>
+                </div>
+              </div>
+            </section>
+
+            {/* Quick Live 3D Weather & Parking Angle Control Strip */}
+            <section className="border-b border-[#E2E8F0] bg-[#F8FAFC]">
+              <div className="mx-auto flex max-w-7xl flex-col gap-2.5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+                  <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-[#475569]">
+                    {t.weather.label}
+                  </span>
+                  <div className="flex items-center gap-1">
+                    {WEATHER_OPTIONS.map((w) => {
+                      const Icon = w.icon;
+                      const active = progress.weatherMode === w.id;
+                      return (
+                        <button
+                          key={w.id}
+                          type="button"
+                          onClick={() => handleChangeWeather(w.id)}
+                          aria-pressed={active}
+                          className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold whitespace-nowrap transition active:scale-[0.97] ${
+                            active
+                              ? 'bg-[#0B3B60] text-white'
+                              : 'border border-[#CBD5E1] bg-white text-[#334155]'
+                          }`}
+                        >
+                          <Icon className="h-3.5 w-3.5 shrink-0" />
+                          <span>{t.weather.options[w.id]}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+                  <span className="shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-[#475569]">
+                    <Plane className="h-3.5 w-3.5 shrink-0" />
+                    {t.parking.label}
+                  </span>
+                  <div className="flex items-center gap-1">
+                    {(['angled_45', 'standard'] as ParkingMode[]).map((pm) => {
+                      const active = progress.parkingMode === pm;
+                      return (
+                        <button
+                          key={pm}
+                          type="button"
+                          onClick={() => handleChangeParkingMode(pm)}
+                          aria-pressed={active}
+                          className={`min-h-[40px] shrink-0 rounded-xl px-3 text-xs font-semibold whitespace-nowrap transition active:scale-[0.97] ${
+                            active
+                              ? 'bg-[#0B3B60] text-white'
+                              : 'border border-[#CBD5E1] bg-white text-[#334155]'
+                          }`}
+                        >
+                          {t.parking.options[pm]}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             </section>
@@ -190,28 +319,34 @@ export default function App() {
             <section className="border-b border-[#E2E8F0] bg-white">
               <div className="mx-auto grid max-w-7xl grid-cols-2 divide-x divide-y divide-[#F1F5F9] sm:grid-cols-3 lg:grid-cols-6 lg:divide-y-0">
                 <div className="p-4 sm:p-5">
-                  <div className="font-mono-num text-2xl font-bold text-[#0B3B60]">4,5 m</div>
-                  <div className="mt-0.5 text-xs text-[#475569]">Sigurnosno razdvajanje (Cat C)</div>
+                  <div className="font-mono-num text-2xl font-bold text-[#0B3B60]">
+                    {lang === 'en' ? '4.5 m' : '4,5 m'}
+                  </div>
+                  <div className="mt-0.5 text-xs text-[#475569]">{t.kpi.sepLabel}</div>
                 </div>
                 <div className="p-4 sm:p-5">
                   <div className="font-mono-num text-2xl font-bold text-[#0B3B60]">33–36 m</div>
-                  <div className="mt-0.5 text-xs text-[#475569]">Obavezan parker-signalista</div>
+                  <div className="mt-0.5 text-xs text-[#475569]">{t.kpi.marshalLabel}</div>
                 </div>
                 <div className="p-4 sm:p-5">
-                  <div className="font-mono-num text-2xl font-bold text-[#0B3B60]">Poz. 1–3</div>
-                  <div className="mt-0.5 text-xs text-[#475569]">Slobodna cesta u dolasku</div>
+                  <div className="font-mono-num text-2xl font-bold text-[#0B3B60]">
+                    {lang === 'en' ? 'Std 1–3' : 'Poz. 1–3'}
+                  </div>
+                  <div className="mt-0.5 text-xs text-[#475569]">{t.kpi.arrivalLabel}</div>
                 </div>
                 <div className="p-4 sm:p-5">
                   <div className="font-mono-num text-2xl font-bold text-[#0B3B60]">&lt; 20 m</div>
-                  <div className="mt-0.5 text-xs text-[#475569]">GA sopstveni pogon (G1–G6)</div>
+                  <div className="mt-0.5 text-xs text-[#475569]">{t.kpi.gaLabel}</div>
                 </div>
                 <div className="p-4 sm:p-5">
                   <div className="font-mono-num text-2xl font-bold text-[#C2410C]">0–60 m</div>
-                  <div className="mt-0.5 text-xs text-[#475569]">Jet Blast High Risk (Cat C)</div>
+                  <div className="mt-0.5 text-xs text-[#475569]">{t.kpi.blastLabel}</div>
                 </div>
                 <div className="p-4 sm:p-5">
-                  <div className="font-mono-num text-2xl font-bold text-[#B91C1C]">Poz. 7</div>
-                  <div className="mt-0.5 text-xs text-[#475569]">Jedino mjesto za test motora</div>
+                  <div className="font-mono-num text-2xl font-bold text-[#B91C1C]">
+                    {lang === 'en' ? 'Stand 7' : 'Poz. 7'}
+                  </div>
+                  <div className="mt-0.5 text-xs text-[#475569]">{t.kpi.engineTestLabel}</div>
                 </div>
               </div>
             </section>
@@ -220,16 +355,17 @@ export default function App() {
             <section className="mx-auto max-w-7xl px-4 pt-6 sm:px-6">
               <div className="flex items-baseline justify-between gap-2">
                 <h2 className="font-display text-2xl font-bold text-[#0E2439] sm:text-3xl">
-                  Izaberi misiju
+                  {t.home.chooseMission}
                 </h2>
                 <span className="font-mono-num text-xs font-semibold text-[#475569]">
-                  Završeno {completedCount}/{MISSIONS.length - 1}
+                  {t.home.completedOf(completedCount, MISSIONS.length - 1)}
                 </span>
               </div>
 
               <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {MISSIONS.map((m) => {
                   const done = progress.completedMissions[m.id];
+                  const copy = getMissionCopy(m, lang);
                   return (
                     <button
                       key={m.id}
@@ -240,16 +376,16 @@ export default function App() {
                       <div className="flex w-full items-start justify-between gap-3">
                         <div>
                           <div className="font-mono-num text-xs font-semibold text-[#64748B]">
-                            {m.number} · {m.badgeText}
+                            {m.number} · {copy.badgeText}
                           </div>
-                          <h3 className="mt-1 text-base font-bold text-[#0E2439]">{m.title}</h3>
+                          <h3 className="mt-1 text-base font-bold text-[#0E2439]">{copy.title}</h3>
                         </div>
                         {done && <CheckCircle2 className="h-5 w-5 shrink-0 text-[#15803D]" />}
                       </div>
                       <div className="mt-3 flex w-full items-center justify-between gap-2 text-xs text-[#475569]">
-                        <span className="truncate">{m.subtitle}</span>
+                        <span className="truncate">{copy.subtitle}</span>
                         <span className="shrink-0 font-semibold text-[#0B3B60]">
-                          {done ? `${done.score} bod.` : 'Pokreni →'}
+                          {done ? `${done.score} ${t.home.pointsSuffix}` : t.home.launchMission}
                         </span>
                       </div>
                     </button>
@@ -262,10 +398,10 @@ export default function App() {
             <section className="mx-auto mt-8 max-w-7xl px-4 sm:px-6">
               <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5">
                 <h2 className="font-display text-2xl font-bold text-[#0E2439]">
-                  Namjena i učesnici procedure
+                  {t.home.purposeTitle}
                 </h2>
                 <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#334155]">
-                  Platforma Aerodroma Tivat svojim dimenzijama i orijentacijom parkiranja („nosem ka rulnoj stazi“) stvara izazove u pogledu sigurnosti kretanja i izduvnog mlaza motora (jet blast). Aplikacija objedinjuje procedure <strong>PRO.</strong> i <strong>PRO.03.07</strong> za osoblje Aerodroma Crne Gore (Operativni centar, Prihvat i otprema, Vatrogasno-spasilačka služba, Bezbjednost, Tehnička služba) kao i za Jugopetrol, ketering, Tehničku službu Air Montenegro, JAT Tehniku i ostale organizacije zemaljskog opsluživanja, u koordinaciji sa AKL Tivat.
+                  {t.home.purposeBodyBefore} <strong>PRO.</strong> {t.home.purposeBodyMid} <strong>PRO.03.07</strong> {t.home.purposeBodyAfter}
                 </p>
               </div>
             </section>
@@ -278,17 +414,23 @@ export default function App() {
             completedMissions={progress.completedMissions}
             soundEnabled={progress.soundEnabled}
             lightingMode={progress.lightingMode}
+            weatherMode={progress.weatherMode}
+            parkingMode={progress.parkingMode}
+            language={lang}
             onToggleSound={toggleSound}
             onToggleLighting={toggleLighting}
+            onChangeWeather={handleChangeWeather}
+            onChangeParkingMode={handleChangeParkingMode}
             onCompleteMission={handleCompleteMission}
           />
         )}
 
-        {tab === 'guide' && <GuideView />}
+        {tab === 'guide' && <GuideView language={lang} />}
 
         {tab === 'quiz' && (
           <QuizView
             progress={progress}
+            language={lang}
             onSaveQuizScore={handleSaveQuizScore}
             onResetAll={handleResetAll}
             onLaunchMission={handleLaunchMission}
@@ -298,21 +440,21 @@ export default function App() {
 
       {/* Fixed Mobile-First Bottom Tab Bar (max 4 tabs, >= 44px targets, safe area) */}
       <nav
-        aria-label="Glavna navigacija"
+        aria-label={t.nav.ariaLabel}
         className="pb-safe fixed right-0 bottom-0 left-0 z-40 border-t border-[#0B3B60]/12 bg-white"
       >
         <div className="mx-auto grid h-[60px] max-w-lg grid-cols-4 items-center">
-          {TABS.map((t) => {
-            const Icon = t.icon;
-            const active = tab === t.id;
+          {tabs.map((item) => {
+            const Icon = item.icon;
+            const active = tab === item.id;
             return (
               <button
-                key={t.id}
+                key={item.id}
                 type="button"
                 onClick={() => {
                   apronAudio.playClick();
                   stopSpeech();
-                  setTab(t.id);
+                  setTab(item.id);
                 }}
                 className={`relative flex min-h-[48px] flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition active:scale-[0.96] ${
                   active ? 'text-[#0B3B60]' : 'text-[#64748B]'
@@ -322,7 +464,7 @@ export default function App() {
                   <span className="absolute top-0 h-[3px] w-10 rounded-b-full bg-[#0B3B60]" />
                 )}
                 <Icon className="h-5 w-5 shrink-0" />
-                <span className="whitespace-nowrap">{t.label}</span>
+                <span className="whitespace-nowrap">{item.label}</span>
               </button>
             );
           })}

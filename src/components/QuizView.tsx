@@ -2,11 +2,13 @@ import React, { useEffect, useState } from 'react';
 import { Award, CheckCircle2, RotateCcw, Trash2 } from 'lucide-react';
 import { MISSIONS, QUIZ_QUESTIONS } from '../data/procedureData';
 import { apronAudio } from '../utils/audio';
-import { StoredProgress } from '../utils/progressStore';
+import { getMissionCopy, UI_TEXT } from '../utils/i18n';
+import { AppLang, StoredProgress } from '../utils/progressStore';
 import { SpeakButton } from './SpeakButton';
 
 interface QuizViewProps {
   progress: StoredProgress;
+  language: AppLang;
   onSaveQuizScore: (score: number, total: number) => void;
   onResetAll: () => void;
   onLaunchMission: (missionId: string) => void;
@@ -14,10 +16,12 @@ interface QuizViewProps {
 
 export const QuizView: React.FC<QuizViewProps> = ({
   progress,
+  language,
   onSaveQuizScore,
   onResetAll,
   onLaunchMission,
 }) => {
+  const t = UI_TEXT[language];
   const [loading, setLoading] = useState(true);
   const [step, setStep] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
@@ -27,8 +31,8 @@ export const QuizView: React.FC<QuizViewProps> = ({
 
   // Brief skeleton loading state for polished transition
   useEffect(() => {
-    const t = window.setTimeout(() => setLoading(false), 260);
-    return () => window.clearTimeout(t);
+    const timer = window.setTimeout(() => setLoading(false), 260);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const currentQ = QUIZ_QUESTIONS[step];
@@ -81,28 +85,26 @@ export const QuizView: React.FC<QuizViewProps> = ({
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-5 pb-24">
       <h1 className="font-display text-3xl font-bold tracking-tight text-[#0E2439]">
-        Kviz i napredak
+        {t.quiz.title}
       </h1>
-      <p className="mt-1 text-xs text-[#475569]">
-        Provjeri znanje ključnih pravila procedure Aerodroma Tivat. Rezultati se čuvaju na ovom uređaju.
-      </p>
+      <p className="mt-1 text-xs text-[#475569]">{t.quiz.subtitle}</p>
 
       {/* Summary metrics */}
       <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
         <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4">
-          <div className="text-xs text-[#64748B]">Završene 3D misije</div>
+          <div className="text-xs text-[#64748B]">{t.quiz.doneMissions}</div>
           <div className="font-mono-num mt-1 text-2xl font-bold text-[#0B3B60]">
             {completedCount}/{MISSIONS.length - 1}
           </div>
         </div>
         <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4">
-          <div className="text-xs text-[#64748B]">Najbolji rezultat kviza</div>
+          <div className="text-xs text-[#64748B]">{t.quiz.bestScore}</div>
           <div className="font-mono-num mt-1 text-2xl font-bold text-[#15803D]">
             {progress.bestQuizScore !== null ? `${progress.bestQuizScore}/${QUIZ_QUESTIONS.length}` : '—'}
           </div>
         </div>
         <div className="col-span-2 rounded-2xl border border-[#E2E8F0] bg-white p-4 sm:col-span-1">
-          <div className="text-xs text-[#64748B]">Pokušaji kviza</div>
+          <div className="text-xs text-[#64748B]">{t.quiz.attempts}</div>
           <div className="font-mono-num mt-1 text-2xl font-bold text-[#0E2439]">
             {progress.totalQuizAttempts}
           </div>
@@ -114,8 +116,8 @@ export const QuizView: React.FC<QuizViewProps> = ({
         {!finished ? (
           <>
             <div className="flex items-center justify-between text-xs font-medium text-[#64748B]">
-              <span>Pitanje {step + 1} od {QUIZ_QUESTIONS.length}</span>
-              <span className="font-mono-num">{correctCount} tačnih</span>
+              <span>{t.quiz.questionOf(step + 1, QUIZ_QUESTIONS.length)}</span>
+              <span className="font-mono-num">{t.quiz.correctCount(correctCount)}</span>
             </div>
             <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
               <div
@@ -132,7 +134,8 @@ export const QuizView: React.FC<QuizViewProps> = ({
                 id={`quiz_q_${currentQ.id}`}
                 text={`${currentQ.question} ${currentQ.options.map((o, i) => `${i + 1}: ${o}.`).join(' ')}`}
                 compact
-                label="Pročitaj pitanje"
+                label={t.quiz.readQuestion}
+                lang={language}
               />
             </div>
 
@@ -166,14 +169,20 @@ export const QuizView: React.FC<QuizViewProps> = ({
                   <p className="text-xs leading-relaxed text-[#334155]">
                     {currentQ.explanation}
                   </p>
-                  <SpeakButton id={`quiz_exp_${currentQ.id}`} text={currentQ.explanation} compact label="Pročitaj objašnjenje" />
+                  <SpeakButton
+                    id={`quiz_exp_${currentQ.id}`}
+                    text={currentQ.explanation}
+                    compact
+                    label={t.quiz.readExplanation}
+                    lang={language}
+                  />
                 </div>
                 <button
                   type="button"
                   onClick={next}
                   className="min-h-[48px] w-full rounded-xl bg-[#0B3B60] text-sm font-semibold text-white active:scale-[0.98]"
                 >
-                  {step + 1 < QUIZ_QUESTIONS.length ? 'Sljedeće pitanje' : 'Prikaži rezultat'}
+                  {step + 1 < QUIZ_QUESTIONS.length ? t.quiz.nextQuestion : t.quiz.showResults}
                 </button>
               </div>
             )}
@@ -182,12 +191,10 @@ export const QuizView: React.FC<QuizViewProps> = ({
           <div className="flex flex-col items-center py-4 text-center">
             <Award className="h-12 w-12 text-[#0B3B60]" />
             <h2 className="font-display mt-3 text-3xl font-bold text-[#0E2439]">
-              Rezultat: {correctCount}/{QUIZ_QUESTIONS.length}
+              {t.quiz.resultTitle(correctCount, QUIZ_QUESTIONS.length)}
             </h2>
             <p className="mt-1.5 max-w-sm text-sm text-[#475569]">
-              {correctCount >= 7
-                ? 'Odlično poznavanje procedure sigurnog voženja na platformi Aerodroma Tivat.'
-                : 'Preporučujemo kratko ponavljanje 3D misija i priručnika za potpunu sigurnost.'}
+              {correctCount >= 7 ? t.quiz.resultGood : t.quiz.resultReview}
             </p>
             <button
               type="button"
@@ -195,7 +202,7 @@ export const QuizView: React.FC<QuizViewProps> = ({
               className="mt-5 inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-[#0B3B60] px-6 text-sm font-semibold text-white active:scale-[0.98]"
             >
               <RotateCcw className="h-4 w-4" />
-              <span>Ponovi kviz</span>
+              <span>{t.quiz.retryQuiz}</span>
             </button>
           </div>
         )}
@@ -204,7 +211,7 @@ export const QuizView: React.FC<QuizViewProps> = ({
       {/* Mission Completion Checklist */}
       <div className="mt-6 rounded-2xl border border-[#E2E8F0] bg-white p-4">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="font-display text-xl font-bold text-[#0E2439]">Status 3D trening misija</h3>
+          <h3 className="font-display text-xl font-bold text-[#0E2439]">{t.quiz.missionStatus}</h3>
           {completedCount > 0 || progress.totalQuizAttempts > 0 ? (
             <button
               type="button"
@@ -212,13 +219,14 @@ export const QuizView: React.FC<QuizViewProps> = ({
               className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-[#B91C1C] active:scale-[0.98]"
             >
               <Trash2 className="h-3.5 w-3.5" />
-              <span>Resetuj</span>
+              <span>{t.quiz.reset}</span>
             </button>
           ) : null}
         </div>
         <div className="mt-3 divide-y divide-[#F1F5F9]">
           {MISSIONS.slice(0, -1).map((m) => {
             const done = progress.completedMissions[m.id];
+            const copy = getMissionCopy(m, language);
             return (
               <button
                 key={m.id}
@@ -228,9 +236,9 @@ export const QuizView: React.FC<QuizViewProps> = ({
               >
                 <div className="min-w-0">
                   <div className="text-sm font-semibold text-[#0E2439]">
-                    {m.number}. {m.title}
+                    {m.number}. {copy.title}
                   </div>
-                  <div className="text-xs text-[#64748B] truncate">{m.subtitle}</div>
+                  <div className="text-xs text-[#64748B] truncate">{copy.subtitle}</div>
                 </div>
                 {done ? (
                   <span className="flex shrink-0 items-center gap-1 font-mono-num text-xs font-semibold text-[#15803D]">
@@ -238,7 +246,7 @@ export const QuizView: React.FC<QuizViewProps> = ({
                     {done.score}
                   </span>
                 ) : (
-                  <span className="shrink-0 text-xs font-semibold text-[#0B3B60]">Igraj →</span>
+                  <span className="shrink-0 text-xs font-semibold text-[#0B3B60]">{t.quiz.playArrow}</span>
                 )}
               </button>
             );
@@ -250,17 +258,15 @@ export const QuizView: React.FC<QuizViewProps> = ({
       {confirmReset && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#0E2439]/60 sm:items-center sm:p-4">
           <div className="animate-sheet-up w-full max-w-sm rounded-t-3xl bg-white p-6 pb-8 shadow-2xl sm:rounded-2xl pb-safe">
-            <h3 className="font-display text-2xl font-bold text-[#0E2439]">Obrisati sav napredak?</h3>
-            <p className="mt-2 text-sm text-[#475569]">
-              Svi lokalno sačuvani rezultati 3D misija i kviza biće resetovani.
-            </p>
+            <h3 className="font-display text-2xl font-bold text-[#0E2439]">{t.quiz.resetTitle}</h3>
+            <p className="mt-2 text-sm text-[#475569]">{t.quiz.resetBody}</p>
             <div className="mt-5 grid grid-cols-2 gap-2.5">
               <button
                 type="button"
                 onClick={() => setConfirmReset(false)}
                 className="min-h-[48px] rounded-xl bg-[#F1F5F9] text-sm font-semibold text-[#0E2439] active:scale-[0.98]"
               >
-                Otkaži
+                {t.quiz.cancel}
               </button>
               <button
                 type="button"
@@ -271,7 +277,7 @@ export const QuizView: React.FC<QuizViewProps> = ({
                 }}
                 className="min-h-[48px] rounded-xl bg-[#DC2626] text-sm font-semibold text-white active:scale-[0.98]"
               >
-                Obriši
+                {t.quiz.confirmDelete}
               </button>
             </div>
           </div>

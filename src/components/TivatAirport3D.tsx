@@ -35,6 +35,9 @@ import {
   createLabelSprite,
 } from '../three/textures';
 
+import { AppLang, ParkingMode, WeatherMode } from '../utils/progressStore';
+import { UI_TEXT } from '../utils/i18n';
+
 export type SceneMode =
   | 'hero'
   | 'zones'
@@ -57,6 +60,9 @@ export interface DriveInput {
 export interface SceneStateProps {
   mode: SceneMode;
   lightingMode: 'day' | 'golden';
+  weatherMode?: WeatherMode;
+  parkingMode?: ParkingMode;
+  language?: AppLang;
   cameraPreset: CameraPreset;
   // Zones mission
   activeZoneId?: string | null;
@@ -366,15 +372,80 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
       '6': [0x0b3b60, 0x2aa9e0],
     };
 
+    // 45° angled lead-out guidelines on stands 1–6 (nose pointing SE toward TWY B / RWY 14/32)
+    const parking45Guides = new THREE.Group();
+    const guideLineMat = new THREE.MeshBasicMaterial({
+      color: 0xfacc15,
+      transparent: true,
+      opacity: 0.72,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    });
+    const guideBarGeo = new THREE.PlaneGeometry(0.32, 3.2);
+    const guideTickGeo = new THREE.PlaneGeometry(2.8, 0.36);
+
     ['1', '2', '3', '4', '5', '6'].forEach((sid) => {
       const spec = MAIN_STANDS.find((s) => s.id === sid)!;
       const [liv, acc] = liveryPalette[sid];
       const ac = createAirliner(liv, acc, 0.35);
       ac.group.position.set(spec.x, 0, spec.z - 2.5);
-      ac.group.rotation.y = Math.PI; // Nose facing Terminal/Service Road (-Z)
+      const initialRotY = (stateRef.current.parkingMode ?? 'angled_45') === 'angled_45' ? Math.PI / 4 : Math.PI;
+      ac.group.rotation.y = initialRotY;
       scene.add(ac.group);
       parkedAirliners[sid] = ac;
+
+      const g = new THREE.Group();
+      g.position.set(spec.x, 0.11, spec.z - 2.5);
+      g.rotation.y = Math.PI / 4;
+      for (let k = 0; k < 4; k++) {
+        const dash = new THREE.Mesh(guideBarGeo, guideLineMat);
+        dash.rotation.x = -Math.PI / 2;
+        dash.position.set(0, 0, 4.2 + k * 4.4);
+        g.add(dash);
+      }
+      const stopTick = new THREE.Mesh(guideTickGeo, guideLineMat);
+      stopTick.rotation.x = -Math.PI / 2;
+      stopTick.position.set(0, 0, 1.8);
+      g.add(stopTick);
+      parking45Guides.add(g);
     });
+    parking45Guides.visible = (stateRef.current.parkingMode ?? 'angled_45') === 'angled_45';
+    scene.add(parking45Guides);
+
+    // Lightweight animated 3D Rain / Drizzle streaks (zero per-frame allocations)
+    const RAIN_COUNT = 460;
+    const rainPositions = new Float32Array(RAIN_COUNT * 6);
+    const rainSpeeds = new Float32Array(RAIN_COUNT);
+    for (let i = 0; i < RAIN_COUNT; i++) {
+      const rx = (Math.random() - 0.5) * 260;
+      const ry = Math.random() * 58;
+      const rz = (Math.random() - 0.5) * 145 + 6;
+      const len = 1.9 + Math.random() * 1.4;
+      const slant = 0.55;
+      const base = i * 6;
+      rainPositions[base] = rx;
+      rainPositions[base + 1] = ry;
+      rainPositions[base + 2] = rz;
+      rainPositions[base + 3] = rx + slant;
+      rainPositions[base + 4] = ry - len;
+      rainPositions[base + 5] = rz + 0.18;
+      rainSpeeds[i] = 36 + Math.random() * 20;
+    }
+    const rainGeo = new THREE.BufferGeometry();
+    const rainAttr = new THREE.BufferAttribute(rainPositions, 3);
+    rainGeo.setAttribute('position', rainAttr);
+    const rainMat = new THREE.LineBasicMaterial({
+      color: 0xdbeafe,
+      transparent: true,
+      opacity: 0.48,
+      depthWrite: false,
+    });
+    const rainLines = new THREE.LineSegments(rainGeo, rainMat);
+    rainLines.visible = false;
+    rainLines.frustumCulled = false;
+    scene.add(rainLines);
 
     // Active Taxi / Arrival hero airliner
     const heroJet = createAirliner(0x0b3b60, 0x2aa9e0, 0.36);
@@ -652,26 +723,108 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
       frameId = window.setTimeout(poll, 5);
     }
 
-    function applyLighting(mode: 'day' | 'golden') {
-      if (mode === 'golden') {
-        scene.background = new THREE.Color(0xf2c69c);
-        (scene.fog as THREE.Fog).color.set(0xf2c69c);
-        sunLight.color.set(0xffbe7b);
+    const _bgColor = new THREE.Color(0xcde4f7);
+    const _fogColor = new THREE.Color(0xcde4f7);
+    const _sunColor = new THREE.Color(0xfff1d6);
+    const _hemiSky = new THREE.Color(0xcbe8ff);
+    const _hemiGround = new THREE.Color(0x6b7c5e);
+
+    function applyAtmosphere(mode: 'day' | 'golden', weather: WeatherMode): number {
+      const fog = scene.fog as THREE.Fog;
+      let beaconMult = 1.0;
+
+      if (weather === 'rain') {
+        _bgColor.set(mode === 'golden' ? 0x6b7888 : 0x7d92a6);
+        _fogColor.set(mode === 'golden' ? 0x6b7888 : 0x7d92a6);
+        fog.near = 85;
+        fog.far = 225;
+        _sunColor.set(mode === 'golden' ? 0xcbd5e1 : 0xe2e8f0);
+        sunLight.intensity = 1.05;
+        sunLight.position.set(-55, 80, 45);
+        _hemiSky.set(0x94a3b8);
+        _hemiGround.set(0x334155);
+        hemi.intensity = 0.95;
+        groundMat.roughness = 0.34;
+        groundMat.metalness = 0.22;
+        renderer.toneMappingExposure = 1.02;
+        rainLines.visible = true;
+        rainMat.opacity = 0.52;
+        beaconMult = 1.45;
+      } else if (weather === 'fog') {
+        _bgColor.set(mode === 'golden' ? 0xe5dcd0 : 0xdbe4ec);
+        _fogColor.set(mode === 'golden' ? 0xe5dcd0 : 0xdbe4ec);
+        fog.near = 28;
+        fog.far = 122;
+        _sunColor.set(mode === 'golden' ? 0xfde6c4 : 0xf1f5f9);
+        sunLight.intensity = 0.85;
+        sunLight.position.set(-60, 75, 50);
+        _hemiSky.set(0xe2e8f0);
+        _hemiGround.set(0x64748b);
+        hemi.intensity = 1.18;
+        groundMat.roughness = 0.78;
+        groundMat.metalness = 0.05;
+        renderer.toneMappingExposure = 1.04;
+        rainLines.visible = false;
+        beaconMult = 1.55;
+      } else if (weather === 'low_vis') {
+        _bgColor.set(mode === 'golden' ? 0x7e8a98 : 0x8ea0b2);
+        _fogColor.set(mode === 'golden' ? 0x7e8a98 : 0x8ea0b2);
+        fog.near = 18;
+        fog.far = 82;
+        _sunColor.set(0xcbd5e1);
+        sunLight.intensity = 0.65;
+        sunLight.position.set(-50, 60, 40);
+        _hemiSky.set(0x94a3b8);
+        _hemiGround.set(0x334155);
+        hemi.intensity = 0.88;
+        groundMat.roughness = 0.56;
+        groundMat.metalness = 0.12;
+        renderer.toneMappingExposure = 0.96;
+        rainLines.visible = true;
+        rainMat.opacity = 0.24;
+        beaconMult = 2.05;
+      } else if (mode === 'golden') {
+        _bgColor.set(0xf2c69c);
+        _fogColor.set(0xf2c69c);
+        fog.near = 145;
+        fog.far = 390;
+        _sunColor.set(0xffbe7b);
         sunLight.intensity = 1.9;
         sunLight.position.set(-115, 38, 45);
-        hemi.color.set(0xffd7b0);
-        hemi.groundColor.set(0x475569);
+        _hemiSky.set(0xffd7b0);
+        _hemiGround.set(0x475569);
         hemi.intensity = 0.72;
+        groundMat.roughness = 0.9;
+        groundMat.metalness = 0.03;
+        renderer.toneMappingExposure = 1.08;
+        rainLines.visible = false;
       } else {
-        scene.background = new THREE.Color(0xcde4f7);
-        (scene.fog as THREE.Fog).color.set(0xcde4f7);
-        sunLight.color.set(0xfff1d6);
+        _bgColor.set(0xcde4f7);
+        _fogColor.set(0xcde4f7);
+        fog.near = 155;
+        fog.far = 420;
+        _sunColor.set(0xfff1d6);
         sunLight.intensity = 2.05;
         sunLight.position.set(-70, 95, 55);
-        hemi.color.set(0xcbe8ff);
-        hemi.groundColor.set(0x6b7c5e);
+        _hemiSky.set(0xcbe8ff);
+        _hemiGround.set(0x6b7c5e);
         hemi.intensity = 0.95;
+        groundMat.roughness = 0.92;
+        groundMat.metalness = 0.02;
+        renderer.toneMappingExposure = 1.08;
+        rainLines.visible = false;
       }
+
+      if (scene.background instanceof THREE.Color) {
+        scene.background.copy(_bgColor);
+      } else {
+        scene.background = _bgColor.clone();
+      }
+      fog.color.copy(_fogColor);
+      sunLight.color.copy(_sunColor);
+      hemi.color.copy(_hemiSky);
+      hemi.groundColor.copy(_hemiGround);
+      return beaconMult;
     }
 
     function tick() {
@@ -682,16 +835,47 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
       elapsed += dt;
 
       const s = stateRef.current;
-      applyLighting(s.lightingMode);
+      const weather: WeatherMode = s.weatherMode ?? 'clear';
+      const parkingMode: ParkingMode = s.parkingMode ?? 'angled_45';
+      const beaconMult = applyAtmosphere(s.lightingMode, weather);
 
-      // Beacon pulses
-      const beaconGlow = 0.4 + Math.pow(Math.sin(elapsed * 7), 4) * 2.2;
-      (followMe.lightbar.material as THREE.MeshStandardMaterial).emissiveIntensity = 0.5 + beaconGlow * 0.55;
-      (heroJet.beacon.material as THREE.MeshStandardMaterial).emissiveIntensity = beaconGlow;
+      // Animate falling rain / drizzle streaks when active
+      if (rainLines.visible) {
+        const arr = rainAttr.array as Float32Array;
+        const speedFactor = weather === 'rain' ? 1.0 : 0.42;
+        for (let i = 0; i < RAIN_COUNT; i++) {
+          const base = i * 6;
+          const dy = rainSpeeds[i] * speedFactor * dt;
+          const dx = 7.5 * speedFactor * dt;
+          arr[base] += dx;
+          arr[base + 1] -= dy;
+          arr[base + 3] += dx;
+          arr[base + 4] -= dy;
+          if (arr[base + 1] < 0) {
+            const len = 1.9 + (i % 5) * 0.28;
+            const nx = ((i * 37.3 + elapsed * 13) % 260) - 130;
+            arr[base] = nx;
+            arr[base + 1] = 56;
+            arr[base + 3] = nx + 0.55;
+            arr[base + 4] = 56 - len;
+          }
+        }
+        rainAttr.needsUpdate = true;
+      }
+
+      // Smoothly orient parked aircraft between 45° (nose toward RWY/TWY) and standard (facing terminal)
+      const targetParkYaw = parkingMode === 'angled_45' ? Math.PI / 4 : Math.PI;
+      parking45Guides.visible = parkingMode === 'angled_45';
       Object.values(parkedAirliners).forEach((ac, idx) => {
-        const b = 0.3 + Math.pow(Math.sin(elapsed * 5 + idx), 4) * 1.6;
+        ac.group.rotation.y = THREE.MathUtils.damp(ac.group.rotation.y, targetParkYaw, 5.0, dt);
+        const b = (0.3 + Math.pow(Math.sin(elapsed * 5 + idx), 4) * 1.6) * beaconMult;
         (ac.beacon.material as THREE.MeshStandardMaterial).emissiveIntensity = b;
       });
+
+      // Beacon pulses
+      const beaconGlow = (0.4 + Math.pow(Math.sin(elapsed * 7), 4) * 2.2) * beaconMult;
+      (followMe.lightbar.material as THREE.MeshStandardMaterial).emissiveIntensity = (0.5 + beaconGlow * 0.55);
+      (heroJet.beacon.material as THREE.MeshStandardMaterial).emissiveIntensity = beaconGlow;
 
       // Reset mode-specific visibility before applying active mode rules
       Object.values(zoneOverlays).forEach((m) => {
@@ -979,8 +1163,9 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
       } else if (s.mode === 'jet_blast') {
         const focusId = s.jetBlastFocusStand ?? '2';
         const st = MAIN_STANDS.find((item) => item.id === focusId) ?? MAIN_STANDS[6];
+        const jbYaw = parkingMode === 'angled_45' ? Math.PI / 4 : 0;
         heroJet.group.position.set(st.x, 0, st.z - 2.5);
-        heroJet.group.rotation.y = 0; // Nose facing south (+Z) -> blast goes straight north (-Z) toward Service Road!
+        heroJet.group.rotation.y = jbYaw;
 
         // Show deflector vs no-deflector rings across Stands 1..7
         MAIN_STANDS.forEach((item) => {
@@ -999,7 +1184,7 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
         // Show Code C Jet Blast Hazard Zone behind focus aircraft
         jetBlastHandle.group.visible = true;
         jetBlastHandle.group.position.set(st.x, 0, st.z - 2.5);
-        jetBlastHandle.group.rotation.y = 0;
+        jetBlastHandle.group.rotation.y = jbYaw;
         jetBlastHandle.plumes.forEach((p) => {
           const cycle = (elapsed * 1.7 + (p.userData.offset as number)) % 1;
           p.position.z = (p.userData.baseZ as number) - cycle * 15;
@@ -1178,14 +1363,23 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
       apronTex.dispose();
       checkeredTex.dispose();
       hatchTex.dispose();
+      rainGeo.dispose();
+      rainMat.dispose();
+      guideBarGeo.dispose();
+      guideTickGeo.dispose();
+      guideLineMat.dispose();
       renderer.dispose();
     };
   }, []);
 
+  const lang: AppLang = props.language ?? 'cg';
+  const t = UI_TEXT[lang];
+  const weather: WeatherMode = props.weatherMode ?? 'clear';
+
   if (webglError) {
     return (
       <div className="flex h-full w-full flex-col items-center justify-center bg-[#DCE8F2] p-6 text-center text-[#0E2439]">
-        <p className="font-display text-2xl font-bold">3D scena nije dostupna</p>
+        <p className="font-display text-2xl font-bold">{t.game.webglUnavailable}</p>
         <p className="mt-2 max-w-sm text-sm text-[#38516A]">{webglError}</p>
       </div>
     );
@@ -1196,72 +1390,92 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
       {!sceneReady && (
         <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[#CDE4F7]">
           <div className="h-10 w-10 animate-spin rounded-full border-4 border-[#0B3B60]/20 border-t-[#0B3B60]" />
-          <p className="text-sm font-medium text-[#0B3B60]">Učitavanje 3D platforme Tivat...</p>
+          <p className="text-sm font-medium text-[#0B3B60]">{t.game.loading3d}</p>
         </div>
       )}
       <div ref={mountRef} className="h-full w-full touch-none" aria-label="3D prikaz platforme Aerodroma Tivat" />
-      {/* Subtle compact legend for Zones & Jet Blast modes */}
-      {props.mode === 'zones' && (
-        <div className="pointer-events-none absolute top-3 left-3 flex flex-col gap-1 rounded-xl bg-[#0E2439]/85 px-3 py-2 text-[11px] font-medium text-white shadow">
-          {(['free', 'oc', 'kl'] as ZoneAuthority[]).map((a) => {
-            const z = ZONES.find((item) => item.authority === a)!;
-            return (
-              <div key={a} className="flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: z.colorHex }} />
-                <span>{z.authorityLabel}</span>
+      {/* Top-left overlay stack (never overlaps) */}
+      {(() => {
+        const showWeatherBadge = weather !== 'clear' && props.mode !== 'hero' && props.mode !== 'free_drive';
+        const showLegend = props.mode === 'zones' || props.mode === 'jet_blast' || props.mode === 'toga_blast';
+        if (!showWeatherBadge && !showLegend) return null;
+        return (
+        <div className="pointer-events-none absolute top-3 left-3 z-10 flex flex-col items-start gap-1.5">
+          {showWeatherBadge && (
+            <div className="rounded-lg bg-[#0E2439]/90 px-2.5 py-1 text-[11px] font-semibold text-white shadow">
+              {t.weather.badge[weather]}
+            </div>
+          )}
+          {props.mode === 'zones' && (
+            <div className="flex flex-col gap-1 rounded-xl bg-[#0E2439]/85 px-3 py-2 text-[11px] font-medium text-white shadow">
+              {(['free', 'oc', 'kl'] as ZoneAuthority[]).map((a) => {
+                const z = ZONES.find((item) => item.authority === a)!;
+                const authText =
+                  a === 'free'
+                    ? t.game.authFree
+                    : a === 'oc'
+                    ? t.game.authOc
+                    : t.game.authKl;
+                return (
+                  <div key={a} className="flex items-center gap-2">
+                    <span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: z.colorHex }} />
+                    <span>{lang === 'en' ? authText : z.authorityLabel}</span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          {props.mode === 'jet_blast' && (
+            <div className="flex flex-col gap-1 rounded-xl bg-[#0E2439]/85 px-3 py-2 text-[11px] font-medium text-white shadow">
+              <div className="flex items-center gap-2">
+                <span className="h-2.5 w-2.5 rounded-sm bg-[#22C55E]" />
+                <span>{lang === 'en' ? 'Deflector: stands 4, 5, 6' : 'Deflektor: poz. 4, 5, 6'}</span>
               </div>
-            );
-          })}
+              <div className="flex items-center gap-2">
+                <span className="h-2.5 w-2.5 rounded-sm bg-[#EF4444]" />
+                <span>{lang === 'en' ? 'No deflector: 1, 2, 3, 7' : 'Bez deflektora: 1, 2, 3, 7'}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="h-2.5 w-2.5 rounded-sm bg-[#F59E0B]" />
+                <span>Caution (60–100 m)</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="h-2.5 w-2.5 rounded-sm bg-[#38BDF8]" />
+                <span>Intake (7.5–15 m)</span>
+              </div>
+            </div>
+          )}
+          {props.mode === 'toga_blast' && (
+            <div className="flex flex-col gap-1 rounded-xl bg-[#0E2439]/90 px-3 py-2 text-[11px] font-medium text-white shadow">
+              <div className="flex items-center gap-2">
+                <span className="h-2.5 w-2.5 rounded-sm bg-[#0EA5E9]" />
+                <span>{lang === 'en' ? 'Intake: 7.5–15 m ahead' : 'Intake: 7,5–15 m ispred'}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="h-2.5 w-2.5 rounded-sm bg-[#FACC15]" />
+                <span>{lang === 'en' ? 'Side: 7.5 m lateral' : 'Bočna: 7,5 m sa strane'}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="h-2.5 w-2.5 rounded-sm bg-[#EF4444]" />
+                <span>High Risk: 0–60 m</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="h-2.5 w-2.5 rounded-sm bg-[#F59E0B]" />
+                <span>Caution: 60–100 m</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="h-2.5 w-2.5 rounded-sm bg-[#C2410C]" />
+                <span>TO/GA: 100–180 m</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="h-2.5 w-2.5 rounded-sm bg-[#16A34A]" />
+                <span>{lang === 'en' ? 'Safe: > 180 m' : 'Sigurno: > 180 m'}</span>
+              </div>
+            </div>
+          )}
         </div>
-      )}
-      {props.mode === 'jet_blast' && (
-        <div className="pointer-events-none absolute top-3 left-3 flex flex-col gap-1 rounded-xl bg-[#0E2439]/85 px-3 py-2 text-[11px] font-medium text-white shadow">
-          <div className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-sm bg-[#22C55E]" />
-            <span>Deflektor: poz. 4, 5, 6</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-sm bg-[#EF4444]" />
-            <span>Bez deflektora: 1, 2, 3, 7</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-sm bg-[#F59E0B]" />
-            <span>Caution (60–100 m)</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-sm bg-[#38BDF8]" />
-            <span>Intake (7,5–15 m)</span>
-          </div>
-        </div>
-      )}
-      {props.mode === 'toga_blast' && (
-        <div className="pointer-events-none absolute top-3 left-3 flex flex-col gap-1 rounded-xl bg-[#0E2439]/90 px-3 py-2 text-[11px] font-medium text-white shadow">
-          <div className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-sm bg-[#0EA5E9]" />
-            <span>Intake: 7,5–15 m ispred</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-sm bg-[#FACC15]" />
-            <span>Bočna: 7,5 m sa strane</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-sm bg-[#EF4444]" />
-            <span>High Risk: 0–60 m</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-sm bg-[#F59E0B]" />
-            <span>Caution: 60–100 m</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-sm bg-[#C2410C]" />
-            <span>TO/GA: 100–180 m</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-sm bg-[#16A34A]" />
-            <span>Sigurno: &gt; 180 m</span>
-          </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 };

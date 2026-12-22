@@ -17,6 +17,8 @@ import {
   WIDE_NARROWBODY_TYPES,
   ZONES,
 } from '../data/procedureData';
+import { UI_TEXT } from '../utils/i18n';
+import type { AppLang } from '../utils/progressStore';
 import {
   getActiveVoiceLabel,
   getAvailableRegionalVoices,
@@ -31,22 +33,19 @@ import { SpeakButton } from './SpeakButton';
 
 type FilterCat = 'sve' | 'zone' | 'odlazak' | 'dolazak' | 'ga' | 'jet_blast' | 'odgovornosti';
 
-const FILTERS: { id: FilterCat; label: string }[] = [
-  { id: 'sve', label: 'Sve' },
-  { id: 'zone', label: 'Zone' },
-  { id: 'odlazak', label: 'Odlazak' },
-  { id: 'dolazak', label: 'Dolazak' },
-  { id: 'ga', label: 'GA platforma' },
-  { id: 'jet_blast', label: 'Jet blast' },
-  { id: 'odgovornosti', label: 'Uloge' },
-];
+const FILTER_IDS: FilterCat[] = ['sve', 'zone', 'odlazak', 'dolazak', 'ga', 'jet_blast', 'odgovornosti'];
 
-export const GuideView: React.FC = () => {
+interface GuideViewProps {
+  language: AppLang;
+}
+
+export const GuideView: React.FC<GuideViewProps> = ({ language }) => {
+  const t = UI_TEXT[language];
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<FilterCat>('sve');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showVoiceSheet, setShowVoiceSheet] = useState(false);
-  const [activeVoiceLabel, setActiveVoiceLabel] = useState(() => getActiveVoiceLabel());
+  const [activeVoiceLabel, setActiveVoiceLabel] = useState(() => getActiveVoiceLabel(language));
   const ttsSupported = isTtsSupported();
 
   const filtered = useMemo(() => {
@@ -72,7 +71,7 @@ export const GuideView: React.FC = () => {
             {PROCEDURE_META.code} {PROCEDURE_META.edition} · {JET_BLAST_META.code} · {PARKING_CHART_META.code}
           </p>
           <h1 className="font-display text-3xl font-bold tracking-tight text-[#0E2439]">
-            Priručnik procedura
+            {t.guide.title}
           </h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -101,19 +100,19 @@ export const GuideView: React.FC = () => {
             className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#93C5FD] bg-[#EFF6FF] px-3 text-xs font-semibold text-[#1E40AF] transition active:scale-[0.98]"
           >
             <FileText className="h-4 w-4 shrink-0" />
-            <span className="whitespace-nowrap">Karta LYTV</span>
+            <span className="whitespace-nowrap">{language === 'en' ? 'LYTV Chart' : 'Karta LYTV'}</span>
           </a>
           {ttsSupported && (
             <button
               type="button"
               onClick={() => {
-                setActiveVoiceLabel(getActiveVoiceLabel());
+                setActiveVoiceLabel(getActiveVoiceLabel(language));
                 setShowVoiceSheet(true);
               }}
               className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#0B3B60] px-3 text-xs font-semibold text-white transition active:scale-[0.98]"
             >
               <Volume2 className="h-4 w-4 shrink-0" />
-              <span className="whitespace-nowrap">Glas (SR)</span>
+              <span className="whitespace-nowrap">{t.guide.voiceBtn}</span>
             </button>
           )}
         </div>
@@ -126,23 +125,23 @@ export const GuideView: React.FC = () => {
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Pretraži pravila, pozicije, 4,5 m, GA1..."
+          placeholder={t.guide.searchPlaceholder}
           className="min-h-[48px] w-full rounded-xl border border-[#CBD5E1] bg-white pr-4 pl-10 text-base text-[#0E2439] placeholder:text-[#64748B] focus:border-[#0B3B60] focus:outline-none"
         />
       </div>
 
       {/* Filter Segmented Row */}
       <div className="no-scrollbar mt-3 flex items-center gap-2 overflow-x-auto pb-1">
-        {FILTERS.map((f) => (
+        {FILTER_IDS.map((id) => (
           <button
-            key={f.id}
+            key={id}
             type="button"
-            onClick={() => setFilter(f.id)}
+            onClick={() => setFilter(id)}
             className={`min-h-[44px] shrink-0 rounded-xl px-3.5 text-xs font-semibold transition active:scale-[0.98] ${
-              filter === f.id ? 'bg-[#0B3B60] text-white' : 'bg-white text-[#334155] border border-[#E2E8F0]'
+              filter === id ? 'bg-[#0B3B60] text-white' : 'bg-white text-[#334155] border border-[#E2E8F0]'
             }`}
           >
-            {f.label}
+            {t.guide.filters[id]}
           </button>
         ))}
       </div>
@@ -478,7 +477,8 @@ export const GuideView: React.FC = () => {
               <SpeakButton
                 id={`section_${activeSection.id}`}
                 text={`${activeSection.title}. ${activeSection.highlight ? activeSection.highlight + '. ' : ''}${activeSection.details.join(' ')}`}
-                label="Čitaj poglavlje (SR)"
+                label={t.guide.readChapter}
+                lang={language}
               />
             </div>
             {activeSection.highlight && (
@@ -501,46 +501,39 @@ export const GuideView: React.FC = () => {
               }}
               className="mt-5 min-h-[48px] w-full rounded-xl bg-[#0B3B60] text-sm font-semibold text-white active:scale-[0.98]"
             >
-              Zatvori
+              {t.guide.close}
             </button>
           </div>
         </div>
       )}
 
-      {/* Voice Selector Bottom Sheet (Web Speech API — Serbian Female Voice) */}
+      {/* Voice Selector Bottom Sheet (Web Speech API — CG/EN Female Voice) */}
       {showVoiceSheet && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#0E2439]/60 sm:items-center sm:p-4">
           <div className="animate-sheet-up max-h-[82dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 pb-8 shadow-2xl sm:rounded-2xl pb-safe">
             <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-[#CBD5E1] sm:hidden" />
             <div className="flex items-center justify-between gap-2">
-              <h3 className="font-display text-2xl font-bold text-[#0E2439]">Glas za čitanje (Web Speech API)</h3>
+              <h3 className="font-display text-2xl font-bold text-[#0E2439]">{t.guide.voiceSheetTitle}</h3>
               <button
                 type="button"
-                aria-label="Zatvori"
+                aria-label={t.guide.close}
                 onClick={() => setShowVoiceSheet(false)}
                 className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[#475569] active:scale-[0.98]"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <p className="mt-1 text-xs text-[#475569]">
-              Automatski se bira srpski ženski glas (<strong>sr-RS</strong>) ili najbliži regionalni glas dostupan u pretraživaču.
-            </p>
+            <p className="mt-1 text-xs text-[#475569]">{t.guide.voiceSheetDesc}</p>
             <div className="mt-3 rounded-xl bg-[#F1F5F9] p-3 text-xs text-[#0E2439]">
-              <div className="font-semibold text-[#64748B]">Trenutno aktivan glas:</div>
+              <div className="font-semibold text-[#64748B]">{t.guide.activeVoice}</div>
               <div className="mt-0.5 font-bold">{activeVoiceLabel}</div>
               <button
                 type="button"
-                onClick={() =>
-                  speakText(
-                    'Dobro došli na Aerodrom Tivat. Poštujte sigurnosno razdvajanje od četiri zarez pet metara i pratite znakove parkera signaliste.',
-                    'tts_test'
-                  )
-                }
+                onClick={() => speakText(t.guide.testPhrase, 'tts_test', { lang: language })}
                 className="mt-2.5 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#0B3B60] px-4 text-xs font-semibold text-white active:scale-[0.98]"
               >
                 <Volume2 className="h-4 w-4" />
-                <span>Testiraj glas</span>
+                <span>{t.guide.testVoice}</span>
               </button>
             </div>
 
@@ -549,20 +542,20 @@ export const GuideView: React.FC = () => {
                 type="button"
                 onClick={() => {
                   setPreferredVoiceURI(null);
-                  setActiveVoiceLabel(getActiveVoiceLabel());
+                  setActiveVoiceLabel(getActiveVoiceLabel(language));
                 }}
                 className="flex min-h-[44px] w-full items-center justify-between rounded-xl border border-[#E2E8F0] bg-white px-3 text-left text-xs font-semibold text-[#0B3B60] active:scale-[0.98]"
               >
-                <span>Automatski (preporučen ženski SR glas)</span>
+                <span>{t.guide.autoVoice}</span>
               </button>
-              {getAvailableRegionalVoices().map((v) => (
+              {getAvailableRegionalVoices(language).map((v) => (
                 <button
                   key={v.voiceURI}
                   type="button"
                   onClick={() => {
                     setPreferredVoiceURI(v.voiceURI);
-                    setActiveVoiceLabel(getActiveVoiceLabel());
-                    speakText('Izabrani glas je aktivan za čitanje procedure.', 'tts_pick');
+                    setActiveVoiceLabel(getActiveVoiceLabel(language));
+                    speakText(t.guide.pickedPhrase, 'tts_pick', { lang: language });
                   }}
                   className="flex min-h-[44px] w-full items-center justify-between rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 text-left text-xs text-[#0E2439] active:scale-[0.98]"
                 >

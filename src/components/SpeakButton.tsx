@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Square, Volume2 } from 'lucide-react';
+import type { AppLang } from '../utils/progressStore';
+import { UI_TEXT } from '../utils/i18n';
 import { isTtsSupported, speakText, subscribeTts } from '../utils/tts';
 
 interface SpeakButtonProps {
@@ -8,20 +10,24 @@ interface SpeakButtonProps {
   label?: string;
   compact?: boolean;
   className?: string;
+  lang?: AppLang;
 }
 
 /**
- * Accessible mobile-first button that reads Serbian procedure text aloud using Web Speech API.
+ * Accessible mobile-first button that reads procedure text aloud using Web Speech API.
  */
 export const SpeakButton: React.FC<SpeakButtonProps> = ({
   id,
   text,
-  label = 'Čitaj naglas',
+  label,
   compact = false,
   className = '',
+  lang = 'cg',
 }) => {
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const supported = isTtsSupported();
+  const resolvedLabel = label ?? UI_TEXT[lang].speak.read;
+  const stopLabel = UI_TEXT[lang].speak.stop;
 
   useEffect(() => {
     return subscribeTts(setSpeakingId);
@@ -34,9 +40,9 @@ export const SpeakButton: React.FC<SpeakButtonProps> = ({
   return (
     <button
       type="button"
-      onClick={() => speakText(text, id)}
-      aria-label={active ? 'Zaustavi čitanje' : label}
-      title={active ? 'Zaustavi čitanje' : label}
+      onClick={() => speakText(text, id, { lang })}
+      aria-label={active ? stopLabel : resolvedLabel}
+      title={active ? stopLabel : resolvedLabel}
       className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl font-semibold transition active:scale-[0.98] ${
         compact ? 'min-h-[38px] min-w-[38px] px-2.5 text-xs' : 'min-h-[44px] px-3.5 text-xs'
       } ${
@@ -50,7 +56,7 @@ export const SpeakButton: React.FC<SpeakButtonProps> = ({
       ) : (
         <Volume2 className="h-4 w-4 shrink-0" />
       )}
-      {!compact && <span className="whitespace-nowrap">{active ? 'Zaustavi' : label}</span>}
+      {!compact && <span className="whitespace-nowrap">{active ? stopLabel : resolvedLabel}</span>}
     </button>
   );
 };
