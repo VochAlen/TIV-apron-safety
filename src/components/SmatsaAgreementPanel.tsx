@@ -1,9 +1,10 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   ChevronDown,
   ChevronUp,
   ExternalLink,
   FileText,
+  Mic,
   Phone,
   Radio,
   ShieldAlert,
@@ -19,6 +20,7 @@ import { apronAudio } from '../utils/audio';
 import type { AppLang } from '../utils/progressStore';
 import { QuickAklWizard } from './QuickAklWizard';
 import { SpeakButton } from './SpeakButton';
+import { TowerVoiceTrainer } from './TowerVoiceTrainer';
 
 type PanelTab = 'phraseology' | 'phones' | 'events' | 'abbr' | 'meta';
 
@@ -30,6 +32,8 @@ export const SmatsaAgreementPanel: React.FC<SmatsaAgreementPanelProps> = ({ lang
   const isEn = language === 'en';
   const [panelTab, setPanelTab] = useState<PanelTab>('phraseology');
   const [showPdf, setShowPdf] = useState(false);
+  const [voicePracticeId, setVoicePracticeId] = useState<string | null>(null);
+  const trainerAnchorRef = useRef<HTMLDivElement | null>(null);
 
   const allPhraseologySpeech = useMemo(
     () =>
@@ -186,13 +190,57 @@ export const SmatsaAgreementPanel: React.FC<SmatsaAgreementPanelProps> = ({ lang
                     : 'Svi učesnici se moraju predstaviti, potvrditi bitne djelove poruke i obavezno ponoviti svako izdato odobrenje za kretanje (READBACK) na kanalu 1.'}
                 </div>
               </div>
-              <SpeakButton
-                id="smatsa_all_phraseology"
-                text={allPhraseologySpeech}
-                label={isEn ? 'Read all (13)' : 'Pročitaj sve (13)'}
-                lang={language}
-              />
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    apronAudio.playClick();
+                    setVoicePracticeId((prev) =>
+                      prev ? null : SMATSA_PHRASEOLOGY[0]?.id ?? null
+                    );
+                  }}
+                  className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 text-xs font-bold whitespace-nowrap transition active:scale-[0.97] ${
+                    voicePracticeId
+                      ? 'bg-[#DC2626] text-white'
+                      : 'bg-[#0B3B60] text-white'
+                  }`}
+                >
+                  <Mic className="h-3.5 w-3.5 shrink-0" />
+                  <span>
+                    {voicePracticeId
+                      ? isEn
+                        ? 'Close Voice Sim'
+                        : 'Zatvori glasovnu'
+                      : isEn
+                        ? 'Voice Readback Sim'
+                        : 'Glasovna simulacija'}
+                  </span>
+                </button>
+                <SpeakButton
+                  id="smatsa_all_phraseology"
+                  text={allPhraseologySpeech}
+                  label={isEn ? 'Read all (13)' : 'Pročitaj sve (13)'}
+                  lang={language}
+                />
+              </div>
             </div>
+
+            {voicePracticeId && (() => {
+              const activeEx =
+                SMATSA_PHRASEOLOGY.find((item) => item.id === voicePracticeId) ??
+                SMATSA_PHRASEOLOGY[0];
+              if (!activeEx) return null;
+              return (
+                <div ref={trainerAnchorRef} className="scroll-mt-20">
+                  <TowerVoiceTrainer
+                    id={`smatsa_top_${activeEx.id}`}
+                    title={`${activeEx.section} · ${isEn ? activeEx.titleEn : activeEx.titleCg}`}
+                    lines={activeEx.lines}
+                    language={language}
+                  />
+                </div>
+              );
+            })()}
 
             <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
               {SMATSA_PHRASEOLOGY.map((ex) => {
@@ -249,6 +297,37 @@ export const SmatsaAgreementPanel: React.FC<SmatsaAgreementPanelProps> = ({ lang
                         })}
                       </div>
                     </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        apronAudio.playClick();
+                        const next = voicePracticeId === ex.id ? null : ex.id;
+                        setVoicePracticeId(next);
+                        if (next) {
+                          window.setTimeout(() => {
+                            trainerAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                          }, 60);
+                        }
+                      }}
+                      aria-pressed={voicePracticeId === ex.id}
+                      className={`mt-3 inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl border text-xs font-semibold transition active:scale-[0.98] ${
+                        voicePracticeId === ex.id
+                          ? 'border-[#0B3B60] bg-[#0B3B60] text-white'
+                          : 'border-[#CBD5E1] bg-[#F8FAFC] text-[#0B3B60] hover:border-[#0B3B60]'
+                      }`}
+                    >
+                      <Mic className="h-3.5 w-3.5 shrink-0" />
+                      <span>
+                        {voicePracticeId === ex.id
+                          ? isEn
+                            ? 'Practicing above'
+                            : 'Aktivno iznad'
+                          : isEn
+                            ? 'Practice verbally (Mic)'
+                            : 'Vježbaj glasovno (Mikrofon)'}
+                      </span>
+                    </button>
                   </article>
                 );
               })}

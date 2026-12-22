@@ -5,6 +5,7 @@ import {
   CheckSquare,
   Compass,
   HardHat,
+  Mic,
   Phone,
   PlaneTakeoff,
   Radio,
@@ -21,6 +22,7 @@ import { apronAudio } from '../utils/audio';
 import type { AppLang } from '../utils/progressStore';
 import { stopSpeech } from '../utils/tts';
 import { SpeakButton } from './SpeakButton';
+import { TowerVoiceTrainer } from './TowerVoiceTrainer';
 
 interface QuickAklWizardProps {
   language: AppLang;
@@ -43,16 +45,19 @@ export const QuickAklWizard: React.FC<QuickAklWizardProps> = ({ language, compac
   const isEn = language === 'en';
   const [selected, setSelected] = useState<QuickAklGuide | null>(null);
   const [checkedSteps, setCheckedSteps] = useState<Record<string, boolean>>({});
+  const [showVoiceSim, setShowVoiceSim] = useState(false);
 
   const openGuide = (g: QuickAklGuide) => {
     apronAudio.playClick();
     setSelected(g);
     setCheckedSteps({});
+    setShowVoiceSim(false);
   };
 
   const closeGuide = () => {
     stopSpeech();
     setSelected(null);
+    setShowVoiceSim(false);
   };
 
   const toggleStep = (key: string) => {
@@ -278,14 +283,50 @@ export const QuickAklWizard: React.FC<QuickAklWizardProps> = ({ language, compac
 
             {/* Exact Tower Phraseology */}
             <div className="mt-4">
-              <h4 className="flex items-center gap-1.5 text-sm font-bold text-[#0E2439]">
-                <Radio className="h-4 w-4 text-[#0B3B60]" />
-                <span>
-                  {isEn
-                    ? 'Tower Communication Phraseology (Channel 1)'
-                    : 'Frazeologija za komunikaciju sa tornjem (kanal 1)'}
-                </span>
-              </h4>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h4 className="flex items-center gap-1.5 text-sm font-bold text-[#0E2439]">
+                  <Radio className="h-4 w-4 text-[#0B3B60]" />
+                  <span>
+                    {isEn
+                      ? 'Tower Communication Phraseology (Channel 1)'
+                      : 'Frazeologija za komunikaciju sa tornjem (kanal 1)'}
+                  </span>
+                </h4>
+                <button
+                  type="button"
+                  onClick={() => {
+                    apronAudio.playClick();
+                    setShowVoiceSim((v) => !v);
+                  }}
+                  aria-pressed={showVoiceSim}
+                  className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-3 text-xs font-bold transition active:scale-[0.97] ${
+                    showVoiceSim
+                      ? 'bg-[#DC2626] text-white'
+                      : 'bg-[#0B3B60] text-white'
+                  }`}
+                >
+                  <Mic className="h-3.5 w-3.5 shrink-0" />
+                  <span>
+                    {showVoiceSim
+                      ? isEn
+                        ? 'Hide voice drill'
+                        : 'Sakrij glasovnu'
+                      : isEn
+                        ? 'Respond verbally (Mic)'
+                        : 'Odgovori glasovno'}
+                  </span>
+                </button>
+              </div>
+              {showVoiceSim && (
+                <div className="mt-2.5">
+                  <TowerVoiceTrainer
+                    id={`quick_${selected.id}`}
+                    title={activeTitle}
+                    lines={selected.phraseology}
+                    language={language}
+                  />
+                </div>
+              )}
               <div className="mt-2 space-y-2">
                 {selected.phraseology.map((line, i) => {
                   const isTower = line.speaker === 'KL';

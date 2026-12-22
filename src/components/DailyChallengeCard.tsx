@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   ArrowRight,
+  Bell,
   CalendarCheck,
   CheckCircle2,
   Flame,
@@ -38,6 +39,8 @@ interface DailyChallengeCardProps {
   }) => void;
   onAwardPracticePoints: (points: number) => void;
   onLaunchMission: (missionId: string) => void;
+  onOpenNotificationSettings?: () => void;
+  notificationsEnabled?: boolean;
 }
 
 export const DailyChallengeCard: React.FC<DailyChallengeCardProps> = ({
@@ -46,6 +49,8 @@ export const DailyChallengeCard: React.FC<DailyChallengeCardProps> = ({
   onCompleteDaily,
   onAwardPracticePoints,
   onLaunchMission,
+  onOpenNotificationSettings,
+  notificationsEnabled,
 }) => {
   const isEn = language === 'en';
   const todayKey = useMemo(() => getLocalDateKey(), []);
@@ -192,6 +197,32 @@ export const DailyChallengeCard: React.FC<DailyChallengeCardProps> = ({
                 </div>
               </div>
             </div>
+            {onOpenNotificationSettings && (
+              <button
+                type="button"
+                onClick={() => {
+                  apronAudio.playClick();
+                  onOpenNotificationSettings();
+                }}
+                aria-label={isEn ? 'Daily challenge reminder settings' : 'Podešavanje podsjetnika'}
+                className={`flex min-h-[42px] items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition active:scale-[0.97] ${
+                  notificationsEnabled
+                    ? 'border-[#F5B400] bg-[#F5B400] text-[#0E2439]'
+                    : 'border-white/30 bg-white/10 text-white hover:bg-white/20'
+                }`}
+              >
+                <Bell className="h-3.5 w-3.5 shrink-0" />
+                <span className="hidden sm:inline">
+                  {notificationsEnabled
+                    ? isEn
+                      ? 'Alerts ON'
+                      : 'Podsjetnik ON'
+                    : isEn
+                      ? 'Remind me'
+                      : 'Podsjetnik'}
+                </span>
+              </button>
+            )}
           </div>
         </div>
       </div>

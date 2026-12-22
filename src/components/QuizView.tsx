@@ -24,6 +24,8 @@ interface QuizViewProps {
   onAwardPracticePoints: (points: number) => void;
   onResetAll: () => void;
   onLaunchMission: (missionId: string) => void;
+  onOpenNotificationSettings?: () => void;
+  notificationsEnabled?: boolean;
 }
 
 export const QuizView: React.FC<QuizViewProps> = ({
@@ -34,6 +36,8 @@ export const QuizView: React.FC<QuizViewProps> = ({
   onAwardPracticePoints,
   onResetAll,
   onLaunchMission,
+  onOpenNotificationSettings,
+  notificationsEnabled,
 }) => {
   const t = UI_TEXT[language];
   const quizQuestions = getQuizQuestions(language);
@@ -147,6 +151,8 @@ export const QuizView: React.FC<QuizViewProps> = ({
         onCompleteDaily={onCompleteDaily}
         onAwardPracticePoints={onAwardPracticePoints}
         onLaunchMission={onLaunchMission}
+        onOpenNotificationSettings={onOpenNotificationSettings}
+        notificationsEnabled={notificationsEnabled}
       />
 
       {/* Interactive Quiz Card */}

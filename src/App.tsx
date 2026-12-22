@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   ArrowRight,
   Award,
+  Bell,
   BookOpen,
   CheckCircle2,
   CloudFog,
@@ -20,15 +21,27 @@ import { GuideView } from './components/GuideView';
 import { HelpView } from './components/HelpView';
 import { InfoView } from './components/InfoView';
 import { OfflineIndicator } from './components/OfflineIndicator';
+import { NotificationSettingsModal } from './components/NotificationSettingsModal';
+import { NotificationToastHost } from './components/NotificationToastHost';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { QuizView } from './components/QuizView';
 import { TivatAirport3D } from './components/TivatAirport3D';
+import { getDailyScenario, getLocalDateKey, getScenarioCopy, getYesterdayKey } from './data/dailyScenarios';
 import { JET_BLAST_META, MISSIONS, PROCEDURE_META } from './data/procedureData';
 import { apronAudio } from './utils/audio';
 import { getMissionCopy, UI_TEXT } from './utils/i18n';
 import {
+  loadNotificationPrefs,
+  type NotificationPrefs,
+  saveNotificationPrefs,
+  sendDailyChallengeNotification,
+  sendWeatherAdvisoryNotification,
+  shouldTriggerDailyReminder,
+} from './utils/notifications';
+import {
   AppLang,
   clearProgress,
+  getActiveDailyStreak,
   loadProgress,
   ParkingMode,
   saveProgress,
@@ -50,9 +63,17 @@ export default function App() {
   const [tab, setTab] = useState<TabId>('home');
   const [selectedMissionId, setSelectedMissionId] = useState<string>('zones');
   const [progress, setProgress] = useState<StoredProgress>(() => loadProgress());
+  const [notifPrefs, setNotifPrefs] = useState<NotificationPrefs>(() => loadNotificationPrefs());
+  const [notifModalOpen, setNotifModalOpen] = useState(false);
 
   const lang = progress.language;
   const t = UI_TEXT[lang];
+  const todayKey = getLocalDateKey();
+  const yesterdayKey = getYesterdayKey(todayKey);
+  const dailyScenario = getDailyScenario(todayKey);
+  const dailyCopy = getScenarioCopy(dailyScenario, lang);
+  const activeDailyStreak = getActiveDailyStreak(progress.dailyChallenge, todayKey, yesterdayKey);
+  const anyNotifActive = notifPrefs.dailyChallengeEnabled || notifPrefs.weatherAlertsEnabled;
 
   const tabs: { id: TabId; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
     { id: 'home', label: t.nav.home, icon: Home },
@@ -67,6 +88,31 @@ export default function App() {
     apronAudio.setEnabled(progress.soundEnabled);
     saveProgress(progress);
   }, [progress]);
+
+  useEffect(() => {
+    saveNotificationPrefs(notifPrefs);
+  }, [notifPrefs]);
+
+  // Scheduled check for daily safety challenge reminder (once per day after reminderHour)
+  useEffect(() => {
+    const checkReminder = () => {
+      const currentKey = getLocalDateKey();
+      if (shouldTriggerDailyReminder(notifPrefs, progress.dailyChallenge, currentKey)) {
+        const scenario = getDailyScenario(currentKey);
+        const copy = getScenarioCopy(scenario, progress.language);
+        const streak = getActiveDailyStreak(
+          progress.dailyChallenge,
+          currentKey,
+          getYesterdayKey(currentKey)
+        );
+        void sendDailyChallengeNotification(copy.title, streak, progress.language);
+        setNotifPrefs((prev) => ({ ...prev, lastDailyNotifiedDate: currentKey }));
+      }
+    };
+    checkReminder();
+    const timer = window.setInterval(checkReminder, 5 * 60 * 1000);
+    return () => window.clearInterval(timer);
+  }, [notifPrefs, progress.dailyChallenge, progress.language]);
 
   const handleLaunchMission = useCallback((missionId: string) => {
     apronAudio.playClick();
@@ -156,10 +202,22 @@ export default function App() {
     }));
   }, []);
 
-  const handleChangeWeather = useCallback((weatherMode: WeatherMode) => {
-    apronAudio.playClick();
-    setProgress((prev) => ({ ...prev, weatherMode }));
-  }, []);
+  const handleChangeWeather = useCallback(
+    (weatherMode: WeatherMode) => {
+      apronAudio.playClick();
+      setProgress((prev) => {
+        if (
+          prev.weatherMode !== weatherMode &&
+          notifPrefs.weatherAlertsEnabled &&
+          weatherMode !== 'clear'
+        ) {
+          void sendWeatherAdvisoryNotification(weatherMode, prev.language);
+        }
+        return { ...prev, weatherMode };
+      });
+    },
+    [notifPrefs.weatherAlertsEnabled]
+  );
 
   const handleChangeParkingMode = useCallback((parkingMode: ParkingMode) => {
     apronAudio.playClick();
@@ -236,6 +294,25 @@ export default function App() {
                 );
               })}
             </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                apronAudio.playClick();
+                setNotifModalOpen(true);
+              }}
+              aria-label={lang === 'en' ? 'Safety notifications & weather alerts' : 'Obavještenja i meteo upozorenja'}
+              className={`relative flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center rounded-xl border transition active:scale-[0.97] ${
+                anyNotifActive
+                  ? 'border-[#0B3B60]/30 bg-[#EEF4FA] text-[#0B3B60]'
+                  : 'border-[#CBD5E1] bg-white text-[#475569] hover:text-[#0E2439]'
+              }`}
+            >
+              <Bell className="h-4 w-4 shrink-0" />
+              {anyNotifActive && (
+                <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[#F5B400]" />
+              )}
+            </button>
 
             <PWAInstallButton compact />
             <button
@@ -486,6 +563,8 @@ export default function App() {
             onAwardPracticePoints={handleAwardPracticePoints}
             onResetAll={handleResetAll}
             onLaunchMission={handleLaunchMission}
+            onOpenNotificationSettings={() => setNotifModalOpen(true)}
+            notificationsEnabled={notifPrefs.dailyChallengeEnabled}
           />
         )}
 
@@ -537,6 +616,28 @@ export default function App() {
           })}
         </div>
       </nav>
+
+      {/* Non-blocking Web Push Mirror Toasts */}
+      <NotificationToastHost
+        language={lang}
+        onNavigateTab={(target) => {
+          stopSpeech();
+          setTab(target);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+      />
+
+      {/* Notification Preferences & Live Alert Test Modal */}
+      <NotificationSettingsModal
+        open={notifModalOpen}
+        onClose={() => setNotifModalOpen(false)}
+        prefs={notifPrefs}
+        onUpdatePrefs={setNotifPrefs}
+        language={lang}
+        currentWeather={progress.weatherMode}
+        dailyScenarioTitle={dailyCopy.title}
+        activeStreak={activeDailyStreak}
+      />
     </div>
   );
 }
