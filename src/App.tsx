@@ -97,6 +97,49 @@ export default function App() {
     }));
   }, []);
 
+  const handleCompleteDaily = useCallback(
+    (payload: {
+      dateKey: string;
+      scenarioId: string;
+      correct: boolean;
+      basePoints: number;
+      streakBonus: number;
+      newStreak: number;
+    }) => {
+      const earned = payload.basePoints + payload.streakBonus;
+      setProgress((prev) => {
+        const dc = prev.dailyChallenge;
+        return {
+          ...prev,
+          dailyChallenge: {
+            lastCompletedDate: payload.dateKey,
+            lastCompletedScenarioId: payload.scenarioId,
+            lastCompletedCorrect: payload.correct,
+            lastEarnedPoints: earned,
+            lastStreakBonus: payload.streakBonus,
+            currentStreak: payload.newStreak,
+            longestStreak: Math.max(dc.longestStreak, payload.newStreak),
+            totalCompleted: dc.totalCompleted + 1,
+            totalCorrect: dc.totalCorrect + (payload.correct ? 1 : 0),
+            bonusPoints: dc.bonusPoints + earned,
+          },
+        };
+      });
+    },
+    []
+  );
+
+  const handleAwardPracticePoints = useCallback((points: number) => {
+    if (points <= 0) return;
+    setProgress((prev) => ({
+      ...prev,
+      dailyChallenge: {
+        ...prev.dailyChallenge,
+        bonusPoints: prev.dailyChallenge.bonusPoints + points,
+      },
+    }));
+  }, []);
+
   const handleResetAll = useCallback(() => {
     const fresh = clearProgress();
     setProgress(fresh);
@@ -439,6 +482,8 @@ export default function App() {
             progress={progress}
             language={lang}
             onSaveQuizScore={handleSaveQuizScore}
+            onCompleteDaily={handleCompleteDaily}
+            onAwardPracticePoints={handleAwardPracticePoints}
             onResetAll={handleResetAll}
             onLaunchMission={handleLaunchMission}
           />

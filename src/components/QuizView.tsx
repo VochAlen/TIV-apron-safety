@@ -1,16 +1,27 @@
-import React, { useEffect, useState } from 'react';
-import { Award, CheckCircle2, RotateCcw, Trash2 } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Award, CheckCircle2, Flame, RotateCcw, Trash2 } from 'lucide-react';
+import { getLocalDateKey, getYesterdayKey } from '../data/dailyScenarios';
 import { MISSIONS } from '../data/procedureData';
 import { getQuizQuestions } from '../data/procedureDataEn';
 import { apronAudio } from '../utils/audio';
 import { getMissionCopy, UI_TEXT } from '../utils/i18n';
-import { AppLang, StoredProgress } from '../utils/progressStore';
+import { AppLang, getActiveDailyStreak, StoredProgress } from '../utils/progressStore';
+import { DailyChallengeCard } from './DailyChallengeCard';
 import { SpeakButton } from './SpeakButton';
 
 interface QuizViewProps {
   progress: StoredProgress;
   language: AppLang;
   onSaveQuizScore: (score: number, total: number) => void;
+  onCompleteDaily: (payload: {
+    dateKey: string;
+    scenarioId: string;
+    correct: boolean;
+    basePoints: number;
+    streakBonus: number;
+    newStreak: number;
+  }) => void;
+  onAwardPracticePoints: (points: number) => void;
   onResetAll: () => void;
   onLaunchMission: (missionId: string) => void;
 }
@@ -19,17 +30,23 @@ export const QuizView: React.FC<QuizViewProps> = ({
   progress,
   language,
   onSaveQuizScore,
+  onCompleteDaily,
+  onAwardPracticePoints,
   onResetAll,
   onLaunchMission,
 }) => {
   const t = UI_TEXT[language];
   const quizQuestions = getQuizQuestions(language);
+  const todayKey = useMemo(() => getLocalDateKey(), []);
+  const yesterdayKey = useMemo(() => getYesterdayKey(todayKey), [todayKey]);
+  const activeStreak = getActiveDailyStreak(progress.dailyChallenge, todayKey, yesterdayKey);
   const [loading, setLoading] = useState(true);
   const [step, setStep] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const [correctCount, setCorrectCount] = useState(0);
   const [finished, setFinished] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [resetVersion, setResetVersion] = useState(0);
 
   // Brief skeleton loading state for polished transition
   useEffect(() => {
@@ -92,7 +109,7 @@ export const QuizView: React.FC<QuizViewProps> = ({
       <p className="mt-1 text-xs text-[#475569]">{t.quiz.subtitle}</p>
 
       {/* Summary metrics */}
-      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4">
           <div className="text-xs text-[#64748B]">{t.quiz.doneMissions}</div>
           <div className="font-mono-num mt-1 text-2xl font-bold text-[#0B3B60]">
@@ -105,13 +122,32 @@ export const QuizView: React.FC<QuizViewProps> = ({
             {progress.bestQuizScore !== null ? `${progress.bestQuizScore}/${quizQuestions.length}` : '—'}
           </div>
         </div>
-        <div className="col-span-2 rounded-2xl border border-[#E2E8F0] bg-white p-4 sm:col-span-1">
+        <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4">
           <div className="text-xs text-[#64748B]">{t.quiz.attempts}</div>
           <div className="font-mono-num mt-1 text-2xl font-bold text-[#0E2439]">
             {progress.totalQuizAttempts}
           </div>
         </div>
+        <div className="rounded-2xl border border-[#F5B400]/45 bg-[#FFFBEB] p-4">
+          <div className="flex items-center gap-1 text-xs font-medium text-[#92400E]">
+            <Flame className="h-3.5 w-3.5 shrink-0 text-[#D97706]" />
+            <span>{language === 'en' ? 'Streak · Bonus' : 'Niz · Bonus'}</span>
+          </div>
+          <div className="font-mono-num mt-1 text-2xl font-bold text-[#92400E]">
+            {activeStreak}d · {progress.dailyChallenge.bonusPoints}
+          </div>
+        </div>
       </div>
+
+      {/* Daily Random Airport Safety Scenario Challenge */}
+      <DailyChallengeCard
+        key={resetVersion}
+        dailyState={progress.dailyChallenge}
+        language={language}
+        onCompleteDaily={onCompleteDaily}
+        onAwardPracticePoints={onAwardPracticePoints}
+        onLaunchMission={onLaunchMission}
+      />
 
       {/* Interactive Quiz Card */}
       <div className="mt-5 rounded-2xl border border-[#E2E8F0] bg-white p-5">
@@ -214,7 +250,10 @@ export const QuizView: React.FC<QuizViewProps> = ({
       <div className="mt-6 rounded-2xl border border-[#E2E8F0] bg-white p-4">
         <div className="flex items-center justify-between gap-2">
           <h3 className="font-display text-xl font-bold text-[#0E2439]">{t.quiz.missionStatus}</h3>
-          {completedCount > 0 || progress.totalQuizAttempts > 0 ? (
+          {completedCount > 0 ||
+          progress.totalQuizAttempts > 0 ||
+          progress.dailyChallenge.totalCompleted > 0 ||
+          progress.dailyChallenge.bonusPoints > 0 ? (
             <button
               type="button"
               onClick={() => setConfirmReset(true)}
@@ -275,6 +314,7 @@ export const QuizView: React.FC<QuizViewProps> = ({
                 onClick={() => {
                   onResetAll();
                   setConfirmReset(false);
+                  setResetVersion((v) => v + 1);
                   restartQuiz();
                 }}
                 className="min-h-[48px] rounded-xl bg-[#DC2626] text-sm font-semibold text-white active:scale-[0.98]"
