@@ -32,9 +32,7 @@ export interface UiDictionary {
     pointsSuffix: string;
     launchMission: string;
     purposeTitle: string;
-    purposeBodyBefore: string;
-    purposeBodyMid: string;
-    purposeBodyAfter: string;
+    purposeBody: string;
   };
   weather: {
     label: string;
@@ -142,9 +140,9 @@ export const UI_TEXT: Record<AppLang, UiDictionary> = {
     },
     startBtn: 'Start',
     hero: {
-      title: 'Sigurno voženje vazduhoplova i zaštita od izduvnog mlaza',
+      title: 'Sigurnost na platformi',
       subtitle:
-        'Interaktivna 3D simulacija za pravila kretanja vozila, signalizaciju, GA režime, zaštitu od jet blast-a, nepovoljne vremenske uslove i testiranje motora na Aerodromu Tivat.',
+        '3D obuka za sve koji rade oko aviona: kretanje aviona i vozila, izduvni mlaz, točenje goriva, stepenice, FOD, grmljavina, radio-komunikacija i primopredaja smjene.',
       ctaGame: 'Započni 3D igru',
       ctaGuide: 'Priručnik',
     },
@@ -161,12 +159,9 @@ export const UI_TEXT: Record<AppLang, UiDictionary> = {
       completedOf: (done, total) => `Završeno ${done}/${total}`,
       pointsSuffix: 'bod.',
       launchMission: 'Pokreni →',
-      purposeTitle: 'Namjena i učesnici procedure',
-      purposeBodyBefore:
-        'Platforma Aerodroma Tivat svojim dimenzijama i orijentacijom parkiranja („nosem ka rulnoj stazi“ ili pod uglom od 45° ka PSS/TWY) stvara izazove u pogledu sigurnosti kretanja i izduvnog mlaza motora (jet blast). Aplikacija objedinjuje procedure',
-      purposeBodyMid: 'i',
-      purposeBodyAfter:
-        'za osoblje Aerodroma Crne Gore (Operativni centar, Prihvat i otprema, Vatrogasno-spasilačka služba, Bezbjednost, Tehnička služba) kao i za Jugopetrol, ketering, Tehničku službu Air Montenegro, JAT Tehniku i ostale organizacije zemaljskog opsluživanja, u koordinaciji sa AKL Tivat.',
+      purposeTitle: 'Kome je namijenjeno',
+      purposeBody:
+        'Platforma Aerodroma Tivat je mala, a ljeti veoma prometna. Avioni, vozila, putnici i osoblje rade blizu jedni drugih, pa svako mora da zna svoja pravila i pravila drugih. Aplikacija ih objedinjuje iz procedura aerodroma, propisa ADR.OPS, karte platforme i dobre prakse. Uz svako pitanje piše odakle je pravilo. Namijenjena je osoblju Aerodroma Crne Gore (Operativni centar, Prihvat i otprema, Vatrogasno-spasilačka služba, Bezbjednost, Tehnička služba), kao i Jugopetrolu, keteringu, Tehničkoj službi Air Montenegro, JAT Tehnici i ostalim firmama koje rade na platformi.',
     },
     weather: {
       label: 'Vrijeme',
@@ -295,9 +290,9 @@ export const UI_TEXT: Record<AppLang, UiDictionary> = {
     },
     startBtn: 'Start',
     hero: {
-      title: 'Safe Apron Taxiing & Jet Blast Protection',
+      title: 'Apron Safety',
       subtitle:
-        'Interactive 3D training simulation covering apron vehicle rules, wing-walker marshalling, GA modes, adverse weather ops, jet blast protection, and engine run-ups at Tivat Airport.',
+        '3D training for everyone who works around aircraft: aircraft and vehicle movement, jet blast, refuelling, stairs, FOD, thunderstorms, radio communication and shift handover.',
       ctaGame: 'Start 3D Game',
       ctaGuide: 'Handbook',
     },
@@ -314,12 +309,9 @@ export const UI_TEXT: Record<AppLang, UiDictionary> = {
       completedOf: (done, total) => `Completed ${done}/${total}`,
       pointsSuffix: 'pts',
       launchMission: 'Launch →',
-      purposeTitle: 'Purpose & Stakeholders',
-      purposeBodyBefore:
-        'Tivat Airport’s apron layout and parking geometry (standard or 45° angled nose-toward-runway/taxiway) create critical safety and jet blast challenges. This app brings together procedures',
-      purposeBodyMid: 'and',
-      purposeBodyAfter:
-        'for Airports of Montenegro staff (Operations Center, Ground Handling, Fire & Rescue, Security, Technical) as well as Jugopetrol, catering, Air Montenegro Technical, JAT Tehnika, and other ground handling organizations in coordination with Tivat ATC.',
+      purposeTitle: 'Who it is for',
+      purposeBody:
+        'Tivat Airport’s apron is small and very busy in summer. Aircraft, vehicles, passengers and staff work close together, so everyone must know their own rules and those of others. This app brings them together from airport procedures, ADR.OPS regulations, the apron chart and good practice. Every question shows where its rule comes from. It is intended for Airports of Montenegro staff (Operations Center, Ground Handling, Fire & Rescue, Security, Technical) as well as Jugopetrol, catering, Air Montenegro Technical, JAT Tehnika and other companies working on the apron.',
     },
     weather: {
       label: 'Weather',
@@ -522,6 +514,16 @@ const MISSION_EN: Record<string, { title: string; subtitle: string; badgeText: s
     title: 'Stairs and Wingman',
     subtitle: 'Equipment check, approach without contact, reverse with a wingman',
     badgeText: 'Good practice',
+  },
+  driver: {
+    title: 'Airside Driver',
+    subtitle: 'The ADP, its categories and driver duties',
+    badgeText: 'ADP · CAT 1 and 2',
+  },
+  handover: {
+    title: 'Shift Handover',
+    subtitle: 'What goes into the form and where',
+    badgeText: 'ADR.OPS.B.003',
   },
   free_drive: {
     title: 'Free Drive',

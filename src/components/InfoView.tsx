@@ -292,8 +292,8 @@ export const InfoView: React.FC<InfoViewProps> = ({ language }) => {
               </h1>
               <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#E2E8F0]">
                 {isEn
-                  ? 'Designed and built by Alen to bring Tivat Airport’s apron taxiing, jet blast, Hot Spot HS1, and FOD safety rules into a modern, interactive 3D experience accessible on any phone or desktop.'
-                  : 'Aplikaciju je kreirao i razvio Alen sa ciljem da procedure sigurnog voženja vazduhoplova, zaštite od jet blast-a, Hot Spot HS1 i FOD pravila Aerodroma Tivat učini pristupačnim kroz modernu 3D obuku na telefonu i računaru.'}
+                  ? 'Designed and built by Alen to bring the rules of safe work on Tivat Airport’s apron into a modern, interactive 3D experience accessible on any phone or desktop.'
+                  : 'Aplikaciju je kreirao i razvio Alen sa ciljem da pravila sigurnog rada na platformi Aerodroma Tivat učini pristupačnim kroz modernu 3D obuku na telefonu i računaru.'}
               </p>
               <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#CBD5E1]">
                 <span>Tivat, {isEn ? 'Montenegro' : 'Crna Gora'}</span>

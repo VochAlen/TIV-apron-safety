@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, RotateCcw, Timer } from 'lucide-react';
 import { MISSION_BUILDERS, MISSION_TIME } from '../../game/missions';
-import { PASS_PERCENT, pick, Round, ScenePatch, shuffle } from '../../game/types';
+import { PASS_PERCENT, type PermitCard, pick, Round, ScenePatch, shuffle } from '../../game/types';
 import { apronAudio } from '../../utils/audio';
 import type { AppLang } from '../../utils/progressStore';
 import { stopSpeech } from '../../utils/tts';
@@ -69,6 +69,37 @@ export const ResultCard: React.FC<{
           </button>
         )}
       </div>
+    </div>
+  );
+};
+
+const PermitView: React.FC<{ card: PermitCard; language: AppLang }> = ({ card, language }) => {
+  const isEn = language === 'en';
+  const now = new Date();
+  const today = `${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
+  const rows: [string, string][] = [
+    [isEn ? 'Wants to drive' : 'Hoće da vozi', pick(card.task, language)],
+    [isEn ? 'Where' : 'Gdje', pick(card.area, language)],
+    [isEn ? 'Driving licence' : 'Civilna vozačka', card.licence ? (isEn ? 'valid, with him' : 'važeća, kod njega') : isEn ? 'left at home' : 'ostala kod kuće'],
+    ...(card.radio === undefined ? [] : [[isEn ? 'Radio' : 'Radio-stanica', card.radio ? (isEn ? 'channel 1 works' : 'kanal 1 radi') : isEn ? 'none, no escort' : 'nema je, bez pratnje'] as [string, string]]),
+  ];
+  return (
+    <div data-permit className="mt-2 grid grid-cols-[auto_1fr] items-start gap-2.5 rounded-xl bg-[#F1F5F9] p-2">
+      <div className="w-[104px] rounded-lg border border-[#CBD5E1] bg-white p-2 text-[#0E2439]">
+        <p className="text-[10px] font-semibold text-[#475569]">{isEn ? 'ADP · exercise' : 'ADP · vježba'}</p>
+        <p className={`mt-1 rounded px-1.5 py-0.5 text-center text-base font-bold ${card.cat === 1 ? 'bg-[#86EFAC]' : 'bg-[#FDBA74]'}`}>CAT {card.cat}</p>
+        <p className="mt-1 text-center font-mono-num text-sm font-bold">{card.kind}</p>
+        <p className="mt-1 text-[11px] leading-tight">{isEn ? 'Valid thru' : 'Važi do'} <strong className="font-mono-num">{card.validThru}</strong></p>
+      </div>
+      <dl className="grid min-w-0 grid-cols-2 content-start gap-x-2 gap-y-1 text-xs leading-tight">
+        {rows.map(([k, v]) => (
+          <div key={k}>
+            <dt className="text-[11px] text-[#475569]">{k}</dt>
+            <dd className="font-semibold text-[#0E2439]">{v}</dd>
+          </div>
+        ))}
+        <p className="col-span-2 text-[11px] text-[#475569]">{isEn ? 'Today' : 'Danas je'} <span className="font-mono-num">{today}</span></p>
+      </dl>
     </div>
   );
 };
@@ -221,7 +252,7 @@ export const RoundMission: React.FC<MissionProps> = ({ missionId, language, setS
   const compact = round.options.every((o) => pick(o.label, language).length <= 6);
   const spoken = answered
     ? `${result ? (isEn ? 'Correct.' : 'Tačno.') : isEn ? 'Incorrect.' : 'Nije tačno.'} ${pick(round.why, language)}`
-    : `${pick(round.title, language)}. ${pick(round.prompt, language)} ${round.options.map((o) => pick(o.label, language)).join('. ')}.`;
+    : `${pick(round.title, language)}. ${pick(round.prompt, language)} ${round.permit ? `CAT ${round.permit.cat}, ${round.permit.kind}, ${isEn ? 'valid thru' : 'važi do'} ${round.permit.validThru}. ${pick(round.permit.task, language)}, ${pick(round.permit.area, language)}. ` : ''}${round.options.map((o) => pick(o.label, language)).join('. ')}.`;
   const clock = round.seconds ? roundLeft : totalTime ? left : null;
 
   return (
@@ -244,6 +275,8 @@ export const RoundMission: React.FC<MissionProps> = ({ missionId, language, setS
         </div>
         <SpeakButton id={`round_${round.id}_${answered}`} text={spoken} compact lang={language} />
       </div>
+
+      {round.permit && <PermitView card={round.permit} language={language} />}
 
       <div className={`mt-2.5 grid gap-2 ${compact ? 'grid-cols-4 sm:grid-cols-6' : 'grid-cols-1 sm:grid-cols-2'}`}>
         {round.options.map((o) => {

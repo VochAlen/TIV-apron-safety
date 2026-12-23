@@ -34,7 +34,7 @@ import { QuizView } from './components/QuizView';
 import { RadioView } from './components/RadioView';
 import { TivatAirport3D } from './components/TivatAirport3D';
 import { getDailyScenario, getLocalDateKey, getScenarioCopy, getYesterdayKey } from './data/dailyScenarios';
-import { JET_BLAST_META, MISSIONS, PROCEDURE_META } from './data/procedureData';
+import { MISSIONS, PROCEDURE_META } from './data/procedureData';
 import { ROLES } from './game/types';
 import { apronAudio } from './utils/audio';
 import { StormBar, StormSheet } from './components/StormAlert';
@@ -382,7 +382,7 @@ export default function App() {
 
               <div className="relative z-10 mx-auto flex h-full max-w-7xl flex-col justify-end px-4 pb-6 sm:px-6 sm:pb-10">
                 <p className="text-xs font-medium text-[#E0F2FE]">
-                  {PROCEDURE_META.operator} · {PROCEDURE_META.code} {PROCEDURE_META.edition} · {JET_BLAST_META.code}
+                  {PROCEDURE_META.operator}
                 </p>
                 <h1 className="font-display mt-1.5 max-w-2xl text-[clamp(2rem,4.5vw,3.5rem)] leading-[1.04] font-bold tracking-tight text-white [text-wrap:balance]">
                   {t.hero.title}
@@ -645,7 +645,7 @@ export default function App() {
                   {t.home.purposeTitle}
                 </h2>
                 <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#334155]">
-                  {t.home.purposeBodyBefore} <strong>PRO.</strong> {t.home.purposeBodyMid} <strong>PRO.03.07</strong> {t.home.purposeBodyAfter}
+                  {t.home.purposeBody}
                 </p>
               </div>
             </section>

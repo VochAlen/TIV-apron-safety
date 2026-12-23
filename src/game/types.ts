@@ -15,32 +15,32 @@ export const ROLES: { id: RoleId; label: Txt; missions: string[] }[] = [
   {
     id: 'vozac',
     label: tx('Vozač vozila', 'Vehicle driver'),
-    missions: ['fod', 'storm', 'refuel', 'stairs', 'zones', 'arrival_road', 'jet_blast', 'hs1_hotspot', 'free_drive', 'shift'],
+    missions: ['fod', 'storm', 'handover', 'driver', 'refuel', 'stairs', 'zones', 'arrival_road', 'jet_blast', 'hs1_hotspot', 'free_drive', 'shift'],
   },
   {
     id: 'parker',
     label: tx('Parker-signalista', 'Marshaller'),
-    missions: ['fod', 'storm', 'stairs', 'marshalling', 'priorities', 'departure_obstacle', 'passenger_blast', 'toga_blast', 'shift'],
+    missions: ['fod', 'storm', 'handover', 'driver', 'stairs', 'marshalling', 'priorities', 'departure_obstacle', 'passenger_blast', 'toga_blast', 'shift'],
   },
   {
     id: 'followme',
     label: tx('FOLLOW ME', 'FOLLOW ME'),
-    missions: ['fod', 'storm', 'zones', 'departure_obstacle', 'priorities', 'hs1_hotspot', 'passenger_blast', 'free_drive', 'shift'],
+    missions: ['fod', 'storm', 'handover', 'driver', 'zones', 'departure_obstacle', 'priorities', 'hs1_hotspot', 'passenger_blast', 'free_drive', 'shift'],
   },
   {
     id: 'dispecer',
     label: tx('Dispečer saobraćaja', 'Traffic dispatcher'),
-    missions: ['fod', 'storm', 'refuel', 'ga_combined', 'ga_dispatch', 'engine_test', 'jet_blast', 'shift'],
+    missions: ['fod', 'storm', 'handover', 'refuel', 'ga_combined', 'ga_dispatch', 'engine_test', 'jet_blast', 'shift'],
   },
   {
     id: 'kontrolor',
     label: tx('Kontrolor opsluživanja', 'Turnaround coordinator'),
-    missions: ['fod', 'storm', 'refuel', 'stairs', 'arrival_road', 'jet_blast', 'passenger_blast', 'ga_dispatch', 'shift'],
+    missions: ['fod', 'storm', 'handover', 'driver', 'refuel', 'stairs', 'arrival_road', 'jet_blast', 'passenger_blast', 'ga_dispatch', 'shift'],
   },
   {
     id: 'stjuardesa',
     label: tx('Zemaljska stjuardesa', 'Ground stewardess'),
-    missions: ['fod', 'storm', 'stairs', 'passenger_blast', 'jet_blast', 'shift'],
+    missions: ['fod', 'storm', 'handover', 'stairs', 'passenger_blast', 'jet_blast', 'shift'],
   },
 ];
 
@@ -55,6 +55,20 @@ export interface BankQuestion {
   /** The correct answer is always first here; options are shuffled when shown. */
   options: Txt[];
   why: Txt;
+}
+
+/** Training card shown with a permit check. Not a copy of the real document. */
+export interface PermitCard {
+  cat: 1 | 2;
+  kind: 'V' | 'VE';
+  /** MM/YYYY */
+  validThru: string;
+  /** Driving licence carried. */
+  licence: boolean;
+  /** Two-way radio on board; undefined when the task does not need one. */
+  radio?: boolean;
+  task: Txt;
+  area: Txt;
 }
 
 export type ScenePatch = Partial<SceneStateProps>;
@@ -78,6 +92,7 @@ export interface Round {
   scene?: ScenePatch;
   after?: (ok: boolean) => ScenePatch;
   seconds?: number;
+  permit?: PermitCard;
   /** 3D click tag prefix that maps to option ids, e.g. "ga:" */
   clickPrefix?: string;
 }

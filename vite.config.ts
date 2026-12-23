@@ -17,7 +17,7 @@ export default defineConfig(() => {
           id: '/',
           name: 'TIV Apron Safety Learning Game',
           short_name: 'TIV Apron',
-          description: 'Interaktivna 3D igra i priručnik prema Proceduri o sigurnom voženju vazduhoplova na platformi Aerodroma Tivat.',
+          description: '3D igra, kviz i priručnik za osoblje na platformi Aerodroma Tivat: kretanje aviona i vozila, izduvni mlaz, točenje goriva, FOD, grmljavina, radio-komunikacija i primopredaja smjene.',
           theme_color: '#0B3B60',
           background_color: '#0B3B60',
           display: 'standalone',

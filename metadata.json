@@ -1,6 +1,6 @@
 {
-  "name": "Procedura o sigurnom voženju vazduhoplova na platformi Aerodroma Tivat",
-  "description": "Interaktivna 3D trening aplikacija i simulator procedure sigurnog voženja vazduhoplova i kretanja vozila na platformi Aerodroma Tivat (Aerodromi Crne Gore).",
+  "name": "TIV Apron Safety Learning Game",
+  "description": "3D igra, kviz i priručnik za osoblje na platformi Aerodroma Tivat: kretanje aviona i vozila, izduvni mlaz, točenje goriva, FOD, grmljavina, radio-komunikacija i primopredaja smjene.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

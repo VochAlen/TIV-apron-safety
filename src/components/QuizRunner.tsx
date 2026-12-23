@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Award, Download, GraduationCap, RotateCcw } from 'lucide-react';
 import { PROCEDURE_META, JET_BLAST_META } from '../data/procedureData';
 import { SMATSA_META } from '../data/smatsaAgreement';
-import { STORM_REF } from '../data/storm';
+import { inExam } from '../data/driver';
 import { QUESTION_BANK } from '../game/bank';
 import { BankQuestion, PASS_PERCENT, pick, RoleId, ROLES, shuffle, Txt } from '../game/types';
 import { apronAudio } from '../utils/audio';
@@ -35,8 +35,8 @@ interface Item {
 
 function compose(role: RoleId | null, review: ReviewMap, count: number, exam: boolean): Item[] {
   const now = Date.now();
-  // The exam checks binding rules only; good practice stays in practice mode
-  const bank = exam ? QUESTION_BANK.filter((q) => q.ref !== STORM_REF.practice) : QUESTION_BANK;
+  // The exam checks binding rules only; good practice and drafts stay in practice mode
+  const bank = exam ? QUESTION_BANK.filter((q) => inExam(q.ref)) : QUESTION_BANK;
   const mine = bank.filter((q) => !role || q.roles.includes(role));
   const rest = bank.filter((q) => !mine.includes(q));
   const due = exam ? [] : shuffle(mine.filter((q) => review[q.id] && review[q.id].due <= now)).slice(0, 5);

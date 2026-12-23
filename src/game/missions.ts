@@ -9,6 +9,7 @@ import {
   ZoneAuthority,
 } from '../data/procedureData';
 import { getEngineTestSteps, getTogaHazardSubjects, getTogaZoneLabels, getZones } from '../data/procedureDataEn';
+import { permitRounds } from '../data/driver';
 import { REFUEL_QUESTIONS, STAIRS_QUESTIONS } from '../data/turnaround';
 import { FOD_QUESTIONS, FOD_REF } from '../data/fod';
 import { STORM_QUESTIONS } from '../data/storm';
@@ -568,6 +569,8 @@ export const MISSION_BUILDERS: Record<string, () => Round[]> = {
   fod: fodMission,
   refuel: () => shuffle(REFUEL_QUESTIONS).slice(0, 6).map((b) => bankRound(b, tx('Točenje goriva', 'Refuelling'))),
   stairs: stairsQuestions,
+  handover: () => extra('handover', 5, tx('Primopredaja smjene', 'Shift handover')),
+  driver: () => [...permitRounds(), ...extra('driver', 6, tx('Pravila za vozače', 'Rules for drivers'))],
   shift,
 };
 

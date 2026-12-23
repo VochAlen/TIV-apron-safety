@@ -1,6 +1,6 @@
 # TIV Apron Safety Learning Game
 
-3D igra, kviz i priručnik za osoblje na platformi Aerodroma Tivat (PRO. i PRO.03.07).
+3D igra, kviz i priručnik za osoblje na platformi Aerodroma Tivat: kretanje aviona i vozila, izduvni mlaz, točenje goriva, FOD, grmljavina, radio-komunikacija i primopredaja smjene.
 
 ## Pokretanje
 
@@ -27,6 +27,8 @@ npm run check:frazeologija   # poredi poruke sa članom 10 Sporazuma
 | FOD obilazak: predmeti, savjeti i pitanja | `src/data/fod.ts` |
 | Točenje goriva i stepenice: pravila i pitanja | `src/data/turnaround.ts` |
 | Vožnja stepenica (razmak, wingman) | `src/components/game/StairsMission.tsx` |
+| Vozači: ADP provjera i pitanja | `src/data/driver.ts` |
+| Primopredaja smjene: događaji, polja i pitanja | `src/data/handover.ts` |
 | Ocjenjivanje izgovorene poruke | `src/utils/radioCheck.ts` |
 | Vježba i provjera sa mikrofonom | `src/components/RadioView.tsx`, `RadioTurn.tsx` |
 | Verzija procedure | `PROCEDURE_META`, `JET_BLAST_META` u `src/data/procedureData.ts` |
