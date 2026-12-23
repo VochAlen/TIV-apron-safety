@@ -125,7 +125,7 @@ export function createApronTexture(maxAniso: number): THREE.CanvasTexture {
   ctx.fillText('CAR PARK', wx(-9), wz(-44.5));
 
   // Main paved airport apron (APN, PCN 64) + curved west shoulder around Stand 7
-  ctx.fillStyle = '#4B525A';
+  ctx.fillStyle = '#56575B';
   ctx.beginPath();
   ctx.moveTo(wx(-77), wz(-22));
   ctx.lineTo(wx(66), wz(-22));
@@ -136,7 +136,7 @@ export function createApronTexture(maxAniso: number): THREE.CanvasTexture {
   ctx.fill();
 
   // GA Apron (ELEV 15, PCN 69 — slightly brighter concrete asphalt)
-  ctx.fillStyle = '#565F68';
+  ctx.fillStyle = '#5E5F62';
   ctx.beginPath();
   ctx.moveTo(wx(66), wz(-20));
   ctx.lineTo(wx(120), wz(-20));
@@ -153,8 +153,17 @@ export function createApronTexture(maxAniso: number): THREE.CanvasTexture {
     ctx.fillRect(rx, ry, 2.5, 2.5);
   }
 
+  // Resurfaced patches and rubber left by turning aircraft
+  ctx.fillStyle = 'rgba(38,38,40,0.2)';
+  for (const [x, z, w, d] of [[-27, -11, 9, 5], [-46, -4, 7, 3], [6, -12, 6, 3.4], [23, -5, 8, 3], [41, -11, 7, 4]]) ctx.fillRect(wx(x), wz(z), sx(w), sz(d));
+  for (let i = 0; i < 46; i++) {
+    const w = 10 + Math.random() * 46;
+    ctx.fillStyle = `rgba(24,24,26,${0.05 + Math.random() * 0.08})`;
+    ctx.fillRect(wx(-70 + Math.random() * 125), wz(9.5 + Math.random() * 5.6), sx(w), 2 + Math.random() * 5);
+  }
+
   // Service Road strip (immediately north of all stands & terminals gap)
-  ctx.fillStyle = '#3C434B';
+  ctx.fillStyle = '#4A4C50';
   ctx.fillRect(wx(-96), wz(-24.5), sx(213), sz(8.8));
 
   // Runway 14/32 (south side)
@@ -162,7 +171,7 @@ export function createApronTexture(maxAniso: number): THREE.CanvasTexture {
   ctx.fillRect(wx(-130), wz(34), sx(260), sz(26));
 
   // West Stand 7 / TWY A curved loop connector (matches AD 2 LYTV 02.1-1)
-  ctx.fillStyle = '#4B525A';
+  ctx.fillStyle = '#56575B';
   ctx.beginPath();
   ctx.moveTo(wx(-77), wz(-6));
   ctx.quadraticCurveTo(wx(-78), wz(6), wx(-91), wz(11));
@@ -173,7 +182,7 @@ export function createApronTexture(maxAniso: number): THREE.CanvasTexture {
   ctx.fill();
 
   // Iconic curved Taxiway B flare junction connecting Main Apron, GA Apron & RWY 14/32
-  ctx.fillStyle = '#454C55';
+  ctx.fillStyle = '#525357';
   ctx.beginPath();
   ctx.moveTo(wx(30), wz(16.5));
   ctx.quadraticCurveTo(wx(47), wz(18), wx(44), wz(34.5));

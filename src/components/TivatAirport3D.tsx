@@ -24,7 +24,6 @@ import {
   createFuelBase,
   createFuelTanker,
   createHotSpotOverlay,
-  createJetBlastDeflector,
   createJetBlastHazardZones,
   createMarshaller,
   createPassengerColumn,
@@ -32,13 +31,13 @@ import {
   createRefuelScene,
   createSecurityBooth,
   createStopBarrier,
-  createTivatEnvironment,
   createTogaBlastCorridor,
   MarshallerPose,
   TOGA_SCALE,
   updateMarshallerPose,
   updatePassengerColumn,
 } from '../three/models';
+import { BUILDINGS, createJetBlastDeflector, createTivatEnvironment } from '../three/airport';
 import { createStormSky } from '../three/storm';
 import {
   createApronTexture,
@@ -381,7 +380,7 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
     // Extended surrounding coastal plain so no edge ever drops into void
     const farGround = new THREE.Mesh(
       new THREE.PlaneGeometry(1400, 1400),
-      new THREE.MeshStandardMaterial({ color: 0x5c774d, roughness: 0.98 })
+      new THREE.MeshStandardMaterial({ color: 0x5c774d, roughness: 0.98, envMapIntensity: 0.3 })
     );
     farGround.rotation.x = -Math.PI / 2;
     farGround.position.y = -0.18;
@@ -393,28 +392,28 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
 
     // Crisp landmark floating labels
     const labelT2 = createLabelSprite('TERMINAL 2', '#0B3B60', '#FFFFFF', 1.1);
-    labelT2.position.set(-42, 13.5, -35);
+    labelT2.position.set(BUILDINGS.t2.x, 9, BUILDINGS.t2.z);
     scene.add(labelT2);
 
     const labelT1 = createLabelSprite('TERMINAL 1', '#0B3B60', '#FFFFFF', 1.1);
-    labelT1.position.set(-8, 14.5, -36);
+    labelT1.position.set(BUILDINGS.t1.x, 11, BUILDINGS.t1.z);
     scene.add(labelT1);
 
     const labelTwr = createLabelSprite('TWR / AKL', '#B91C1C', '#FFFFFF', 1.05);
-    labelTwr.position.set(22, 32, -36);
+    labelTwr.position.set(BUILDINGS.twr.x, 25, BUILDINGS.twr.z);
     scene.add(labelTwr);
 
     const labelFireCg = createLabelSprite('VATROGASCI', '#991B1B', '#FFFFFF', 0.95);
-    labelFireCg.position.set(46, 11.5, -34);
+    labelFireCg.position.set(BUILDINGS.fire.x, 9, BUILDINGS.fire.z);
     scene.add(labelFireCg);
 
     const labelFireEn = createLabelSprite('FIRE STATION', '#991B1B', '#FFFFFF', 0.95);
-    labelFireEn.position.set(46, 11.5, -34);
+    labelFireEn.position.set(BUILDINGS.fire.x, 9, BUILDINGS.fire.z);
     labelFireEn.visible = false;
     scene.add(labelFireEn);
 
     const labelHangar = createLabelSprite('HANGAR', '#1E3A5F', '#FFFFFF', 0.95);
-    labelHangar.position.set(78, 14.5, -34);
+    labelHangar.position.set(BUILDINGS.hangar.x, 11.5, BUILDINGS.hangar.z);
     scene.add(labelHangar);
 
     // Zone authority overlays (Page 7)
@@ -671,10 +670,12 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
     scene.add(gaTargetRing);
 
     // Permanent 3D Jet Blast Deflectors on Stands 4, 5 & 6 (PRO.03.07 p.8)
+    const deflectors: THREE.Group[] = [];
     DEFLECTOR_STANDS.forEach((sid) => {
       const spec = MAIN_STANDS.find((s) => s.id === sid);
       if (!spec) return;
       const def = createJetBlastDeflector();
+      deflectors.push(def);
       def.position.set(spec.x, 0, -14.2);
       scene.add(def);
     });
@@ -1027,8 +1028,8 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
       } else {
         _bgColor.set(0xcde4f7);
         _fogColor.set(0xcde4f7);
-        fog.near = 155;
-        fog.far = 420;
+        fog.near = 170;
+        fog.far = 760;
         _sunColor.set(0xfff1d6);
         sunLight.intensity = 2.05;
         sunLight.position.set(-70, 95, 55);
@@ -1121,6 +1122,11 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
       const beaconGlow = (0.4 + Math.pow(Math.sin(elapsed * 7), 4) * 2.2) * beaconMult;
       (followMe.lightbar.material as THREE.MeshStandardMaterial).emissiveIntensity = (0.5 + beaconGlow * 0.55);
       (heroJet.beacon.material as THREE.MeshStandardMaterial).emissiveIntensity = beaconGlow;
+
+      // Hidden while the trainee is asked where the deflectors stand; shown with the answer
+      deflectors.forEach((d) => {
+        d.visible = s.mode !== 'jet_blast' || Boolean(s.reveal);
+      });
 
       // Reset mode-specific visibility before applying active mode rules
       Object.entries(zoneOverlays).forEach(([zid, m]) => {
@@ -1271,8 +1277,8 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
         const angle = Math.sin(elapsed * 0.14) * 0.42;
         // In a thunderstorm the camera looks up a little, so the sky and the lightning are in the picture
         const lookUp = weather === 'storm';
-        _camGoal.set(Math.sin(angle) * 86 + 6, lookUp ? 31 : 38, Math.cos(angle) * 78);
-        _targetPos.set(4, lookUp ? 13 : 2, -2);
+        _camGoal.set(Math.sin(angle) * 86 + 6, lookUp ? 31 : 33, Math.cos(angle) * 78);
+        _targetPos.set(4, lookUp ? 13 : 12, -2);
         camera.position.x = THREE.MathUtils.damp(camera.position.x, _camGoal.x, 1.8, dt);
         camera.position.y = THREE.MathUtils.damp(camera.position.y, _camGoal.y, 1.8, dt);
         camera.position.z = THREE.MathUtils.damp(camera.position.z, _camGoal.z, 1.8, dt);
