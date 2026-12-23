@@ -1,3 +1,6 @@
+import { NORTH_FROM_ROW_DEG } from '../data/apronChart';
+import type { ParkingMode } from '../utils/progressStore';
+
 /**
  * Kinematic taxi paths. Yaw convention: forward = (sin(yaw), cos(yaw)), so
  * 0 = nose south (runway), +90° = east (TWY B), -90° = west (TWY A).
@@ -14,6 +17,13 @@ type Segment = { len: number } | { to: number; r: number };
 export const TAXILANE_Z = 12.5;
 export const STAND_Z = -4.5;
 export const PARK_YAW = Math.PI / 4;
+/** True north in the scene: 40.3° from the stand row (1 → 7) towards the terminal, i.e. towards the fuel tanks. */
+export const NORTH_YAW = ((270 - NORTH_FROM_ROW_DEG) * Math.PI) / 180;
+
+/** Heading of parked aircraft for each parking layout. */
+export function parkingYaw(mode: ParkingMode): number {
+  return mode === 'north' ? NORTH_YAW : mode === 'standard' ? Math.PI : PARK_YAW;
+}
 
 function segLength(from: number, s: Segment): number {
   return 'len' in s ? s.len : Math.abs(s.to - from) * s.r;
@@ -65,8 +75,10 @@ export function straightOutPose(standX: number, dist: number): Pose {
 const ARRIVE: Segment[] = [
   { len: 22 },
   { to: -Math.PI, r: 4 },
-  { len: 9.82 },
-  { to: -1.75 * Math.PI, r: 4.5 },
+  { len: 12.3 },
+  { to: -1.5 * Math.PI, r: 4 },
+  { to: -1.75 * Math.PI, r: 4 },
+  { len: 3.06 },
 ];
 const ARRIVE_START: Pose = { x: 0, z: TAXILANE_Z, yaw: -Math.PI / 2 };
 export const ARRIVAL_LENGTH = (() => {

@@ -1,4 +1,20 @@
 import * as THREE from 'three';
+import { FLOODLIGHT_X, GA_INS, GA_LINES, NORTH_FROM_ROW_DEG, STAND_ARROWS, STAND_CHART, STAND_LIMIT_LINES } from '../data/apronChart';
+import { STAND_Z, TAXILANE_Z } from './paths';
+
+/**
+ * Chart metres → scene. Along the stand row the scale is true (18 units = 63 m between stands).
+ * Across it the scene is stretched so the enlarged aircraft fit between the taxilane and the road.
+ */
+const CHART_X = 18 / 63;
+const chartX = (m: number) => 52 + m * CHART_X;
+const gaX = (m: number) => 75 + ((m - GA_INS.G1[0]) * 16) / (GA_INS.G3[0] - GA_INS.G1[0]);
+const gaZ = (m: number) =>
+  m <= GA_INS.G1[1]
+    ? 3.5 + ((m - GA_INS.G1[1]) * 10) / (GA_INS.G1[1] - GA_INS.G2[1])
+    : 3.5 + ((m - GA_INS.G1[1]) * (TAXILANE_Z - 3.5)) / (29 - GA_INS.G1[1]);
+/** Mast x positions; the GA part of the scene has its own scale. */
+export const FLOODLIGHT_SCENE_X = FLOODLIGHT_X.map((m) => (m > 40 ? Math.min(118, gaX(m)) : chartX(m)));
 
 function applyAnisotropy(tex: THREE.CanvasTexture, maxAniso: number) {
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -86,7 +102,7 @@ export function createApronTexture(maxAniso: number): THREE.CanvasTexture {
 
   // Public Car Parks north of Terminal 1 & 2
   ctx.fillStyle = '#474F58';
-  ctx.fillRect(wx(-62), wz(-54), sx(28), sz(12));
+  ctx.fillRect(wx(-60), wz(-54), sx(28), sz(12));
   ctx.fillRect(wx(-28), wz(-53), sx(38), sz(11));
   ctx.strokeStyle = 'rgba(241,245,249,0.38)';
   ctx.lineWidth = 1.5;
@@ -111,11 +127,11 @@ export function createApronTexture(maxAniso: number): THREE.CanvasTexture {
   // Main paved airport apron (APN, PCN 64) + curved west shoulder around Stand 7
   ctx.fillStyle = '#4B525A';
   ctx.beginPath();
-  ctx.moveTo(wx(-96), wz(-22));
-  ctx.lineTo(wx(64), wz(-22));
-  ctx.lineTo(wx(64), wz(17));
-  ctx.lineTo(wx(-86), wz(17));
-  ctx.quadraticCurveTo(wx(-98), wz(15), wx(-96), wz(-22));
+  ctx.moveTo(wx(-77), wz(-22));
+  ctx.lineTo(wx(66), wz(-22));
+  ctx.lineTo(wx(66), wz(17));
+  ctx.lineTo(wx(-90), wz(17));
+  ctx.quadraticCurveTo(wx(-77), wz(8), wx(-77), wz(-6));
   ctx.closePath();
   ctx.fill();
 
@@ -123,15 +139,15 @@ export function createApronTexture(maxAniso: number): THREE.CanvasTexture {
   ctx.fillStyle = '#565F68';
   ctx.beginPath();
   ctx.moveTo(wx(66), wz(-20));
-  ctx.lineTo(wx(117), wz(-20));
-  ctx.lineTo(wx(117), wz(17));
+  ctx.lineTo(wx(120), wz(-20));
+  ctx.lineTo(wx(120), wz(17));
   ctx.lineTo(wx(66), wz(17));
   ctx.closePath();
   ctx.fill();
 
   // Asphalt micro-noise across apron
   for (let i = 0; i < 6500; i++) {
-    const rx = wx(-96) + Math.random() * sx(213);
+    const rx = wx(-77) + Math.random() * sx(197);
     const ry = wz(-22) + Math.random() * sz(39);
     ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.032)' : 'rgba(0,0,0,0.05)';
     ctx.fillRect(rx, ry, 2.5, 2.5);
@@ -146,12 +162,13 @@ export function createApronTexture(maxAniso: number): THREE.CanvasTexture {
   ctx.fillRect(wx(-130), wz(34), sx(260), sz(26));
 
   // West Stand 7 / TWY A curved loop connector (matches AD 2 LYTV 02.1-1)
-  ctx.fillStyle = '#434A52';
+  ctx.fillStyle = '#4B525A';
   ctx.beginPath();
-  ctx.moveTo(wx(-94), wz(14));
-  ctx.quadraticCurveTo(wx(-102), wz(26), wx(-94), wz(35));
-  ctx.lineTo(wx(-68), wz(35));
-  ctx.quadraticCurveTo(wx(-68), wz(23), wx(-74), wz(14));
+  ctx.moveTo(wx(-77), wz(-6));
+  ctx.quadraticCurveTo(wx(-78), wz(6), wx(-91), wz(11));
+  ctx.quadraticCurveTo(wx(-102), wz(17), wx(-106), wz(35));
+  ctx.lineTo(wx(-78), wz(35));
+  ctx.quadraticCurveTo(wx(-84), wz(18), wx(-72), wz(16.5));
   ctx.closePath();
   ctx.fill();
 
@@ -217,37 +234,37 @@ export function createApronTexture(maxAniso: number): THREE.CanvasTexture {
   ctx.strokeStyle = '#F5B400';
   ctx.lineWidth = 4;
   ctx.beginPath();
-  ctx.moveTo(wx(-90), wz(17));
-  ctx.lineTo(wx(116), wz(17));
+  ctx.moveTo(wx(-74), wz(17));
+  ctx.lineTo(wx(31), wz(17));
+  ctx.moveTo(wx(76), wz(17));
+  ctx.lineTo(wx(119), wz(17));
   ctx.stroke();
 
   ctx.strokeStyle = '#F5C400';
   ctx.lineWidth = 5;
   ctx.beginPath();
-  ctx.moveTo(wx(-86), wz(13));
-  ctx.lineTo(wx(53), wz(13));
+  ctx.moveTo(wx(-76), wz(TAXILANE_Z));
+  ctx.lineTo(wx(44), wz(TAXILANE_Z));
   ctx.stroke();
 
-  // Curved TWY A & West Stand 7 loop yellow centerline
+  // TWY A centreline curving off the taxilane west of Stand 7
   ctx.beginPath();
-  ctx.moveTo(wx(-86), wz(13));
-  ctx.quadraticCurveTo(wx(-96), wz(12), wx(-96), wz(2));
-  ctx.moveTo(wx(-74), wz(13));
-  ctx.quadraticCurveTo(wx(-78), wz(26), wx(-80), wz(35));
+  ctx.moveTo(wx(-76), wz(TAXILANE_Z));
+  ctx.quadraticCurveTo(wx(-91), wz(TAXILANE_Z), wx(-92), wz(35));
   ctx.stroke();
 
   // Curved TWY B centerlines branching symmetrically into Stand 1 & GA Apron (AD 2 LYTV 02.1-1)
   ctx.lineWidth = 5;
   ctx.beginPath();
-  ctx.moveTo(wx(53), wz(13));
-  ctx.quadraticCurveTo(wx(53), wz(25), wx(53), wz(34.5));
+  ctx.moveTo(wx(53), wz(24));
+  ctx.lineTo(wx(53), wz(34.5));
   // West branch curving smoothly toward main apron stand taxilane
   ctx.moveTo(wx(53), wz(32));
-  ctx.quadraticCurveTo(wx(52), wz(15), wx(38), wz(13));
+  ctx.quadraticCurveTo(wx(53), wz(13.5), wx(43), wz(TAXILANE_Z));
   // East branch curving smoothly into GA apron spine
   ctx.moveTo(wx(53), wz(32));
-  ctx.quadraticCurveTo(wx(54), wz(15), wx(68), wz(13));
-  ctx.lineTo(wx(110), wz(13));
+  ctx.quadraticCurveTo(wx(54), wz(15), wx(68), wz(TAXILANE_Z));
+  ctx.lineTo(wx(110), wz(TAXILANE_Z));
   ctx.stroke();
 
   // Runway 14/32 centerline dashes & edge lines
@@ -279,76 +296,97 @@ export function createApronTexture(maxAniso: number): THREE.CanvasTexture {
   ctx.fillRect(wx(66), wz(38.2), sx(16), sz(2.4));
   ctx.fillRect(wx(66), wz(53.4), sx(16), sz(2.4));
 
-  // Stand markings matching AD 2 LYTV 02.1-1:
-  // Curved lead-in arcs, square stand number badges (7..1), INS diamonds
-  const stands = [
-    { id: '7', x: -72, r: 9.8, maxW: '52 M' },
-    { id: '6', x: -53, r: 8.1, maxW: '36 M' },
-    { id: '5A', x: -35, r: 7.5, maxW: '36 M' },
-    { id: '5', x: -20, r: 7.5, maxW: '36 M' },
-    { id: '4', x: -2, r: 7.8, maxW: '33 M' },
-    { id: '3', x: 16, r: 7.6, maxW: '33 M' },
-    { id: '2', x: 34, r: 7.6, maxW: '33 M' },
-    { id: '1', x: 52, r: 7.6, maxW: '33 M' },
-  ];
-
-  stands.forEach((s) => {
-    // Curved nose-in/nose-out parking bay outline
-    ctx.save();
-    ctx.strokeStyle =
-      s.id === '1' || s.id === '2' || s.id === '3'
-        ? 'rgba(239, 68, 68, 0.72)'
-        : s.id === '5A'
-        ? 'rgba(248, 250, 252, 0.5)'
-        : 'rgba(241, 245, 249, 0.45)';
-    ctx.lineWidth = 2.4;
-    if (s.id === '5A') ctx.setLineDash([7, 6]);
+  // Stand markings traced from the AD 2 LYTV 02.1-1 vector chart
+  const polyline = (pts: [number, number][]) => {
     ctx.beginPath();
-    ctx.moveTo(wx(s.x - s.r * 0.85), wz(7.5));
-    ctx.lineTo(wx(s.x - s.r * 0.85), wz(-7.5));
-    ctx.quadraticCurveTo(wx(s.x), wz(-14.5), wx(s.x + s.r * 0.85), wz(-7.5));
-    ctx.lineTo(wx(s.x + s.r * 0.85), wz(7.5));
+    pts.forEach(([x, z], i) => (i ? ctx.lineTo(wx(x), wz(z)) : ctx.moveTo(wx(x), wz(z))));
     ctx.stroke();
+  };
+  // INS checkpoint: circle with four ticks and a dot
+  const checkpoint = (x: number, z: number, r: number) => {
+    ctx.save();
+    ctx.translate(wx(x), wz(z));
+    ctx.strokeStyle = '#F8FAFC';
+    ctx.fillStyle = '#F8FAFC';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dz]) => {
+      ctx.moveTo(dx * r, dz * r);
+      ctx.lineTo(dx * r * 1.6, dz * r * 1.6);
+    });
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, 0, 2, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
+  };
 
-    // Yellow lead-in curve + straight bar
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = 'rgba(248,250,252,0.7)';
+  ctx.lineWidth = 2.4;
+  STAND_LIMIT_LINES.forEach((l) => polyline(l.map(([x]) => [chartX(x), -1.6])));
+
+  Object.entries(STAND_CHART).forEach(([id, st]) => {
+    const [insX, insZ] = st.ins;
+    const laneZ = Math.max(...st.solid.flat().map((p) => p[1]));
+    const down = (TAXILANE_Z - STAND_Z) / (laneZ - insZ);
+    const map = ([x, z]: [number, number]): [number, number] => [
+      chartX(x),
+      STAND_Z + (z - insZ) * (z > insZ ? down : 0.25),
+    ];
     ctx.strokeStyle = '#F5C400';
     ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(wx(s.x - 5), wz(13));
-    ctx.quadraticCurveTo(wx(s.x), wz(11.5), wx(s.x), wz(6));
-    ctx.lineTo(wx(s.x), wz(-10));
-    ctx.stroke();
+    st.solid.forEach((l) => polyline(l.map(map)));
+    ctx.setLineDash([9, 7]);
+    st.dashed.forEach((l) => polyline(l.map(map)));
+    ctx.setLineDash([]);
 
-    // Stop bar
-    ctx.beginPath();
-    ctx.moveTo(wx(s.x - 2.6), wz(-9.5));
-    ctx.lineTo(wx(s.x + 2.6), wz(-9.5));
-    ctx.stroke();
+    checkpoint(chartX(insX), STAND_Z, 8);
+    if (id === '5') checkpoint(-22.4, STAND_Z, 8);
 
-    // Authentic INS checkpoint diamond (center of stand)
-    ctx.save();
-    ctx.translate(wx(s.x), wz(-1.2));
-    ctx.rotate(Math.PI / 4);
-    ctx.strokeStyle = '#FFFFFF';
-    ctx.fillStyle = '#0B3B60';
-    ctx.lineWidth = 2.2;
-    ctx.fillRect(-7, -7, 14, 14);
-    ctx.strokeRect(-7, -7, 14, 14);
-    ctx.restore();
-
-    // Authentic square stand badge (matches chart bottom squares 7..1)
-    ctx.fillStyle = '#F8FAFC';
-    ctx.strokeStyle = '#0E2439';
+    // Painted number inside the lead-in fork
+    const forkX = chartX(st.solid.flat().reduce((best, p) => (p[1] < insZ && p[0] < best ? p[0] : best), insX));
+    ctx.fillStyle = '#111827';
+    ctx.strokeStyle = '#F5C400';
     ctx.lineWidth = 2;
-    ctx.fillRect(wx(s.x) - 13, wz(9) - 12, 26, 24);
-    ctx.strokeRect(wx(s.x) - 13, wz(9) - 12, 26, 24);
-    ctx.fillStyle = '#0E2439';
-    ctx.font = 'bold 16px "Barlow Condensed", sans-serif';
+    ctx.fillRect(wx(forkX) - 10, wz(8) - 14, 20, 28);
+    ctx.strokeRect(wx(forkX) - 10, wz(8) - 14, 20, 28);
+    ctx.fillStyle = '#F5C400';
+    ctx.font = 'bold 22px "Barlow Condensed", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(s.id, wx(s.x), wz(9) + 1);
+    ctx.fillText(id, wx(forkX), wz(8) + 1);
+
+    // Chart-style label beside the checkpoint
+    ctx.fillStyle = '#F8FAFC';
+    ctx.font = 'bold 24px "Barlow Condensed", sans-serif';
+    ctx.fillText(id, wx(chartX(insX) + 5.4), wz(3.2));
+    if (id === '5') ctx.fillText('5A', wx(-25.4), wz(3.2));
   });
+
+  // Direction arrows between the stands
+  ctx.strokeStyle = '#F5C400';
+  ctx.lineWidth = 3;
+  STAND_ARROWS.forEach(([x]) => {
+    const ax = wx(chartX(x));
+    const az = wz(-8);
+    ctx.beginPath();
+    ctx.moveTo(ax - 12, az);
+    ctx.lineTo(ax + 12, az);
+    ctx.moveTo(ax + 5, az - 5);
+    ctx.lineTo(ax + 12, az);
+    ctx.lineTo(ax + 5, az + 5);
+    ctx.stroke();
+  });
+
+  // GA guide lines
+  ctx.strokeStyle = '#F5C400';
+  ctx.lineWidth = 3;
+  GA_LINES.forEach((l) => polyline(l.map(([x, z]) => [gaX(x), gaZ(z)])));
 
   // GA dashed blue GA1..GA6 (top) and GA12..GA7 (bottom) per PRO. p.14
   ctx.save();
@@ -368,39 +406,33 @@ export function createApronTexture(maxAniso: number): THREE.CanvasTexture {
   }
   ctx.restore();
 
-  // G1-G6 stand circles + INS diamonds + subtle GA APN label
-  [
-    { id: 'G2', x: 75, z: -6.5 },
-    { id: 'G4', x: 91, z: -6.5 },
-    { id: 'G6', x: 107, z: -6.5 },
-    { id: 'G1', x: 75, z: 3.5 },
-    { id: 'G3', x: 91, z: 3.5 },
-    { id: 'G5', x: 107, z: 3.5 },
-  ].forEach((g) => {
-    ctx.strokeStyle = '#F5C400';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(wx(g.x), wz(g.z), 16, 0, Math.PI * 2);
-    ctx.stroke();
+  // G1–G6: 20 m boxes, checkpoints and numbers
+  Object.entries(GA_INS).forEach(([id, [mx, mz]]) => {
+    const x = gaX(mx);
+    const z = gaZ(mz);
+    ctx.strokeStyle = 'rgba(248,250,252,0.75)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(wx(x - 0.9), wz(z - 4.4), sx(7), sz(8.8));
+    checkpoint(x, z, 7);
     ctx.fillStyle = '#FDE047';
-    ctx.font = 'bold 14px "Barlow Condensed", sans-serif';
+    ctx.font = 'bold 16px "Barlow Condensed", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(g.id, wx(g.x), wz(g.z));
+    ctx.fillText(id, wx(x - 2.7), wz(z - 1.8));
   });
 
   // Chart painted markings: APN, GA APN ELEV 15, TWY B black circle, and RED Hot Spot HS1 circle!
   ctx.fillStyle = 'rgba(248,250,252,0.72)';
   ctx.font = 'bold 15px sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText('APN · ELEV 11 FT', wx(-93), wz(-13));
+  ctx.fillText('APN · ELEV 11 FT', wx(-75), wz(-13.5));
   ctx.fillText('GA APN · ELEV 15 FT', wx(78), wz(15.5));
 
   // Painted black/white TWY B circle + TWY A label
   ctx.fillStyle = '#F5C400';
   ctx.font = 'bold 26px "Barlow Condensed", sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('A', wx(-78), wz(26));
+  ctx.fillText('A', wx(-87), wz(27));
 
   ctx.fillStyle = '#111827';
   ctx.beginPath();
@@ -435,6 +467,28 @@ export function createApronTexture(maxAniso: number): THREE.CanvasTexture {
   ctx.font = 'bold 11px sans-serif';
   ctx.fillText('PAPI 3° · MEHT 61', wx(-17), wz(28.5));
   ctx.fillText('PAPI 3°', wx(-9), wz(65));
+
+  // True north arrow, as on the chart
+  ctx.save();
+  ctx.translate(wx(-46), wz(26.5));
+  const north = (NORTH_FROM_ROW_DEG * Math.PI) / 180;
+  const tip: [number, number] = [-Math.cos(north) * sx(7), -Math.sin(north) * sz(7)];
+  ctx.strokeStyle = '#F8FAFC';
+  ctx.fillStyle = '#F8FAFC';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(-tip[0], -tip[1]);
+  ctx.lineTo(tip[0], tip[1]);
+  const a = Math.atan2(tip[1], tip[0]);
+  [2.6, -2.6].forEach((d) => {
+    ctx.moveTo(tip[0], tip[1]);
+    ctx.lineTo(tip[0] + Math.cos(a + d) * 20, tip[1] + Math.sin(a + d) * 20);
+  });
+  ctx.stroke();
+  ctx.font = 'bold 30px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('N', tip[0] - 20, tip[1] - 6);
+  ctx.restore();
 
   const tex = new THREE.CanvasTexture(canvas);
   return applyAnisotropy(tex, maxAniso);

@@ -1,7 +1,10 @@
 import type { RoleId } from '../game/types';
 
-export type WeatherMode = 'clear' | 'rain' | 'fog' | 'low_vis';
-export type ParkingMode = 'standard' | 'angled_45';
+export type WeatherMode = 'clear' | 'rain' | 'fog' | 'low_vis' | 'storm';
+export type ParkingMode = 'standard' | 'angled_45' | 'north';
+export const PARKING_MODES: ParkingMode[] = ['angled_45', 'standard', 'north'];
+export type LightingMode = 'day' | 'golden' | 'night';
+export const LIGHTING_MODES: LightingMode[] = ['day', 'golden', 'night'];
 export type AppLang = 'cg' | 'en';
 
 export interface DailyChallengeState {
@@ -39,7 +42,7 @@ export interface StoredProgress {
   bestQuizScore: number | null;
   totalQuizAttempts: number;
   soundEnabled: boolean;
-  lightingMode: 'day' | 'golden';
+  lightingMode: LightingMode;
   weatherMode: WeatherMode;
   parkingMode: ParkingMode;
   language: AppLang;
@@ -80,7 +83,7 @@ const DEFAULT_PROGRESS: StoredProgress = {
 };
 
 const VALID_ROLES: RoleId[] = ['vozac', 'parker', 'followme', 'dispecer', 'kontrolor', 'stjuardesa'];
-const VALID_WEATHERS: WeatherMode[] = ['clear', 'rain', 'fog', 'low_vis'];
+const VALID_WEATHERS: WeatherMode[] = ['clear', 'rain', 'fog', 'low_vis', 'storm'];
 
 export function getActiveDailyStreak(
   daily: DailyChallengeState,
@@ -104,7 +107,7 @@ export function loadProgress(): StoredProgress {
         ? parsed.weatherMode
         : 'clear';
     const parkingMode: ParkingMode =
-      parsed.parkingMode === 'standard' ? 'standard' : 'angled_45';
+      parsed.parkingMode && PARKING_MODES.includes(parsed.parkingMode) ? parsed.parkingMode : 'angled_45';
     const language: AppLang = parsed.language === 'en' ? 'en' : 'cg';
     const rawDaily = parsed.dailyChallenge;
     const dailyChallenge: DailyChallengeState = {
@@ -133,7 +136,7 @@ export function loadProgress(): StoredProgress {
       bestQuizScore: typeof parsed.bestQuizScore === 'number' ? parsed.bestQuizScore : null,
       totalQuizAttempts: typeof parsed.totalQuizAttempts === 'number' ? parsed.totalQuizAttempts : 0,
       soundEnabled: typeof parsed.soundEnabled === 'boolean' ? parsed.soundEnabled : true,
-      lightingMode: parsed.lightingMode === 'golden' ? 'golden' : 'day',
+      lightingMode: parsed.lightingMode && LIGHTING_MODES.includes(parsed.lightingMode) ? parsed.lightingMode : 'day',
       weatherMode,
       parkingMode,
       language,

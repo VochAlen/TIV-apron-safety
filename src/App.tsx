@@ -6,6 +6,7 @@ import {
   BookOpen,
   CheckCircle2,
   CloudFog,
+  CloudLightning,
   CloudRain,
   EyeOff,
   Gamepad2,
@@ -35,6 +36,7 @@ import { getDailyScenario, getLocalDateKey, getScenarioCopy, getYesterdayKey } f
 import { JET_BLAST_META, MISSIONS, PROCEDURE_META } from './data/procedureData';
 import { ROLES } from './game/types';
 import { apronAudio } from './utils/audio';
+import { StormBar, StormSheet } from './components/StormAlert';
 import { getMissionCopy, UI_TEXT } from './utils/i18n';
 import {
   loadNotificationPrefs,
@@ -49,6 +51,8 @@ import {
   clearProgress,
   getActiveDailyStreak,
   loadProgress,
+  LIGHTING_MODES,
+  PARKING_MODES,
   ParkingMode,
   saveProgress,
   StoredProgress,
@@ -63,6 +67,7 @@ const WEATHER_OPTIONS: { id: WeatherMode; icon: React.ComponentType<{ className?
   { id: 'rain', icon: CloudRain },
   { id: 'fog', icon: CloudFog },
   { id: 'low_vis', icon: EyeOff },
+  { id: 'storm', icon: CloudLightning },
 ];
 
 export default function App() {
@@ -71,6 +76,8 @@ export default function App() {
   const [progress, setProgress] = useState<StoredProgress>(() => loadProgress());
   const [notifPrefs, setNotifPrefs] = useState<NotificationPrefs>(() => loadNotificationPrefs());
   const [notifModalOpen, setNotifModalOpen] = useState(false);
+  const [stormOpen, setStormOpen] = useState(false);
+  const closeStorm = useCallback(() => setStormOpen(false), []);
   const [guideOpen, setGuideOpen] = useState(false);
   const roleMissions = ROLES.find((r) => r.id === progress.role)?.missions ?? null;
 
@@ -208,7 +215,7 @@ export default function App() {
   const toggleLighting = useCallback(() => {
     setProgress((prev) => ({
       ...prev,
-      lightingMode: prev.lightingMode === 'day' ? 'golden' : 'day',
+      lightingMode: LIGHTING_MODES[(LIGHTING_MODES.indexOf(prev.lightingMode) + 1) % LIGHTING_MODES.length],
     }));
   }, []);
 
@@ -335,6 +342,13 @@ export default function App() {
             </button>
           </div>
         </div>
+        <StormBar
+          language={lang}
+          onOpen={() => {
+            apronAudio.playClick();
+            setStormOpen(true);
+          }}
+        />
       </header>
 
       <OfflineIndicator />
@@ -482,7 +496,7 @@ export default function App() {
                     {t.parking.label}
                   </span>
                   <div className="flex items-center gap-1">
-                    {(['angled_45', 'standard'] as ParkingMode[]).map((pm) => {
+                    {PARKING_MODES.map((pm) => {
                       const active = progress.parkingMode === pm;
                       return (
                         <button
@@ -490,6 +504,7 @@ export default function App() {
                           type="button"
                           onClick={() => handleChangeParkingMode(pm)}
                           aria-pressed={active}
+                          title={t.parking.shortHint[pm]}
                           className={`min-h-[40px] shrink-0 rounded-xl px-3 text-xs font-semibold whitespace-nowrap transition active:scale-[0.97] ${
                             active
                               ? 'bg-[#0B3B60] text-white'
@@ -661,6 +676,16 @@ export default function App() {
         {tab === 'info' && <InfoView language={lang} />}
       </main>
 
+      {stormOpen && (
+        <StormSheet
+          language={lang}
+          onClose={closeStorm}
+          onPractice={() => {
+            setStormOpen(false);
+            handleLaunchMission('storm');
+          }}
+        />
+      )}
       {guideOpen && <QuickGuideSheet language={lang} onClose={() => setGuideOpen(false)} />}
 
       {/* Fixed Mobile-First Bottom Tab Bar (6 tabs, >= 44px targets, safe area) */}

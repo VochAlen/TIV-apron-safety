@@ -15,32 +15,32 @@ export const ROLES: { id: RoleId; label: Txt; missions: string[] }[] = [
   {
     id: 'vozac',
     label: tx('Vozač vozila', 'Vehicle driver'),
-    missions: ['zones', 'arrival_road', 'jet_blast', 'hs1_hotspot', 'free_drive', 'shift'],
+    missions: ['storm', 'zones', 'arrival_road', 'jet_blast', 'hs1_hotspot', 'free_drive', 'shift'],
   },
   {
     id: 'parker',
     label: tx('Parker-signalista', 'Marshaller'),
-    missions: ['marshalling', 'priorities', 'departure_obstacle', 'passenger_blast', 'toga_blast', 'shift'],
+    missions: ['storm', 'marshalling', 'priorities', 'departure_obstacle', 'passenger_blast', 'toga_blast', 'shift'],
   },
   {
     id: 'followme',
     label: tx('FOLLOW ME', 'FOLLOW ME'),
-    missions: ['zones', 'departure_obstacle', 'priorities', 'hs1_hotspot', 'passenger_blast', 'free_drive', 'shift'],
+    missions: ['storm', 'zones', 'departure_obstacle', 'priorities', 'hs1_hotspot', 'passenger_blast', 'free_drive', 'shift'],
   },
   {
     id: 'dispecer',
     label: tx('Dispečer saobraćaja', 'Traffic dispatcher'),
-    missions: ['ga_combined', 'ga_dispatch', 'engine_test', 'jet_blast', 'shift'],
+    missions: ['storm', 'ga_combined', 'ga_dispatch', 'engine_test', 'jet_blast', 'shift'],
   },
   {
     id: 'kontrolor',
     label: tx('Kontrolor opsluživanja', 'Turnaround coordinator'),
-    missions: ['arrival_road', 'jet_blast', 'passenger_blast', 'ga_dispatch', 'shift'],
+    missions: ['storm', 'arrival_road', 'jet_blast', 'passenger_blast', 'ga_dispatch', 'shift'],
   },
   {
     id: 'stjuardesa',
     label: tx('Zemaljska stjuardesa', 'Ground stewardess'),
-    missions: ['passenger_blast', 'jet_blast', 'shift'],
+    missions: ['storm', 'passenger_blast', 'jet_blast', 'shift'],
   },
 ];
 

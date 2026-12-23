@@ -175,12 +175,14 @@ export const UI_TEXT: Record<AppLang, UiDictionary> = {
         rain: 'Kiša',
         fog: 'Magla',
         low_vis: 'Slaba vidl.',
+        storm: 'Grmljavina',
       },
       badge: {
         clear: 'CAVOK',
         rain: 'RA · Mokra staza',
         fog: 'FG · Gusta magla',
         low_vis: 'LVP · Slaba vidljivost',
+        storm: 'TS · Grmljavina',
       },
     },
     parking: {
@@ -188,10 +190,12 @@ export const UI_TEXT: Record<AppLang, UiDictionary> = {
       options: {
         angled_45: '45° (PSS/TWY)',
         standard: 'Nos prema zgradi',
+        north: 'Nos u buru – sjever',
       },
       shortHint: {
         angled_45: 'Nos pod 45° ka PSS i TWY B',
         standard: 'Nos aviona prema zgradi terminala',
+        north: 'Nos prema sjeveru, kod jake bure. Odlučuje šef smjene u OC. Izduvni mlaz ide ka jugu.',
       },
     },
     game: {
@@ -324,12 +328,14 @@ export const UI_TEXT: Record<AppLang, UiDictionary> = {
         rain: 'Rain',
         fog: 'Fog',
         low_vis: 'Low vis.',
+        storm: 'Thunder',
       },
       badge: {
         clear: 'CAVOK',
         rain: 'RA · Wet apron',
         fog: 'FG · Dense fog',
         low_vis: 'LVP · Low visibility',
+        storm: 'TS · Thunderstorm',
       },
     },
     parking: {
@@ -337,10 +343,12 @@ export const UI_TEXT: Record<AppLang, UiDictionary> = {
       options: {
         angled_45: '45° (RWY/TWY)',
         standard: 'Nose to building',
+        north: 'Nose into bura – north',
       },
       shortHint: {
         angled_45: 'Nose angled 45° toward RWY & TWY B',
         standard: 'Aircraft nose toward the terminal building',
+        north: 'Nose to the north in strong bura wind. The OC shift supervisor decides. Jet blast goes south.',
       },
     },
     game: {
@@ -494,6 +502,11 @@ const MISSION_EN: Record<string, { title: string; subtitle: string; badgeText: s
     title: 'Passenger Column Protection',
     subtitle: 'Passenger safety priority vs. jet blast',
     badgeText: 'PRO.03.07 §5.3',
+  },
+  storm: {
+    title: 'Thunderstorm',
+    subtitle: 'When to stop refuelling and leave the apron',
+    badgeText: 'ADR.OPS.D.060',
   },
   free_drive: {
     title: 'Free Drive',

@@ -14,6 +14,7 @@ import {
   createBaggageTug,
   createBizJet,
   createCateringTruck,
+  createFloodlights,
   createFollowMeCar,
   createFuelBase,
   createFuelTanker,
@@ -36,6 +37,7 @@ import {
   createCheckeredTexture,
   createHazardHatchTexture,
   createLabelSprite,
+  FLOODLIGHT_SCENE_X,
 } from '../three/textures';
 import {
   buildPassengerWalkway,
@@ -51,11 +53,13 @@ import {
   departurePose,
   HALF_WING,
   obstacleZ,
+  PARK_YAW,
+  parkingYaw,
   STAND_Z,
   straightOutPose,
   TAXILANE_Z,
 } from '../three/paths';
-import { AppLang, ParkingMode, WeatherMode } from '../utils/progressStore';
+import { AppLang, LightingMode, ParkingMode, WeatherMode } from '../utils/progressStore';
 import { UI_TEXT } from '../utils/i18n';
 
 export type SceneMode =
@@ -72,6 +76,7 @@ export type SceneMode =
   | 'passenger_blast'
   | 'priorities'
   | 'ga_dispatch'
+  | 'storm'
   | 'shift'
   | 'free_drive';
 
@@ -105,7 +110,7 @@ export type DriveEventKind = 'no_oc' | 'no_kl' | 'too_close' | 'blast_road';
 
 export interface SceneStateProps {
   mode: SceneMode;
-  lightingMode: 'day' | 'golden';
+  lightingMode: LightingMode;
   weatherMode?: WeatherMode;
   parkingMode?: ParkingMode;
   language?: AppLang;
@@ -364,7 +369,7 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
 
     // Crisp landmark floating labels
     const labelT2 = createLabelSprite('TERMINAL 2', '#0B3B60', '#FFFFFF', 1.1);
-    labelT2.position.set(-54, 13.5, -35);
+    labelT2.position.set(-42, 13.5, -35);
     scene.add(labelT2);
 
     const labelT1 = createLabelSprite('TERMINAL 1', '#0B3B60', '#FFFFFF', 1.1);
@@ -442,7 +447,7 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
       pad.userData = { clickTag: `stand:${s.id}` };
       scene.add(pad);
       standPads[s.id] = pad;
-      clickables.push(pad);
+      if (s.id !== '5A') clickables.push(pad);
     });
 
     // Parked airliners for Main Apron
@@ -454,49 +459,21 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
       '4': [0x991b1b, 0xf8fafc],
       '5': [0x0b3b60, 0xe11d48],
       '6': [0x0b3b60, 0x2aa9e0],
+      '7': [0x1e3a5f, 0xf5b400],
     };
 
-    // 45° angled lead-out guidelines on stands 1–6 (nose pointing SE toward TWY B / RWY 14/32)
-    const parking45Guides = new THREE.Group();
-    const guideLineMat = new THREE.MeshBasicMaterial({
-      color: 0xfacc15,
-      transparent: true,
-      opacity: 0.72,
-      depthWrite: false,
-      polygonOffset: true,
-      polygonOffsetFactor: -2,
-      polygonOffsetUnits: -2,
-    });
-    const guideBarGeo = new THREE.PlaneGeometry(0.32, 3.2);
-    const guideTickGeo = new THREE.PlaneGeometry(2.8, 0.36);
-
-    ['1', '2', '3', '4', '5', '6'].forEach((sid) => {
+    ['1', '2', '3', '4', '5', '6', '7'].forEach((sid) => {
       const spec = MAIN_STANDS.find((s) => s.id === sid)!;
       const [liv, acc] = liveryPalette[sid];
-      const ac = createAirliner(liv, acc, 0.35);
+      const ac = createAirliner(liv, acc, sid === '7' ? 0.46 : 0.35);
       ac.group.position.set(spec.x, 0, spec.z - 2.5);
-      const initialRotY = (stateRef.current.parkingMode ?? 'angled_45') === 'angled_45' ? Math.PI / 4 : Math.PI;
-      ac.group.rotation.y = initialRotY;
+      ac.group.rotation.y = parkingYaw(stateRef.current.parkingMode ?? 'angled_45');
       scene.add(ac.group);
       parkedAirliners[sid] = ac;
-
-      const g = new THREE.Group();
-      g.position.set(spec.x, 0.11, spec.z - 2.5);
-      g.rotation.y = Math.PI / 4;
-      for (let k = 0; k < 4; k++) {
-        const dash = new THREE.Mesh(guideBarGeo, guideLineMat);
-        dash.rotation.x = -Math.PI / 2;
-        dash.position.set(0, 0, 4.2 + k * 4.4);
-        g.add(dash);
-      }
-      const stopTick = new THREE.Mesh(guideTickGeo, guideLineMat);
-      stopTick.rotation.x = -Math.PI / 2;
-      stopTick.position.set(0, 0, 1.8);
-      g.add(stopTick);
-      parking45Guides.add(g);
     });
-    parking45Guides.visible = (stateRef.current.parkingMode ?? 'angled_45') === 'angled_45';
-    scene.add(parking45Guides);
+
+    const floodlights = createFloodlights(FLOODLIGHT_SCENE_X);
+    scene.add(floodlights.group);
 
     // Lightweight animated 3D Rain / Drizzle streaks (zero per-frame allocations)
     const RAIN_COUNT = 460;
@@ -526,6 +503,18 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
       opacity: 0.48,
       depthWrite: false,
     });
+    // Lightning bolt behind the terminals; one soft flash every few seconds
+    const boltGeo = new THREE.BufferGeometry();
+    const boltPos = new Float32Array(3 * 10);
+    boltGeo.setAttribute('position', new THREE.BufferAttribute(boltPos, 3));
+    const bolt = new THREE.Line(boltGeo, new THREE.LineBasicMaterial({ color: 0xf8fafc, fog: false, transparent: true }));
+    bolt.visible = false;
+    bolt.frustumCulled = false;
+    scene.add(bolt);
+    const calmFlash = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const STORM_PERIOD = 7;
+    let boltCycle = -1;
+
     const rainLines = new THREE.LineSegments(rainGeo, rainMat);
     rainLines.visible = false;
     rainLines.frustumCulled = false;
@@ -711,7 +700,7 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
 
     // Red octagonal STOP barrier behind Stand 7 (Engine Test mission)
     const stopBarrier = createStopBarrier();
-    stopBarrier.position.set(-72, 0, -19.5);
+    stopBarrier.position.set(-59.5, 0, -19.5);
     stopBarrier.visible = false;
     scene.add(stopBarrier);
 
@@ -882,17 +871,18 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
     const _hemiSky = new THREE.Color(0xcbe8ff);
     const _hemiGround = new THREE.Color(0x6b7c5e);
 
-    function applyAtmosphere(mode: 'day' | 'golden', weather: WeatherMode): number {
+    function applyAtmosphere(mode: LightingMode, weather: WeatherMode): number {
       const fog = scene.fog as THREE.Fog;
       let beaconMult = 1.0;
 
-      if (weather === 'rain') {
-        _bgColor.set(mode === 'golden' ? 0x6b7888 : 0x7d92a6);
-        _fogColor.set(mode === 'golden' ? 0x6b7888 : 0x7d92a6);
+      if (weather === 'rain' || weather === 'storm') {
+        const sky = weather === 'storm' ? 0x4a5768 : mode === 'golden' ? 0x6b7888 : 0x7d92a6;
+        _bgColor.set(sky);
+        _fogColor.set(sky);
         fog.near = 85;
         fog.far = 225;
         _sunColor.set(mode === 'golden' ? 0xcbd5e1 : 0xe2e8f0);
-        sunLight.intensity = 1.05;
+        sunLight.intensity = weather === 'storm' ? 0.6 : 1.05;
         sunLight.position.set(-55, 80, 45);
         _hemiSky.set(0x94a3b8);
         _hemiGround.set(0x334155);
@@ -968,6 +958,21 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
         rainLines.visible = false;
       }
 
+      const night = mode === 'night';
+      if (night) {
+        _bgColor.set(weather === 'clear' ? 0x0b1526 : 0x18222f);
+        _fogColor.copy(_bgColor);
+        _sunColor.set(0x9db8e0);
+        sunLight.intensity = 0.22;
+        _hemiSky.set(0x3b5378);
+        _hemiGround.set(0x1b2430);
+        hemi.intensity = 0.55;
+        beaconMult = Math.max(beaconMult, 1.6);
+      }
+      rimLight.intensity = night ? 0.12 : 0.55;
+      scene.environmentIntensity = night ? 0.18 : 1;
+      floodlights.setLevel(night ? 1 : weather === 'low_vis' ? 0.8 : weather === 'clear' ? (mode === 'golden' ? 0.7 : 0) : 0.5, night);
+
       if (scene.background instanceof THREE.Color) {
         scene.background.copy(_bgColor);
       } else {
@@ -995,10 +1000,32 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
       const parkingMode: ParkingMode = freeView ? s.parkingMode ?? 'angled_45' : 'angled_45';
       const beaconMult = applyAtmosphere(s.lightingMode, weather);
 
+      bolt.visible = false;
+      if (weather === 'storm') {
+        const cycle = Math.floor(elapsed / STORM_PERIOD);
+        const age = elapsed - cycle * STORM_PERIOD;
+        if (cycle !== boltCycle) {
+          boltCycle = cycle;
+          let bx = -90 + Math.random() * 200;
+          const bz = -95 - Math.random() * 25;
+          for (let i = 0; i < 10; i++) {
+            boltPos.set([bx, 78 - i * 8.4, bz], i * 3);
+            bx += (Math.random() - 0.5) * 11;
+          }
+          boltGeo.attributes.position.needsUpdate = true;
+        }
+        if (age < 0.7) {
+          const f = Math.exp(-age * 5);
+          bolt.visible = true;
+          (bolt.material as THREE.LineBasicMaterial).opacity = f;
+          if (!calmFlash) hemi.intensity += f * 0.9;
+        }
+      }
+
       // Animate falling rain / drizzle streaks when active
       if (rainLines.visible) {
         const arr = rainAttr.array as Float32Array;
-        const speedFactor = weather === 'rain' ? 1.0 : 0.42;
+        const speedFactor = weather === 'low_vis' ? 0.42 : 1.0;
         for (let i = 0; i < RAIN_COUNT; i++) {
           const base = i * 6;
           const dy = rainSpeeds[i] * speedFactor * dt;
@@ -1019,9 +1046,8 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
         rainAttr.needsUpdate = true;
       }
 
-      // Smoothly orient parked aircraft between 45° (nose toward RWY/TWY) and standard (facing terminal)
-      const targetParkYaw = parkingMode === 'angled_45' ? Math.PI / 4 : Math.PI;
-      parking45Guides.visible = parkingMode === 'angled_45';
+      // Turn parked aircraft smoothly when the parking layout changes
+      const targetParkYaw = parkingYaw(parkingMode);
       Object.values(parkedAirliners).forEach((ac, idx) => {
         ac.group.rotation.y = THREE.MathUtils.damp(ac.group.rotation.y, targetParkYaw, 5.0, dt);
         const b = (0.3 + Math.pow(Math.sin(elapsed * 5 + idx), 4) * 1.6) * beaconMult;
@@ -1037,9 +1063,10 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
       Object.values(zoneOverlays).forEach((m) => {
         m.visible = s.mode === 'zones';
       });
-      Object.values(standPads).forEach((m) => {
+      Object.entries(standPads).forEach(([id, m]) => {
         (m.material as THREE.MeshBasicMaterial).opacity = 0;
-        m.visible = s.mode === 'marshalling' || s.mode === 'jet_blast' || s.mode === 'priorities' || s.mode === 'engine_test';
+        // 5A overlaps Stand 5 and is not used in the missions
+        m.visible = id !== '5A' && (s.mode === 'marshalling' || s.mode === 'jet_blast' || s.mode === 'priorities' || s.mode === 'engine_test');
       });
       const isGa = s.mode === 'ga_combined' || s.mode === 'ga_dispatch';
       Object.values(gaPadMeshes).forEach((m) => {
@@ -1049,7 +1076,7 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
         g.visible = isGa && (!s.gaOccupied || s.gaOccupied.includes(id));
       });
       gaTargetRing.visible = isGa;
-      fuelTanker.visible = s.mode === 'hero' || s.mode === 'shift' || s.mode === 'free_drive' || s.mode === 'jet_blast';
+      fuelTanker.visible = s.mode === 'hero' || s.mode === 'shift' || s.mode === 'free_drive' || s.mode === 'jet_blast' || (s.mode === 'storm' && !s.reveal);
       cateringTruck.visible = s.mode === 'free_drive';
       jetBlastHandle.group.visible = false;
       togaCorridor.group.visible = s.mode === 'toga_blast';
@@ -1093,13 +1120,14 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
       marshaller2.group.visible = false;
       marshaller.group.visible =
         s.mode === 'hero' || s.mode === 'passenger_blast';
-      heroJet.group.visible = s.mode !== 'zones';
+      heroJet.group.visible = s.mode !== 'zones' && s.mode !== 'storm';
 
       const isDeparture = s.mode === 'departure_obstacle' || s.mode === 'marshalling' || s.mode === 'priorities';
 
       // Default parked airliner visibility
       Object.entries(parkedAirliners).forEach(([id, ac]) => {
-        ac.group.visible = true;
+        // Stand 7 stays free in the procedure missions: it is used for engine tests
+        ac.group.visible = id !== '7' || freeView || s.mode === 'storm';
         // The next higher stand is kept free so the arriving aircraft has room to swing round
         if (
           (s.mode === 'arrival_road' || s.mode === 'passenger_blast') &&
@@ -1373,6 +1401,7 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
         if (zInfo.authority === 'kl' && clr && !clr.kl) fire('no_kl');
         if (Math.hypot(driveState.x - heroJet.group.position.x, driveState.z - 12.5) < 10) fire('too_close');
         if (
+          parkingMode === 'angled_45' &&
           driveState.z < -15 &&
           Math.abs(driveState.x - startSpec.x) < 7 &&
           Math.abs(driveState.speed) > 1 &&
@@ -1394,7 +1423,7 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
       } else if (s.mode === 'jet_blast') {
         const focusId = s.jetBlastFocusStand ?? '2';
         const st = MAIN_STANDS.find((item) => item.id === focusId) ?? MAIN_STANDS[6];
-        const jbYaw = parkingMode === 'angled_45' ? Math.PI / 4 : 0;
+        const jbYaw = PARK_YAW;
         heroJet.group.position.set(st.x, 0, st.z - 2.5);
         heroJet.group.rotation.y = jbYaw;
 
@@ -1447,7 +1476,7 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
         });
         // The aircraft appears on Stand 7 only after the stand question has been answered
         heroJet.group.visible = Boolean(s.reveal);
-        heroJet.group.position.set(-72, 0, -3.5);
+        heroJet.group.position.set(-59.5, 0, -3.5);
         heroJet.group.rotation.y = 0; // Nose facing south (+Z), high-power blast north (-Z) across Service Road!
 
         stopBarrier.visible = done.includes('stop_sign');
@@ -1455,7 +1484,7 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
         securityRing.visible = done.includes('security_evac');
 
         jetBlastHandle.group.visible = Boolean(s.reveal);
-        jetBlastHandle.group.position.set(-72, 0, -3.5);
+        jetBlastHandle.group.position.set(-59.5, 0, -3.5);
         jetBlastHandle.group.rotation.y = 0;
         const speedMult = testActive ? 3.2 : 1.0;
         jetBlastHandle.plumes.forEach((p) => {
@@ -1464,7 +1493,7 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
           p.scale.setScalar(0.9 + cycle * (testActive ? 1.5 : 0.7));
         });
 
-        followMe.group.position.set(-58, 0, 13.5);
+        followMe.group.position.set(-45.5, 0, 13.5);
         followMe.group.rotation.y = -Math.PI / 2;
       } else if (s.mode === 'toga_blast') {
         const throttle = s.togaThrottle ?? 'idle';
@@ -1629,6 +1658,12 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
         updateMarshallerPose(marshaller, halted || scenario === 'pax_beacon' ? 'stop' : 'idle', elapsed);
         followMe.group.position.set(mX - 10, 0, 14);
         followMe.group.rotation.y = Math.PI / 2;
+      } else if (s.mode === 'storm') {
+        // Refuelling at Stand 2 until the trainee stops it
+        fuelTanker.position.set(43, 0, -3);
+        fuelTanker.rotation.y = 0;
+        followMe.group.position.set(-28, 0, -19.5);
+        followMe.group.rotation.y = Math.PI / 2;
       } else {
         // shift: busy apron in the background
         heroJet.group.position.set(-70 + ((elapsed * 4) % 125), 0, 12.5);
@@ -1672,6 +1707,9 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
         } else if (s.mode === 'priorities') {
           _camGoal.set(-6, 56, 62);
           _targetPos.set(-6, 0, 12);
+        } else if (s.mode === 'storm') {
+          _camGoal.set(18, 46, 66);
+          _targetPos.set(18, 0, -2);
         } else if (s.mode === 'shift') {
           _camGoal.set(0, 60, 70);
           _targetPos.set(0, 0, 14);
@@ -1679,8 +1717,8 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
           _camGoal.set(20, 44, 48);
           _targetPos.set(16, 0, -10);
         } else if (s.mode === 'engine_test') {
-          _camGoal.set(-80, 38, 42);
-          _targetPos.set(-82, 0, -18);
+          _camGoal.set(-74, 50, 50);
+          _targetPos.set(-75, 0, 0);
         } else if (s.mode === 'toga_blast') {
           _camGoal.set(20, 56, 128);
           _targetPos.set(10, 0, 42);
@@ -1738,9 +1776,6 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
       hatchTex.dispose();
       rainGeo.dispose();
       rainMat.dispose();
-      guideBarGeo.dispose();
-      guideTickGeo.dispose();
-      guideLineMat.dispose();
       heatmapHandle.dispose();
       paxWalkway.dispose();
       renderer.dispose();

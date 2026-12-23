@@ -655,19 +655,19 @@ export function createTivatEnvironment(): THREE.Group {
 
   // Terminal 2 (West)
   const t2 = new THREE.Group();
-  const t2Body = new THREE.Mesh(new THREE.BoxGeometry(36, 7.5, 16), concreteMat);
+  const t2Body = new THREE.Mesh(new THREE.BoxGeometry(20, 7.5, 16), concreteMat);
   t2Body.position.y = 3.75;
   t2Body.castShadow = true;
   t2Body.receiveShadow = true;
   t2.add(t2Body);
-  const t2Glass = new THREE.Mesh(new THREE.BoxGeometry(34, 4.2, 0.6), glassMat);
+  const t2Glass = new THREE.Mesh(new THREE.BoxGeometry(18, 4.2, 0.6), glassMat);
   t2Glass.position.set(0, 3.6, 8.0);
   t2.add(t2Glass);
-  const t2Roof = new THREE.Mesh(new THREE.BoxGeometry(39, 1.1, 19), roofMat);
+  const t2Roof = new THREE.Mesh(new THREE.BoxGeometry(22, 1.1, 19), roofMat);
   t2Roof.position.y = 8.0;
   t2Roof.castShadow = true;
   t2.add(t2Roof);
-  t2.position.set(-54, 0, -35);
+  t2.position.set(-42, 0, -35);
   env.add(t2);
 
   // Terminal 1 (Center)
@@ -1464,3 +1464,95 @@ export function updatePassengerColumn(
   bandMat.opacity = halted ? 0.34 : 0.24;
 }
 
+
+export interface FloodlightHandle {
+  group: THREE.Group;
+  /** 0 = off, 1 = full. `night` also switches on real light on the aircraft and apron. */
+  setLevel: (level: number, night: boolean) => void;
+}
+
+const MAST_Z = -25.2;
+
+/** Apron floodlight masts along the service road, at the positions drawn on AD 2 LYTV 02.1-1. */
+export function createFloodlights(xs: number[]): FloodlightHandle {
+  const group = new THREE.Group();
+  const steel = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.5, metalness: 0.6 });
+  const housing = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.6, metalness: 0.4 });
+  const lampMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
+  const poleGeo = new THREE.CylinderGeometry(0.16, 0.32, 14, 8);
+  const armGeo = new THREE.BoxGeometry(3.8, 0.22, 0.22);
+  const headGeo = new THREE.BoxGeometry(0.95, 0.7, 0.4);
+  const lampGeo = new THREE.PlaneGeometry(0.8, 0.55);
+
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const ctx = c.getContext('2d')!;
+  const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.45, 'rgba(255,255,255,0.45)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+  const glowTex = new THREE.CanvasTexture(c);
+  const poolMat = new THREE.MeshBasicMaterial({
+    map: glowTex, color: 0xfff3d1, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
+  });
+  const haloMat = new THREE.SpriteMaterial({
+    map: glowTex, color: 0xfff3d1, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
+  });
+  const poolGeo = new THREE.PlaneGeometry(30, 38);
+
+  xs.forEach((x) => {
+    const mast = new THREE.Group();
+    mast.position.set(x, 0, MAST_Z);
+    const pole = new THREE.Mesh(poleGeo, steel);
+    pole.position.y = 7;
+    pole.castShadow = true;
+    const arm = new THREE.Mesh(armGeo, steel);
+    arm.position.y = 13.8;
+    mast.add(pole, arm);
+    [-1.4, 0, 1.4].forEach((dx) => {
+      const head = new THREE.Group();
+      head.position.set(dx, 14.2, 0.25);
+      head.rotation.x = 0.62;
+      const lamp = new THREE.Mesh(lampGeo, lampMat);
+      lamp.position.z = 0.21;
+      head.add(new THREE.Mesh(headGeo, housing), lamp);
+      mast.add(head);
+    });
+    const halo = new THREE.Sprite(haloMat);
+    halo.position.set(0, 14.1, 0.7);
+    halo.scale.setScalar(7);
+    mast.add(halo);
+    const pool = new THREE.Mesh(poolGeo, poolMat);
+    pool.rotation.x = -Math.PI / 2;
+    pool.position.set(0, 0.16, 21);
+    mast.add(pool);
+    group.add(mast);
+  });
+
+  // Four shared spots light the aircraft; one real light per mast would be too heavy for phones
+  const spots = [-52, -8, 36, 92].map((x) => {
+    const spot = new THREE.SpotLight(0xfff3d1, 0, 0, 1.05, 0.9, 0);
+    spot.position.set(x, 30, -30);
+    spot.target.position.set(x, 0, 0);
+    spot.visible = false;
+    group.add(spot, spot.target);
+    return spot;
+  });
+
+  const off = new THREE.Color(0xcbd5e1);
+  const on = new THREE.Color(0xfffbeb);
+  return {
+    group,
+    setLevel: (level, night) => {
+      lampMat.color.copy(off).lerp(on, level);
+      poolMat.opacity = level * (night ? 0.2 : 0.14);
+      haloMat.opacity = level * 0.85;
+      spots.forEach((s) => {
+        s.visible = night;
+        s.intensity = night ? 1.5 : 0;
+      });
+    },
+  };
+}

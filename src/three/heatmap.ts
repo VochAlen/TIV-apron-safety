@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { DEFLECTOR_STANDS, MAIN_STANDS } from '../data/procedureData';
+import { parkingYaw } from './paths';
 import type { AppLang, ParkingMode } from '../utils/progressStore';
 
 export type HeatmapMode = 'off' | 'blast' | 'fod' | 'combined';
@@ -12,7 +13,7 @@ export interface WaypointXZ {
 
 export const TERMINAL_DOORS: Record<PaxTerminalId, { x: number; z: number; labelCg: string; labelEn: string }> = {
   T1: { x: -8, z: -26.8, labelCg: 'Terminal 1', labelEn: 'Terminal 1' },
-  T2: { x: -54, z: -26.8, labelCg: 'Terminal 2', labelEn: 'Terminal 2' },
+  T2: { x: -42, z: -26.8, labelCg: 'Terminal 2', labelEn: 'Terminal 2' },
 };
 
 export const SERVICE_ROAD_Z = -19.5;
@@ -189,7 +190,7 @@ function sampleFodColor(v: number): [number, number, number, number] {
 
 function buildBlastField(field: Float32Array, parkingMode: ParkingMode) {
   field.fill(0);
-  const yaw = parkingMode === 'angled_45' ? Math.PI / 4 : Math.PI;
+  const yaw = parkingYaw(parkingMode);
   const fwdX = Math.sin(yaw);
   const fwdZ = Math.cos(yaw);
   const backX = -fwdX;
@@ -202,7 +203,8 @@ function buildBlastField(field: Float32Array, parkingMode: ParkingMode) {
     if (s.id === '5A' || s.id === '7') return;
     const acX = s.x;
     const acZ = s.z - 2.5;
-    const hasDeflector = DEFLECTOR_STANDS.includes(s.id);
+    // Deflectors stand on the building side: they only help when the exhaust goes that way
+    const hasDeflector = parkingMode === 'angled_45' && DEFLECTOR_STANDS.includes(s.id);
     const plumeLen = hasDeflector ? 14.5 : 30.5;
     const peak = hasDeflector ? 0.68 : 0.98;
     const farW = hasDeflector ? 8.2 : 13.5;
@@ -228,18 +230,18 @@ function buildBlastField(field: Float32Array, parkingMode: ParkingMode) {
   // Stand 7 (West wide-body / run-up stand — strongest blast sweep)
   const st7 = MAIN_STANDS.find((s) => s.id === '7');
   if (st7) {
-    const yaw7 = parkingMode === 'angled_45' ? Math.PI / 4 : Math.PI;
+    const yaw7 = parkingYaw(parkingMode);
     const bX7 = -Math.sin(yaw7);
     const bZ7 = -Math.cos(yaw7);
     addPlume(field, st7.x + bX7 * 2, st7.z - 2.5 + bZ7 * 2, bX7, bZ7, 36, 4.5, 16, 1.0);
     // Run-up wash across west service road & Passage E
-    addRadial(field, -82, -16, 14, 9, 0.62);
+    if (parkingMode === 'angled_45') addRadial(field, -69.5, -16, 14, 9, 0.62);
   }
 
   // TWY B → Stand 1 high-power turn-in wash
   addPlume(field, 54, 24, -0.25, -0.96, 22, 4.2, 11.5, 0.72);
   // Stand 1–3 service road spill warning zone
-  addRadial(field, 34, -18.5, 22, 5.2, 0.54);
+  if (parkingMode === 'angled_45') addRadial(field, 34, -18.5, 22, 5.2, 0.54);
 
   // GA Apron self-power wash (GA1–GA6 close to north service road)
   addPlume(field, 91, -11.5, 0, -1, 12.5, 18, 22, 0.48);
@@ -247,7 +249,7 @@ function buildBlastField(field: Float32Array, parkingMode: ParkingMode) {
 
 function buildFodField(field: Float32Array, parkingMode: ParkingMode) {
   field.fill(0);
-  const yaw = parkingMode === 'angled_45' ? Math.PI / 4 : Math.PI;
+  const yaw = parkingYaw(parkingMode);
   const fwdX = Math.sin(yaw);
   const fwdZ = Math.cos(yaw);
 
@@ -265,7 +267,7 @@ function buildFodField(field: Float32Array, parkingMode: ParkingMode) {
   addRadial(field, 53, 14, 14, 7.5, 0.64);
 
   // 4. Stand 7 run-up corridor & Passage E grass edge suction
-  addRadial(field, -76, -10, 17, 13, 0.85);
+  addRadial(field, -63, -10, 17, 13, 0.85);
   addRadial(field, -88, 20, 13, 11, 0.58);
 
   // 5. Individual aircraft stand intake/chock/GSE pockets
@@ -430,7 +432,7 @@ export function createApronHeatmapHandle(maxAniso: number): ApronHeatmapHandle {
       displayCtx.setLineDash([]);
 
       // Subtle directional exhaust arrows for Stands 1–3 & 7
-      const yaw = parkingMode === 'angled_45' ? Math.PI / 4 : Math.PI;
+      const yaw = parkingYaw(parkingMode);
       const bx = -Math.sin(yaw);
       const bz = -Math.cos(yaw);
       displayCtx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
@@ -455,9 +457,9 @@ export function createApronHeatmapHandle(maxAniso: number): ApronHeatmapHandle {
         displayCtx.stroke();
       });
 
-      drawBadge(-30, -14.5, isEn ? 'DEFLECTORS 4–6' : 'DEFLEKTORI 4–6', 'rgba(21,128,61,0.92)');
+      drawBadge(-20, -14.5, isEn ? 'DEFLECTORS 4–6' : 'DEFLEKTORI 4–6', 'rgba(21,128,61,0.92)');
       drawBadge(34, -22.5, isEn ? 'NO DEFLECTOR · 1–3' : 'BEZ DEFLEKTORA · 1–3', 'rgba(185,28,28,0.92)');
-      drawBadge(-72, -23.5, isEn ? 'STAND 7 RUN-UP' : 'POZ. 7 RUN-UP', 'rgba(153,27,27,0.92)');
+      drawBadge(-59.5, -23.5, isEn ? 'STAND 7 RUN-UP' : 'POZ. 7 RUN-UP', 'rgba(153,27,27,0.92)');
     }
 
     if (mode === 'fod' || mode === 'combined') {
@@ -493,7 +495,7 @@ export function createApronHeatmapHandle(maxAniso: number): ApronHeatmapHandle {
 
 /**
  * Computes the real Tivat Airport 3-segment passenger walkway along the service road:
- * Terminal 1 (-8, -26.8) or Terminal 2 (-54, -26.8) -> Service Road (z = -19.5) -> Stand X -> Aircraft Stairs (-11.8).
+ * Terminal 1 (-8, -26.8) or Terminal 2 (-42, -26.8) -> Service Road (z = -19.5) -> Stand X -> Aircraft Stairs (-11.8).
  */
 export function buildPassengerWalkway(
   terminal: PaxTerminalId,

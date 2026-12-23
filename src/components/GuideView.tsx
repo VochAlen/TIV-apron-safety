@@ -34,6 +34,7 @@ import {
 import { JetBlastDiagramSVG } from './JetBlastDiagramSVG';
 import { MarshallerSignalSVG } from './MarshallerSignalSVG';
 import { SmatsaAgreementPanel } from './SmatsaAgreementPanel';
+import { StormRules } from './StormAlert';
 import { SpeakButton } from './SpeakButton';
 
 type FilterCat = 'sve' | 'zone' | 'odlazak' | 'dolazak' | 'ga' | 'jet_blast' | 'akl' | 'odgovornosti';
@@ -415,6 +416,12 @@ export const GuideView: React.FC<GuideViewProps> = ({ language }) => {
           </div>
         )}
       </section>
+
+      {!query && filter === 'sve' && (
+        <section className="mt-6 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 sm:p-5">
+          <StormRules language={language} />
+        </section>
+      )}
 
       {/* Radio transcripts & Stakeholders */}
       {!query && (filter === 'sve' || filter === 'odlazak') && (

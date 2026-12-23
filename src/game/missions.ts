@@ -9,6 +9,7 @@ import {
   ZoneAuthority,
 } from '../data/procedureData';
 import { getEngineTestSteps, getTogaHazardSubjects, getTogaZoneLabels, getZones } from '../data/procedureDataEn';
+import { STORM_QUESTIONS } from '../data/storm';
 import { ADJACENT, blastNeighbour, QUESTION_BANK, roadQuestion } from './bank';
 import { BankQuestion, oneOf, Round, RoundOption, ScenePatch, shuffle, tx, Txt } from './types';
 
@@ -506,19 +507,30 @@ function passengers(): Round[] {
   return [...main, ...more];
 }
 
+/* 13 ---------------------------------------------------------------- */
+function stormMission(): Round[] {
+  const of = (group: string) => shuffle(STORM_QUESTIONS.filter((q) => q.group === group));
+  const t = tx('Grmljavina', 'Thunderstorm');
+  const list = [...of('storm_fuel'), ...of('storm_sawas'), ...of('storm_pax'), ...of('storm_headset'), ...of('storm_shelter'), ...of('storm_resume')];
+  return list.map((b) => bankRound(b, t, { weatherMode: 'storm', reveal: b.group !== 'storm_fuel' }, () => ({ reveal: true })));
+}
+
 /* Shift ------------------------------------------------------------- */
 function shift(): Round[] {
   const seen = new Set<string>();
   const missions = new Map<string, number>();
   const out: Round[] = [];
-  for (const b of shuffle(QUESTION_BANK)) {
+  // Every shift has one thunderstorm; the other events use the weather chosen in settings
+  const storm = oneOf(STORM_QUESTIONS.filter((q) => q.group === 'storm_fuel'));
+  for (const b of shuffle(QUESTION_BANK.filter((q) => q.mission !== 'storm'))) {
     const n = missions.get(b.mission) ?? 0;
     if (seen.has(b.group) || n >= 2) continue;
     seen.add(b.group);
     missions.set(b.mission, n + 1);
-    out.push(bankRound(b, tx('Događaj u smjeni', 'Shift event')));
-    if (out.length === 12) break;
+    out.push(bankRound(b, tx('Događaj u smjeni', 'Shift event'), { weatherMode: undefined }));
+    if (out.length === 11) break;
   }
+  out.splice(Math.floor(Math.random() * 12), 0, bankRound(storm, tx('Događaj u smjeni', 'Shift event'), { weatherMode: 'storm' }));
   return out;
 }
 
@@ -534,6 +546,7 @@ export const MISSION_BUILDERS: Record<string, () => Round[]> = {
   toga_blast: togaBlast,
   hs1_hotspot: hs1,
   passenger_blast: passengers,
+  storm: stormMission,
   shift,
 };
 

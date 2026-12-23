@@ -6,7 +6,7 @@ import type { ScenePatch } from '../game/types';
 import type { HeatmapMode, PaxTerminalId } from '../three/heatmap';
 import { apronAudio } from '../utils/audio';
 import { getMissionCopy, UI_TEXT } from '../utils/i18n';
-import type { AppLang, ParkingMode, WeatherMode } from '../utils/progressStore';
+import type { AppLang, LightingMode, ParkingMode, WeatherMode } from '../utils/progressStore';
 import { stopSpeech } from '../utils/tts';
 import { DisplaySettings } from './game/DisplaySettings';
 import { FreeDrivePanel } from './game/FreeDrivePanel';
@@ -19,7 +19,7 @@ interface GameViewProps {
   initialMissionId?: string;
   completedMissions: Record<string, { score: number; completedAt: string }>;
   soundEnabled: boolean;
-  lightingMode: 'day' | 'golden';
+  lightingMode: LightingMode;
   weatherMode: WeatherMode;
   parkingMode: ParkingMode;
   language: AppLang;
@@ -159,7 +159,7 @@ export const GameView: React.FC<GameViewProps> = ({
   };
 
   return (
-    <div className="relative flex h-[calc(100dvh-118px)] min-h-[480px] w-full flex-col overflow-hidden bg-[#CDE4F7]">
+    <div className="relative flex h-[calc(100dvh-154px)] min-h-[480px] w-full flex-col overflow-hidden bg-[#CDE4F7]">
       {/* Mission selector */}
       <div className="no-scrollbar z-20 flex shrink-0 items-center gap-2 overflow-x-auto border-b border-[#0B3B60]/10 bg-white px-3 py-2">
         {MISSIONS.map((m) => {
@@ -188,7 +188,7 @@ export const GameView: React.FC<GameViewProps> = ({
           {...scene}
           mode={missionId as SceneMode}
           lightingMode={lightingMode}
-          weatherMode={weatherMode}
+          weatherMode={scene.weatherMode ?? weatherMode}
           parkingMode={parkingMode}
           language={language}
           cameraPreset={camera}

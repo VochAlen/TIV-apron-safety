@@ -180,6 +180,14 @@ export function getWeatherAdvisory(mode: WeatherMode, lang: AppLang): WeatherAdv
           ? 'Reduced visibility on apron & TWY A/B. Keep rotating beacons ON, request Channel 1 clearance before crossing entry points EA/EB, and use PAPI step 4–5.'
           : 'Smanjena vidljivost na platformi i TWY A/B. Obavezno rotaciono svjetlo, najava na kanalu 1 na ulazno-izlaznim pozicijama EA/EB i PAPI stepen 4–5.',
       };
+    case 'storm':
+      return {
+        severity: 'critical',
+        title: isEn ? 'Exercise · Thunderstorm at the aerodrome' : 'Vježba · Grmljavina na aerodromu',
+        body: isEn
+          ? 'Stop refuelling and servicing, take shelter in a building or closed vehicle and wait for OC.'
+          : 'Prekini točenje goriva i opsluživanje, skloni se u zgradu ili zatvoreno vozilo i čekaj javljanje OC.',
+      };
     case 'low_vis':
       return {
         severity: 'critical',

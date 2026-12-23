@@ -1,9 +1,10 @@
 import React from 'react';
-import { CloudFog, CloudRain, Compass, EyeOff, Footprints, Layers, Plane, Sun, Sunset, Volume2, VolumeX, X } from 'lucide-react';
+import { CloudFog, CloudLightning, CloudRain, Compass, EyeOff, Footprints, Layers, Plane, Sun, Moon, Sunset, Volume2, VolumeX, X } from 'lucide-react';
 import type { HeatmapMode, PaxTerminalId } from '../../three/heatmap';
 import { apronAudio } from '../../utils/audio';
 import { UI_TEXT } from '../../utils/i18n';
-import type { AppLang, ParkingMode, WeatherMode } from '../../utils/progressStore';
+import { PARKING_MODES } from '../../utils/progressStore';
+import type { AppLang, LightingMode, ParkingMode, WeatherMode } from '../../utils/progressStore';
 import type { CameraPreset } from '../TivatAirport3D';
 
 export interface DisplaySettingsProps {
@@ -26,7 +27,7 @@ export interface DisplaySettingsProps {
   onPaxStand: (s: string) => void;
   blast: boolean;
   onBlast: (v: boolean) => void;
-  lighting: 'day' | 'golden';
+  lighting: LightingMode;
   onLighting: () => void;
   sound: boolean;
   onSound: () => void;
@@ -37,6 +38,7 @@ const WEATHER: { id: WeatherMode; icon: React.ComponentType<{ className?: string
   { id: 'rain', icon: CloudRain },
   { id: 'fog', icon: CloudFog },
   { id: 'low_vis', icon: EyeOff },
+  { id: 'storm', icon: CloudLightning },
 ];
 
 const Chip: React.FC<{ active: boolean; onClick: () => void; disabled?: boolean; children: React.ReactNode }> = ({ active, onClick, disabled, children }) => (
@@ -112,9 +114,9 @@ export const DisplaySettings: React.FC<DisplaySettingsProps> = (p) => {
         <Group
           icon={Plane}
           label={t.parking.label}
-          note={freeView ? undefined : isEn ? 'This mission uses the layout from the procedure. You can change it in Zones, Shift and Free Drive.' : 'Ova misija koristi raspored iz procedure. Mijenja se u misijama Zone, Smjena i Slobodna vožnja.'}
+          note={freeView ? t.parking.shortHint[p.parking] : isEn ? 'This mission uses the layout from the procedure. You can change it in Zones, Shift and Free Drive.' : 'Ova misija koristi raspored iz procedure. Mijenja se u misijama Zone, Smjena i Slobodna vožnja.'}
         >
-          {(['angled_45', 'standard'] as ParkingMode[]).map((m) => (
+          {PARKING_MODES.map((m) => (
             <Chip key={m} active={freeView ? p.parking === m : m === 'angled_45'} disabled={!freeView} onClick={() => p.onParking(m)}>{t.parking.options[m]}</Chip>
           ))}
         </Group>
@@ -142,9 +144,9 @@ export const DisplaySettings: React.FC<DisplaySettingsProps> = (p) => {
           </Group>
         )}
         <Group icon={Volume2} label={isEn ? 'Light and sound' : 'Svjetlo i zvuk'}>
-          <Chip active={p.lighting === 'golden'} onClick={p.onLighting}>
-            {p.lighting === 'day' ? <Sun className="h-3.5 w-3.5" /> : <Sunset className="h-3.5 w-3.5" />}
-            {p.lighting === 'day' ? (isEn ? 'Day' : 'Dan') : isEn ? 'Sunset' : 'Zalazak'}
+          <Chip active={p.lighting !== 'day'} onClick={p.onLighting}>
+            {p.lighting === 'day' ? <Sun className="h-3.5 w-3.5" /> : p.lighting === 'golden' ? <Sunset className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+            {p.lighting === 'day' ? (isEn ? 'Day' : 'Dan') : p.lighting === 'golden' ? (isEn ? 'Sunset' : 'Zalazak') : isEn ? 'Night, floodlights' : 'Noć, reflektori'}
           </Chip>
           <Chip active={p.sound} onClick={p.onSound}>
             {p.sound ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}

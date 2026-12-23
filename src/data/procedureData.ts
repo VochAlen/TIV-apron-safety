@@ -294,10 +294,10 @@ export interface StandSpec {
  * West = -X (Stand 7 / TWY A / Adriatic bay), East = +X (Stand 1 / TWY B / GA Apron)
  */
 export const MAIN_STANDS: StandSpec[] = [
-  { id: '7', label: '7', maxWingspan: 52, x: -72, z: -2, coords: '42 24 46.46N 018 42 57.34E' },
-  { id: '6', label: '6', maxWingspan: 36, x: -53, z: -2, coords: '42 24 44.81N 018 42 59.48E' },
-  { id: '5A', label: '5A', maxWingspan: 36, x: -35, z: -2, coords: '42 24 43.22N 018 43 00.99E' },
-  { id: '5', label: '5', maxWingspan: 36, x: -20, z: -2, coords: '42 24 42.93N 018 43 01.27E' },
+  { id: '7', label: '7', maxWingspan: 52, x: -59.5, z: -2, coords: '42 24 46.46N 018 42 57.34E' },
+  { id: '6', label: '6', maxWingspan: 36, x: -39.4, z: -2, coords: '42 24 44.81N 018 42 59.48E' },
+  { id: '5A', label: '5A', maxWingspan: 36, x: -22.4, z: -2, coords: '42 24 43.22N 018 43 00.99E' },
+  { id: '5', label: '5', maxWingspan: 36, x: -19.3, z: -2, coords: '42 24 42.93N 018 43 01.27E' },
   { id: '4', label: '4', maxWingspan: 33, x: -2, z: -2, coords: '42 24 41.42N 018 43 02.97E' },
   { id: '3', label: '3', maxWingspan: 33, x: 16, z: -2, coords: '42 24 39.88N 018 43 04.77E', restrictedArrivalRoad: true },
   { id: '2', label: '2', maxWingspan: 33, x: 34, z: -2, coords: '42 24 38.34N 018 43 06.58E', restrictedArrivalRoad: true },
@@ -809,8 +809,16 @@ export const MISSIONS: MissionMeta[] = [
     badgeText: 'PRO.03.07 §5.3',
   },
   {
-    id: 'shift',
+    id: 'storm',
     number: '13',
+    title: 'Grmljavina',
+    subtitle: 'Kada se prekida točenje goriva i napušta platforma',
+    cameraPreset: 'overview',
+    badgeText: 'ADR.OPS.D.060',
+  },
+  {
+    id: 'shift',
+    number: '14',
     title: 'Smjena',
     subtitle: '12 događaja iz obje procedure za 5 minuta',
     cameraPreset: 'overview',
@@ -818,7 +826,7 @@ export const MISSIONS: MissionMeta[] = [
   },
   {
     id: 'free_drive',
-    number: '14',
+    number: '15',
     title: 'Slobodna vožnja',
     subtitle: 'Vozi FOLLOW ME uz saobraćaj i odobrenja OC / KL',
     cameraPreset: 'followme',
