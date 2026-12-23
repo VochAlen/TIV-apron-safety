@@ -9,6 +9,7 @@ import {
   ZoneAuthority,
 } from '../data/procedureData';
 import { getEngineTestSteps, getTogaHazardSubjects, getTogaZoneLabels, getZones } from '../data/procedureDataEn';
+import { REFUEL_QUESTIONS, STAIRS_QUESTIONS } from '../data/turnaround';
 import { FOD_QUESTIONS, FOD_REF } from '../data/fod';
 import { STORM_QUESTIONS } from '../data/storm';
 import { ADJACENT, blastNeighbour, QUESTION_BANK, roadQuestion } from './bank';
@@ -524,6 +525,14 @@ function fodMission(): Round[] {
   return shuffle([...rules, ...habits]).map((b) => bankRound(b, t));
 }
 
+/* 16: questions after the stairs drill --------------------------------- */
+function stairsQuestions(): Round[] {
+  const t = tx('Stepenice i prilaz avionu', 'Stairs and approaching the aircraft');
+  const of = (group: string) => oneOf(STAIRS_QUESTIONS.filter((q) => q.group === group));
+  const rest = shuffle(STAIRS_QUESTIONS.filter((q) => !['sr_gap', 'sr_guide', 'sr_door', 'sr_pre'].includes(q.group))).slice(0, 3);
+  return shuffle([of('sr_pre'), of('sr_gap'), of('sr_guide'), of('sr_door'), ...rest]).map((b) => bankRound(b, t));
+}
+
 /* Shift ------------------------------------------------------------- */
 function shift(): Round[] {
   const seen = new Set<string>();
@@ -557,6 +566,8 @@ export const MISSION_BUILDERS: Record<string, () => Round[]> = {
   passenger_blast: passengers,
   storm: stormMission,
   fod: fodMission,
+  refuel: () => shuffle(REFUEL_QUESTIONS).slice(0, 6).map((b) => bankRound(b, tx('Točenje goriva', 'Refuelling'))),
+  stairs: stairsQuestions,
   shift,
 };
 

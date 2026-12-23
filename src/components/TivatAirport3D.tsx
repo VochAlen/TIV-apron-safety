@@ -10,6 +10,7 @@ import {
   ZONES,
 } from '../data/procedureData';
 import type { FodItem } from '../data/fod';
+import type { StairsSim } from '../data/turnaround';
 import {
   createAirliner,
   createBaggageTug,
@@ -27,6 +28,8 @@ import {
   createJetBlastHazardZones,
   createMarshaller,
   createPassengerColumn,
+  createPassengerStairs,
+  createRefuelScene,
   createSecurityBooth,
   createStopBarrier,
   createTivatEnvironment,
@@ -82,6 +85,8 @@ export type SceneMode =
   | 'ga_dispatch'
   | 'storm'
   | 'fod'
+  | 'refuel'
+  | 'stairs'
   | 'shift'
   | 'free_drive';
 
@@ -172,6 +177,10 @@ export interface SceneStateProps {
   // Interactive 3D Heatmap Overlay (Jet Blast & FOD)
   heatmapMode?: HeatmapMode;
   showPaxRoute?: boolean;
+  // Refuelling check and stairs drill
+  refuelBad?: string[];
+  refuelFound?: string[];
+  stairsSim?: StairsSim;
   // FOD walk
   fodStand?: string;
   fodItems?: FodItem[];
@@ -759,6 +768,34 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
     makeTogaObj('container_135m', createFuelTanker(), TOGA_ORIGIN_X - 135 * TOGA_SCALE, TOGA_ORIGIN_Z, TOGA_ORIGIN_Z + 17, Math.PI / 2);
     makeTogaObj('followme_195m', createFollowMeCar(checkeredTex).group, TOGA_ORIGIN_X - 195 * TOGA_SCALE, TOGA_ORIGIN_Z, TOGA_ORIGIN_Z, Math.PI / 2);
 
+    // Refuelling check and stairs drill, both at Stand 2. Local axes follow the parked aircraft.
+    const SERVICE_STAND = MAIN_STANDS.find((st) => st.id === '2')!;
+    const refuel = createRefuelScene();
+    refuel.group.position.set(SERVICE_STAND.x, 0, STAND_Z);
+    refuel.group.rotation.y = PARK_YAW;
+    refuel.group.visible = false;
+    scene.add(refuel.group);
+    clickables.push(refuel.group);
+
+    const MSCALE = 0.35;
+    const DOOR = { x: 1.9, z: 10.4 };
+    const stairsGroup = new THREE.Group();
+    stairsGroup.position.set(SERVICE_STAND.x, 0, STAND_Z);
+    stairsGroup.rotation.y = PARK_YAW;
+    stairsGroup.scale.setScalar(MSCALE);
+    stairsGroup.visible = false;
+    scene.add(stairsGroup);
+    const stairs = createPassengerStairs();
+    stairs.rotation.y = -Math.PI / 2;
+    const cabinDoor = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.9, 1.05), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.7 }));
+    cabinDoor.position.set(DOOR.x - 0.02, 4.25, DOOR.z);
+    const wingman = createMarshaller();
+    wingman.group.scale.setScalar(1.15);
+    const crossingTug = createBaggageTug();
+    crossingTug.scale.setScalar(1.5);
+    let crossT = 0;
+    stairsGroup.add(stairs, cabinDoor, wingman.group, crossingTug);
+
     // FOD walk: objects, bin and the sweeping mat behind the vehicle
     const fodGroup = new THREE.Group();
     scene.add(fodGroup);
@@ -1171,14 +1208,14 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
       marshaller2.group.visible = false;
       marshaller.group.visible =
         s.mode === 'hero' || s.mode === 'passenger_blast';
-      heroJet.group.visible = s.mode !== 'zones' && s.mode !== 'storm' && s.mode !== 'fod';
+      heroJet.group.visible = s.mode !== 'zones' && s.mode !== 'storm' && s.mode !== 'fod' && s.mode !== 'refuel' && s.mode !== 'stairs';
 
       const isDeparture = s.mode === 'departure_obstacle' || s.mode === 'marshalling' || s.mode === 'priorities';
 
       // Default parked airliner visibility
       Object.entries(parkedAirliners).forEach(([id, ac]) => {
         // Stand 7 stays free in the procedure missions: it is used for engine tests
-        ac.group.visible = (id !== '7' || freeView || s.mode === 'storm') && !(s.mode === 'fod' && id === (s.fodStand ?? '2'));
+        ac.group.visible = (id !== '7' || freeView || s.mode === 'storm') && !(s.mode === 'fod' && id === (s.fodStand ?? '2')) && !(s.mode === 'stairs' && id === '1');
         // The next higher stand is kept free so the arriving aircraft has room to swing round
         if (
           (s.mode === 'arrival_road' || s.mode === 'passenger_blast') &&
@@ -1194,6 +1231,28 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
         }
       });
 
+      const isRefuel = s.mode === 'refuel';
+      const isStairs = s.mode === 'stairs' && Boolean(s.stairsSim);
+      refuel.group.visible = isRefuel;
+      if (isRefuel) refuel.update(s.refuelBad ?? [], s.refuelFound ?? [], Boolean(s.reveal), elapsed);
+      stairsGroup.visible = isStairs;
+      if (isStairs) {
+        const sim = s.stairsSim!;
+        stairs.position.set(DOOR.x + sim.gap, 0, DOOR.z);
+        (cabinDoor.material as THREE.MeshStandardMaterial).color.set(sim.doorOpen ? 0x0f172a : 0xdbe3ea);
+        // The wingman walks beside the stairs, never behind them
+        wingman.group.visible = sim.wingman === 'come' || sim.wingman === 'stop';
+        wingman.group.position.set(DOOR.x + sim.gap + 9.5, 0, DOOR.z + 5);
+        wingman.group.rotation.y = -Math.PI * 0.3;
+        updateMarshallerPose(wingman, sim.wingman === 'stop' ? 'stop' : 'back', elapsed);
+        crossT = sim.crossing ? crossT + dt : 0;
+        crossingTug.visible = sim.crossing;
+        crossingTug.position.set(DOOR.x + sim.gap + 13.5, 0, DOOR.z - 14 + crossT * 8);
+        crossingTug.rotation.y = 0;
+        const plane = parkedAirliners['2'];
+        (plane.beacon.material as THREE.MeshStandardMaterial).emissiveIntensity = sim.beacon ? 1 + beaconGlow * 2 : 0;
+        plane.beacon.scale.setScalar(sim.beacon ? 3.2 : 1);
+      }
       const isFod = s.mode === 'fod';
       if (isFod && fodShown !== s.fodItems) buildFod(s.fodItems);
       fodGroup.visible = isFod;
@@ -1725,6 +1784,9 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
         updateMarshallerPose(marshaller, halted || scenario === 'pax_beacon' ? 'stop' : 'idle', elapsed);
         followMe.group.position.set(mX - 10, 0, 14);
         followMe.group.rotation.y = Math.PI / 2;
+      } else if (s.mode === 'refuel' || s.mode === 'stairs') {
+        followMe.group.position.set(-28, 0, -19.5);
+        followMe.group.rotation.y = Math.PI / 2;
       } else if (s.mode === 'fod') {
         const st = MAIN_STANDS.find((item) => item.id === (s.fodStand ?? '2'))!;
         fodBin.position.set(st.x + 10.5, 0, -13.2);
@@ -1749,7 +1811,7 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
         fuelTanker.position.set(-60 + ((elapsed * 3) % 100), 0, -19.8);
         fuelTanker.rotation.y = Math.PI / 2;
       }
-      if (s.mode !== 'free_drive') Object.values(parkedAirliners).forEach((ac) => ac.beacon.scale.setScalar(1));
+      if (s.mode !== 'free_drive' && s.mode !== 'stairs') Object.values(parkedAirliners).forEach((ac) => ac.beacon.scale.setScalar(1));
 
       // Restore heroJet scale outside HS1 wingspan scenario
       if (s.mode !== 'hs1_hotspot') {
@@ -1783,6 +1845,14 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
         } else if (s.mode === 'priorities') {
           _camGoal.set(-6, 56, 62);
           _targetPos.set(-6, 0, 12);
+        } else if (s.mode === 'refuel') {
+          const tall = camera.aspect < 1;
+          _camGoal.set(SERVICE_STAND.x - 5, tall ? 27 : 15, tall ? 19 : 15);
+          _targetPos.set(SERVICE_STAND.x - 2.6, 0, tall ? 1.5 : 1);
+        } else if (s.mode === 'stairs') {
+          const tall = camera.aspect < 1;
+          _camGoal.set(SERVICE_STAND.x + 13, tall ? 14 : 8.5, tall ? 11 : 6.5);
+          _targetPos.set(SERVICE_STAND.x + 7, 0, tall ? -2.2 : -2.4);
         } else if (s.mode === 'fod') {
           const st = MAIN_STANDS.find((item) => item.id === (s.fodStand ?? '2'))!;
           const tall = camera.aspect < 1;

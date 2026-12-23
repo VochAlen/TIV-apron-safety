@@ -513,6 +513,16 @@ const MISSION_EN: Record<string, { title: string; subtitle: string; badgeText: s
     subtitle: 'Find objects on the stand before the aircraft arrives',
     badgeText: 'ADR.OPS.B.016',
   },
+  refuel: {
+    title: 'Refuelling',
+    subtitle: 'Find what is wrong around the tanker',
+    badgeText: 'ADR.OPS.D.060',
+  },
+  stairs: {
+    title: 'Stairs and Wingman',
+    subtitle: 'Equipment check, approach without contact, reverse with a wingman',
+    badgeText: 'Good practice',
+  },
   free_drive: {
     title: 'Free Drive',
     subtitle: 'Drive FOLLOW ME with traffic and OC / ATC clearances',

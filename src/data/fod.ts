@@ -24,7 +24,7 @@ export const FOD_INFO: Record<FodType, { label: Txt; tip: Txt }> = {
   strap: { label: tx('Traka od prtljaga', 'Baggage strap'), tip: tx('Često ostane poslije istovara. U FOD kantu.', 'Often left behind after unloading. Into the FOD bin.') },
   tag: { label: tx('Etiketa prtljaga', 'Baggage tag'), tip: tx('Pogledaj poziciju i poslije istovara. U FOD kantu.', 'Check the stand after unloading too. Into the FOD bin.') },
   glove: { label: tx('Rukavica', 'Glove'), tip: tx('Lična oprema je FOD čim ispadne.', 'Personal gear is FOD the moment it is dropped.') },
-  stones: { label: tx('Kamenčići', 'Stones'), tip: tx('Donose ih točkovi sa neasfaltirane površine. Za veću površinu koristi FOD BOSS.', 'Tyres bring them from unpaved ground. For a larger area use the FOD BOSS.') },
+  stones: { label: tx('Kamenčići', 'Stones'), tip: tx('Donose ih točkovi sa neasfaltirane površine. Za veću površinu traži službu Tehnike sa FOD BOSS prostirkom.', 'Tyres bring them from unpaved ground. For a larger area ask Technical Services for the FOD BOSS mat.') },
 };
 
 export const DECOY_TIP: Record<DecoyType, Txt> = {
@@ -98,12 +98,12 @@ export const FOD_QUESTIONS: BankQuestion[] = (
       [tx('Odmah KL, OC i šefa smjene prihvata i otpreme', 'At once ATC, OC and the ground handling shift supervisor'), tx('Samo kolegu u vozilu', 'Only the colleague in the vehicle'), tx('Samo KL, i to poslije smjene', 'Only ATC, and after the shift'), tx('Nikoga, ako je predmet mali', 'Nobody, if the object is small')],
       tx('Sporazum traži da se FOD na površinama AKL odmah javi svima trima.', 'The Agreement requires FOD on ATC surfaces to be reported at once to all three.')],
     ['fod_boss', 'fod_boss', FOD_REF.practice,
-      tx('Poslije radova je sitan šljunak rasut po cijeloj poziciji. Čime ga najbolje ukloniti?', 'After works, fine gravel is spread over the whole stand. What removes it best?'),
-      [tx('Vučom FOD BOSS prostirke preko prazne pozicije', 'Towing the FOD BOSS mat over the empty stand'), tx('Ručno, kamen po kamen', 'By hand, stone by stone'), tx('Čekati da ga kiša spere', 'Waiting for the rain to wash it away'), tx('Izduvnim mlazom prvog aviona', 'With the jet blast of the first aircraft')],
-      tx('Prostirka se vuče za vozilom i skuplja sitan FOD sa veće površine. Jedan predmet podigni rukom.', 'The mat is towed behind a vehicle and collects small FOD over a larger area. Pick up a single object by hand.')],
+      tx('Poslije radova je sitan šljunak rasut po cijeloj poziciji. Šta je najbolje rješenje?', 'After works, fine gravel is spread over the whole stand. What is the best solution?'),
+      [tx('Tražim da služba Tehnike prevuče FOD BOSS preko prazne pozicije', 'Ask Technical Services to tow the FOD BOSS over the empty stand'), tx('Skupljam ručno, kamen po kamen', 'Collect it by hand, stone by stone'), tx('Čekam da ga kiša spere', 'Wait for the rain to wash it away'), tx('Puštam da ga oduva mlaz prvog aviona', 'Let the jet blast of the first aircraft blow it away')],
+      tx('FOD BOSS koristi služba Tehnike. Prostirka se vuče za vozilom i skuplja sitan FOD sa veće površine. Jedan predmet podigni rukom.', 'Technical Services operate the FOD BOSS. The mat is towed behind a vehicle and collects small FOD over a larger area. Pick up a single object by hand.')],
     ['fod_boss_empty', 'fod_boss', FOD_REF.practice,
-      tx('Završio si vuču FOD BOSS prostirke. Šta je sljedeći korak?', 'You have finished towing the FOD BOSS mat. What is the next step?'),
-      [tx('Ispraznim mrežu u FOD kantu i pogledam šta je skupljeno', 'Empty the net into the FOD bin and look at what was collected'), tx('Smotam je punu i odložim', 'Roll it up full and store it'), tx('Istresem je na travu', 'Shake it out onto the grass'), tx('Ostavim je na servisnoj saobraćajnici', 'Leave it on the service road')],
+      tx('Služba Tehnike je završila vuču FOD BOSS prostirke. Šta se radi prije nego što se odloži?', 'Technical Services have finished towing the FOD BOSS mat. What is done before it is stored?'),
+      [tx('Mreža se isprazni u FOD kantu i pogleda se šta je skupljeno', 'Empty the net into the FOD bin and look at what was collected'), tx('Smota se puna', 'Roll it up full and store it'), tx('Istrese se na travu', 'Shake it out onto the grass'), tx('Ostavi se na servisnoj saobraćajnici', 'Leave it on the service road')],
       tx('Puna mreža može da vrati FOD na platformu. Sadržaj pokazuje odakle FOD dolazi.', 'A full net can drop FOD back on the apron. The contents show where the FOD comes from.')],
     ['fod_bin', 'fod_bin', FOD_REF.practice,
       tx('FOD kanta je prepuna i poklopac ne može da se zatvori, a najavljena je bura. Šta radiš?', 'The FOD bin is overflowing, the lid will not close and a bura is forecast. What do you do?'),

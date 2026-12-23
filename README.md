@@ -25,6 +25,8 @@ npm run check:frazeologija   # poredi poruke sa članom 10 Sporazuma
 | Frazeologija iz Sporazuma (v4.0, član 10) | `src/data/smatsaAgreement.ts` |
 | Grmljavina: pravila, izvori i pitanja | `src/data/storm.ts` |
 | FOD obilazak: predmeti, savjeti i pitanja | `src/data/fod.ts` |
+| Točenje goriva i stepenice: pravila i pitanja | `src/data/turnaround.ts` |
+| Vožnja stepenica (razmak, wingman) | `src/components/game/StairsMission.tsx` |
 | Ocjenjivanje izgovorene poruke | `src/utils/radioCheck.ts` |
 | Vježba i provjera sa mikrofonom | `src/components/RadioView.tsx`, `RadioTurn.tsx` |
 | Verzija procedure | `PROCEDURE_META`, `JET_BLAST_META` u `src/data/procedureData.ts` |

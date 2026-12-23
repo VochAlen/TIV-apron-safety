@@ -497,7 +497,7 @@ export function createBaggageTug(): THREE.Group {
   return group;
 }
 
-export type MarshallerPose = 'idle' | 'right_turn' | 'left_turn' | 'all_clear' | 'stop';
+export type MarshallerPose = 'idle' | 'right_turn' | 'left_turn' | 'all_clear' | 'stop' | 'back';
 
 export interface MarshallerHandle {
   group: THREE.Group;
@@ -625,6 +625,11 @@ export function updateMarshallerPose(m: MarshallerHandle, pose: MarshallerPose, 
     rTargetZ = Math.PI * 1.14;
     lTargetX = 0.25 + Math.sin(t * 11) * 0.08;
     rTargetX = 0.25 - Math.sin(t * 11) * 0.08;
+  } else if (pose === 'back') {
+    // Both wands beckon: keep coming
+    const w = Math.PI * 0.72 + Math.sin(t * 5) * 0.32;
+    lTargetZ = -w;
+    rTargetZ = w;
   } else if (pose === 'all_clear') {
     lTargetZ = -Math.PI * 0.78;
     lTargetX = 0.35;
@@ -1664,4 +1669,223 @@ export function createFodMat(): THREE.Group {
     g.add(rope);
   });
   return g;
+}
+
+/** Self-propelled passenger stairs in metres; the bumper is at z = 0 and the vehicle drives towards +Z. */
+export function createPassengerStairs(): THREE.Group {
+  const g = new THREE.Group();
+  const white = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.45 });
+  const blue = new THREE.MeshStandardMaterial({ color: 0x0b5fa5, roughness: 0.45 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.85 });
+  const glass = new THREE.MeshStandardMaterial({ color: 0x0f2940, roughness: 0.1, metalness: 0.8 });
+  const step = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.6, metalness: 0.3 });
+  const add = (geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, rx = 0) => {
+    const mesh = new THREE.Mesh(geo, m);
+    mesh.position.set(x, y, z);
+    mesh.rotation.x = rx;
+    mesh.castShadow = true;
+    g.add(mesh);
+    return mesh;
+  };
+  add(new THREE.BoxGeometry(2.2, 0.5, 7.4), blue, 0, 0.75, -4.3);
+  add(new THREE.BoxGeometry(1.9, 1.3, 1.5), white, 0, 1.65, -1.6);
+  add(new THREE.BoxGeometry(1.94, 0.6, 1.1), glass, 0, 1.9, -1.35);
+  add(new THREE.BoxGeometry(2.3, 0.14, 2), white, 0, 3.2, -1.05);
+  add(new THREE.BoxGeometry(2.3, 0.26, 0.14), dark, 0, 3.2, -0.07);
+  const run = 5.6;
+  const rise = 2.6;
+  const slope = Math.atan2(rise, run);
+  [-1.05, 1.05].forEach((x) => {
+    add(new THREE.BoxGeometry(0.12, 0.35, Math.hypot(run, rise)), white, x, 1.9, -2.05 - run / 2, slope * -1);
+    add(new THREE.BoxGeometry(0.07, 0.07, Math.hypot(run, rise)), blue, x, 2.95, -2.05 - run / 2, slope * -1);
+    add(new THREE.BoxGeometry(0.07, 1.05, 2), blue, x, 3.75, -1.05);
+  });
+  for (let i = 0; i < 12; i++) add(new THREE.BoxGeometry(2, 0.07, 0.4), step, 0, 3.1 - (i + 0.5) * (rise / 12), -2.05 - (i + 0.5) * (run / 12));
+  [-1.7, -6.6].forEach((z) =>
+    [-1, 1].forEach((x) => {
+      const w = add(new THREE.CylinderGeometry(0.42, 0.42, 0.3, 14), dark, x, 0.42, z);
+      w.rotation.set(0, 0, Math.PI / 2);
+    })
+  );
+  return g;
+}
+
+/** Everything around an aircraft being refuelled. Local axes follow the aircraft; units are scene units. */
+export interface RefuelHandle {
+  group: THREE.Group;
+  update: (bad: string[], found: string[], reveal: boolean, t: number) => void;
+}
+
+export function createRefuelScene(): RefuelHandle {
+  const u = 0.35; // aircraft scale: metres → scene units
+  const group = new THREE.Group();
+  const spots: Record<string, { good: THREE.Object3D; bad: THREE.Object3D; x: number; z: number }> = {};
+  const mat = (color: number, extra: Partial<THREE.MeshStandardMaterialParameters> = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.7, ...extra });
+  const at = (o: THREE.Object3D, x: number, z: number, y = 0) => {
+    o.position.set(x * u, y, z * u);
+    return o;
+  };
+  const register = (id: string, good: THREE.Object3D, bad: THREE.Object3D, gx: number, gz: number, bx = gx, bz = gz, r = 1.15) => {
+    [[good, gx, gz], [bad, bx, bz]].forEach(([o, x, z]) => {
+      const hit = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+      hit.position.set((x as number) * u, 0.6, (z as number) * u);
+      const holder = new THREE.Group();
+      holder.userData = { clickTag: `refuel:${id}` };
+      holder.add(o as THREE.Object3D, hit);
+      group.add(holder);
+      if (o === good) good = holder;
+      else bad = holder;
+    });
+    spots[id] = { good, bad, x: bx * u, z: bz * u };
+  };
+
+  const tanker = createFuelTanker();
+  tanker.scale.setScalar(0.5);
+  at(tanker, -12, 1);
+  group.add(tanker);
+  // Hose from the tanker to the wing
+  const curve = (pts: [number, number, number][]) => new THREE.CatmullRomCurve3(pts.map(([x, y, z]) => new THREE.Vector3(x * u, y, z * u)));
+  group.add(new THREE.Mesh(new THREE.TubeGeometry(curve([[-10.3, 0.4, 1], [-9.4, 0.08, 1.6], [-8.4, 0.2, 0.9], [-7.8, 1.25, 0]]), 20, 0.07, 6), mat(0x111827)));
+
+  const person = () => {
+    const m = createMarshaller().group;
+    m.scale.setScalar(0.42);
+    return m;
+  };
+  // Sparks
+  const watch = person();
+  at(watch, -17.5, -2.5);
+  const grinder = person();
+  at(grinder, -16.5, -4.5);
+  grinder.rotation.y = 1.2;
+  const sparkGeo = new THREE.BufferGeometry();
+  sparkGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * 40), 3));
+  const sparks = new THREE.Points(sparkGeo, new THREE.PointsMaterial({ color: 0xffb020, size: 0.22, transparent: true, depthWrite: false }));
+  sparks.frustumCulled = false;
+  const welding = new THREE.Group();
+  welding.add(grinder, sparks);
+  register('sparks', watch, welding, -17.5, -2.5, -16, -4.3);
+
+  // GPU
+  const gpu = (running: boolean) => {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.8, 0.9), mat(0xfacc15));
+    body.position.y = 0.6;
+    const label = createGpuPlate(running);
+    label.position.set(0, 1.55, 0);
+    g.add(body, label);
+    [-0.45, 0.45].forEach((x) => {
+      const w = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.95, 10), mat(0x111827));
+      w.rotation.x = Math.PI / 2;
+      w.position.set(x, 0.2, 0);
+      g.add(w);
+    });
+    return at(g, -4.5, 14.5);
+  };
+  register('gpu', gpu(false), gpu(true), -4.5, 14.5);
+
+  // Escape path of the tanker
+  const tug = () => {
+    const t = createBaggageTug();
+    t.scale.setScalar(0.55);
+    return t;
+  };
+  register('path', at(tug(), -21, 5), at(Object.assign(tug(), {}), -12, 11), -21, 5, -12, 11);
+  spots.path.bad.children[0].rotation.y = Math.PI / 2;
+
+  // Bonding cable
+  const cableMat = mat(0x22c55e, { emissive: 0x14532d });
+  const bonded = new THREE.Mesh(new THREE.TubeGeometry(curve([[-10.4, 0.5, -1.4], [-8, 0.08, -2.2], [-5, 0.08, -1.9], [-2.9, 0.7, -1.4]]), 24, 0.055, 6), cableMat);
+  const loose = new THREE.Mesh(new THREE.TubeGeometry(curve([[-10.4, 0.5, -1.4], [-9.2, 0.08, -2.4], [-7.8, 0.08, -1.7], [-7, 0.08, -2.9], [-6.6, 0.08, -2.3]]), 24, 0.055, 6), cableMat);
+  register('bond', bonded, loose, -5.4, -1.9, -7.6, -2.3, 0.85);
+
+  // Spill
+  const puddle = new THREE.Mesh(new THREE.CircleGeometry(1.15, 28), new THREE.MeshStandardMaterial({ color: 0x4c3d8f, roughness: 0.08, metalness: 0.55, transparent: true, opacity: 0.78, depthWrite: false }));
+  puddle.rotation.x = -Math.PI / 2;
+  puddle.scale.set(1.25, 0.8, 1);
+  at(puddle, -8.5, 5.4, 0.06);
+  register('spill', new THREE.Group(), puddle, -60, -60, -8.5, 5.4, 1);
+
+  // Equipment below the rear right exit
+  const cart = () => {
+    const g = new THREE.Group();
+    const bed = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.16, 1), mat(0x64748b));
+    bed.position.y = 0.35;
+    g.add(bed);
+    [[-0.5, 0x7c3aed], [0.1, 0x0f766e], [0.6, 0xb45309]].forEach(([x, c]) => {
+      const b = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.55, 0.7), mat(c));
+      b.position.set(x, 0.72, 0);
+      g.add(b);
+    });
+    return g;
+  };
+  register('exit', at(cart(), -13, -13.5), at(cart(), -4.6, -10.4), -13, -13.5, -4.6, -10.4);
+  // The exit itself
+  const door = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.68, 0.36), mat(0x15803d));
+  at(door, -1.92, -10.4, 1.5);
+  group.add(door);
+
+  // Extinguisher
+  const ext = () => {
+    const g = new THREE.Group();
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.8, 12), mat(0xdc2626, { roughness: 0.35 }));
+    b.position.y = 0.45;
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.2, 8), mat(0x111827));
+    top.position.y = 0.95;
+    g.add(b, top);
+    return at(g, -15.6, 2.4);
+  };
+  register('extinguisher', ext(), new THREE.Group(), -15.6, 2.4, -15.6, 2.4, 0.8);
+
+  const ringMat = new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide, transparent: true, depthWrite: false, depthTest: false });
+  const rings: Record<string, THREE.Mesh> = {};
+  Object.entries(spots).forEach(([id, s]) => {
+    const ring = new THREE.Mesh(new THREE.RingGeometry(1.15, 1.45, 32), ringMat);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(s.x, 0.2, s.z);
+    ring.renderOrder = 5;
+    group.add(ring);
+    rings[id] = ring;
+  });
+
+  return {
+    group,
+    update: (bad, found, reveal, t) => {
+      Object.entries(spots).forEach(([id, s]) => {
+        const wrong = bad.includes(id) && !found.includes(id);
+        s.bad.visible = wrong;
+        s.good.visible = !wrong;
+        rings[id].visible = wrong && reveal;
+      });
+      ringMat.opacity = 0.65 + Math.sin(t * 5) * 0.3;
+      if (spots.sparks.bad.visible) {
+        const p = sparkGeo.attributes.position as THREE.BufferAttribute;
+        for (let i = 0; i < 40; i++) {
+          const k = (t * 2.2 + i * 0.137) % 1;
+          const a = i * 2.4;
+          p.setXYZ(i, -15.4 * u + Math.cos(a) * k * 0.9, 0.7 + k * 0.7 - k * k * 1.4, -4.2 * u + Math.sin(a) * k * 0.9);
+        }
+        p.needsUpdate = true;
+      }
+    },
+  };
+}
+
+function createGpuPlate(running: boolean): THREE.Sprite {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 80;
+  const ctx = c.getContext('2d')!;
+  ctx.fillStyle = running ? '#15803D' : '#334155';
+  ctx.fillRect(0, 0, 256, 80);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = 'bold 44px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(running ? 'GPU START' : 'GPU OFF', 128, 42);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex }));
+  s.scale.set(2.2, 0.69, 1);
+  return s;
 }

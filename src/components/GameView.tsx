@@ -10,6 +10,8 @@ import type { AppLang, LightingMode, ParkingMode, WeatherMode } from '../utils/p
 import { stopSpeech } from '../utils/tts';
 import { DisplaySettings } from './game/DisplaySettings';
 import { FodMission } from './game/FodMission';
+import { RefuelMission } from './game/RefuelMission';
+import { StairsMission } from './game/StairsMission';
 import { FreeDrivePanel } from './game/FreeDrivePanel';
 import { MarshallingMission } from './game/MarshallingMission';
 import { RoundMission } from './game/RoundMission';
@@ -281,6 +283,10 @@ export const GameView: React.FC<GameViewProps> = ({
               />
             ) : missionId === 'fod' ? (
               <FodMission key={runKey} {...missionProps} onWalkDone={onFodWalk} />
+            ) : missionId === 'refuel' ? (
+              <RefuelMission key={runKey} {...missionProps} />
+            ) : missionId === 'stairs' ? (
+              <StairsMission key={runKey} {...missionProps} />
             ) : missionId === 'marshalling' ? (
               <MarshallingMission key={runKey} {...missionProps} />
             ) : (
