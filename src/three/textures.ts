@@ -433,8 +433,8 @@ export function createApronTexture(maxAniso: number): THREE.CanvasTexture {
   // PAPI 3° MEHT 61 painted marker labels on north & south of RWY 14/32
   ctx.fillStyle = 'rgba(254,240,138,0.88)';
   ctx.font = 'bold 11px sans-serif';
-  ctx.fillText('PAPI 3° · MEHT 61', wx(-14), wz(32.5));
-  ctx.fillText('PAPI 3°', wx(-14), wz(61.5));
+  ctx.fillText('PAPI 3° · MEHT 61', wx(-17), wz(28.5));
+  ctx.fillText('PAPI 3°', wx(-9), wz(65));
 
   const tex = new THREE.CanvasTexture(canvas);
   return applyAnisotropy(tex, maxAniso);

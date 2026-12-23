@@ -222,8 +222,8 @@ export async function sendDailyChallengeNotification(
 ): Promise<boolean> {
   const isEn = lang === 'en';
   const title = isEn
-    ? 'Tivat Apron · Daily Safety Challenge'
-    : 'Tivat Apron · Dnevni bezbjednosni izazov';
+    ? 'TIV Apron Safety · Daily Safety Challenge'
+    : 'TIV Apron Safety · Dnevni sigurnosni izazov';
   const body = isEn
     ? streak > 0
       ? `Today’s scenario is ready: "${scenarioTitle}". Keep your ${streak}-day streak alive for bonus points!`

@@ -32,7 +32,8 @@ export const JET_BLAST_META = {
   author: 'Goran Račeta (Šef Operativnog centra)',
   reviewer: 'Jelena Pavićević (Menadžer IMS-a)',
   approver: 'Roko Tolić (Izvršni direktor Aerodromi Crne Gore)',
-  pdfPath: '/assets/aistudio/PRO.03.07_Procedura_jet_blast_i_testiranje_motora_komentar_f85b073c.pdf',
+  // Interna verzija je u internal-docs/. Upiši putanju kada usvojeni PDF bude u public/.
+  pdfPath: '',
 };
 
 export const PARKING_CHART_META = {
@@ -543,6 +544,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     summary: 'Zabrana kretanja servisnom cestom i točenja goriva tokom ulaska/izlaska susjednog aviona.',
     highlight: 'Zabranjeno točenje goriva i ukrcaj putnika na prednje stepenice na ugroženoj susjednoj poziciji!',
     details: [
+      'Servisna saobraćajnica pored pozicije dok avion ulazi, startuje ili izlazi: osoblju je prolaz zabranjen kod SVIH pozicija, a vozilima kod pozicija bez deflektora (1, 2, 3 i 7) — tačka 5.4.',
       'High Risk (0–60 m iza motora): zabranjeno prisustvo osoblja, putnika i vozila. Caution (60–100 m): zona opreza.',
       'Intake zona (usis): 7,5–15 m ispred motora. Bočna turbulencija: 7,5 m sa strane.',
       'Pri ulasku na poziciju nižeg broja, mlaz pogađa poziciju većeg broja (npr. ulazak na 1 → udar na 2). Pri izlasku ka „A“, mlaz pogađa niži broj (npr. izlazak s 2 → udar na 1).',
@@ -730,11 +732,19 @@ export const MISSIONS: MissionMeta[] = [
     title: 'Signalizacija (33–36 m)',
     subtitle: 'Susjedna pozicija i ručni znaci',
     cameraPreset: 'marshal',
-    badgeText: '4 scenarija',
+    badgeText: '6 polazaka',
+  },
+  {
+    id: 'priorities',
+    number: '04',
+    title: 'Prioriteti signaliste',
+    subtitle: 'Susjedni avion i tri vozila: koga obezbjeđuješ?',
+    cameraPreset: 'main',
+    badgeText: 'PRO. 5.2.1',
   },
   {
     id: 'arrival_road',
-    number: '04',
+    number: '05',
     title: 'Dolazak: pozicije 1, 2 i 3',
     subtitle: 'Oslobodi servisnu saobraćajnicu',
     cameraPreset: 'arrival',
@@ -742,15 +752,23 @@ export const MISSIONS: MissionMeta[] = [
   },
   {
     id: 'ga_combined',
-    number: '05',
+    number: '06',
     title: 'Generalna avijacija',
     subtitle: 'Kombinovani režim G1–G6 i GA1–GA12',
     cameraPreset: 'ga',
     badgeText: 'GA APN',
   },
   {
+    id: 'ga_dispatch',
+    number: '07',
+    title: 'Dispečer GA',
+    subtitle: 'Raspon, MTOW, zauzete pozicije i odobren odlazak',
+    cameraPreset: 'ga',
+    badgeText: 'PRO. 5.3',
+  },
+  {
     id: 'jet_blast',
-    number: '06',
+    number: '08',
     title: 'Zaštita od jet blast-a',
     subtitle: 'Deflektori 4–6, High Risk 0–60 m, MTOW < 2t',
     cameraPreset: 'jet_blast',
@@ -758,7 +776,7 @@ export const MISSIONS: MissionMeta[] = [
   },
   {
     id: 'engine_test',
-    number: '07',
+    number: '09',
     title: 'Testiranje motora (Poz. 7)',
     subtitle: 'STOP znak, kanal 2, baza goriva, prolaz E',
     cameraPreset: 'engine_test',
@@ -766,7 +784,7 @@ export const MISSIONS: MissionMeta[] = [
   },
   {
     id: 'toga_blast',
-    number: '08',
+    number: '10',
     title: 'Jet Blast: TO/GA (Code C)',
     subtitle: 'A320 / B737 na snazi za polijetanje (150–180 m)',
     cameraPreset: 'toga_blast',
@@ -774,7 +792,7 @@ export const MISSIONS: MissionMeta[] = [
   },
   {
     id: 'hs1_hotspot',
-    number: '09',
+    number: '11',
     title: 'Hot Spot HS1 (TWY B / GA)',
     subtitle: 'Raskrsnica RWY 14/32, limit 36 m, AKL 118.000',
     cameraPreset: 'hs1_hotspot',
@@ -782,17 +800,25 @@ export const MISSIONS: MissionMeta[] = [
   },
   {
     id: 'passenger_blast',
-    number: '10',
+    number: '12',
     title: 'Zaštita kolone putnika',
     subtitle: 'Prednost sigurnosti putnika kod jet blast-a',
     cameraPreset: 'passenger_blast',
     badgeText: 'PRO.03.07 §5.3',
   },
   {
+    id: 'shift',
+    number: '13',
+    title: 'Smjena',
+    subtitle: '12 događaja iz obje procedure za 5 minuta',
+    cameraPreset: 'overview',
+    badgeText: '5 min',
+  },
+  {
     id: 'free_drive',
-    number: '11',
+    number: '14',
     title: 'Slobodna vožnja',
-    subtitle: 'Vozi FOLLOW ME uz deflektore i blast zone',
+    subtitle: 'Vozi FOLLOW ME uz saobraćaj i odobrenja OC / KL',
     cameraPreset: 'followme',
     badgeText: '3D Sandbox',
   },
@@ -898,19 +924,19 @@ export const PASSENGER_BLAST_SCENARIOS: PassengerBlastScenario[] = [
     title: 'Dolazak putnika — ulazak aviona na susjednu poziciju (PRO.03.07 §5.3.1)',
     titleEn: 'Arriving passengers — aircraft entering adjacent stand (PRO.03.07 §5.3.1)',
     prompt:
-      'Kolona putnika ide od pozicije 4 ka Terminalu 1 dok A320 (upaljena anti-collision svjetla) ulazi na susjednu poziciju 3. Ko ima prednost?',
+      'Kolona putnika ide od pozicije 4 ka Terminalu 1 dok A320 (upaljena anti-collision svjetla) ulazi na susjednu poziciju 3. Kojim redom se štite putnici?',
     promptEn:
-      'A column of arriving passengers walks from Stand 4 to Terminal 1 while an A320 (anti-collision beacon ON) enters adjacent Stand 3. Who has priority?',
+      'A column of arriving passengers walks from Stand 4 to Terminal 1 while an A320 (anti-collision beacon ON) enters adjacent Stand 3. In what order are passengers protected?',
     options: [
       { id: 'aircraft_first', label: 'Avion uvijek prolazi prvi bez obzira na putnike', labelEn: 'Aircraft always proceeds first regardless of passengers' },
-      { id: 'both_stop', label: 'Stjuardesa zaustavlja kolonu I FOLLOW ME zaustavlja avion', labelEn: 'Stewardess halts column AND FOLLOW ME halts aircraft' },
+      { id: 'both_stop', label: 'Stjuardesa zaustavlja kolonu; ako to nije urađeno, FOLLOW ME zaustavlja avion', labelEn: 'The stewardess stops the column; if that was not done, FOLLOW ME stops the aircraft' },
       { id: 'run_across', label: 'Putnici treba da potrče iza repa aviona', labelEn: 'Passengers should run behind the aircraft tail' },
     ],
     correctId: 'both_stop',
     explanation:
-      'PRO.03.07 §5.3.1: Zemaljska stjuardesa zaustavlja kolonu putnika, a parker-signalista u FOLLOW ME zaustavlja ulazak aviona ako se putnici kreću pored/ispred pozicije — sigurnost putnika je prioritet!',
+      'PRO.03.07 §5.3.1: Prvo zemaljska stjuardesa zaustavlja kolonu. Ako prethodne mjere nijesu sprovedene, a putnici se kreću ispred ili pored pozicije, parker-signalista u FOLLOW ME zaustavlja ulazak aviona.',
     explanationEn:
-      'PRO.03.07 §5.3.1: The ground stewardess stops the passenger column AND the FOLLOW ME marshaller stops the aircraft if passengers are walking near/in front of the stand — passenger safety takes priority!',
+      'PRO.03.07 §5.3.1: First the ground stewardess stops the column. If earlier measures were not taken and passengers walk in front of or beside the stand, the FOLLOW ME marshaller stops the aircraft.',
   },
   {
     id: 'pax_departure',

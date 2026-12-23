@@ -227,7 +227,7 @@ export const InfoView: React.FC<InfoViewProps> = ({ language }) => {
   const highlights = [
     {
       icon: Compass,
-      value: '11',
+      value: '14',
       label: isEn ? '3D scenes & modes' : '3D scena i misija',
     },
     {

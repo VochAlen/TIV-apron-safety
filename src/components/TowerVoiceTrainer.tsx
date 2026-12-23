@@ -352,6 +352,11 @@ export const TowerVoiceTrainer: React.FC<TowerVoiceTrainerProps> = ({
             <span className="font-mono-num text-sm font-extrabold">{evaluation.score}%</span>
           </div>
 
+          {evaluation.critical && evaluation.critical.length > 0 && (
+            <p className="mt-2 text-xs font-bold text-[#B91C1C]">
+              {isEn ? 'Safety-critical mismatch, repeat the call:' : 'Kritična greška, ponovi poruku:'} {evaluation.critical.join(', ')}
+            </p>
+          )}
           {(evaluation.matchedTokens.length > 0 || evaluation.missingTokens.length > 0) && (
             <div className="mt-2 flex flex-wrap gap-1">
               {evaluation.matchedTokens.map((tok, i) => (

@@ -15,8 +15,8 @@ export default defineConfig(() => {
         includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png'],
         manifest: {
           id: '/',
-          name: 'Sigurno voženje — Aerodrom Tivat',
-          short_name: 'Tivat Apron',
+          name: 'TIV Apron Safety Learning Game',
+          short_name: 'TIV Apron',
           description: 'Interaktivna 3D igra i priručnik prema Proceduri o sigurnom voženju vazduhoplova na platformi Aerodroma Tivat.',
           theme_color: '#0B3B60',
           background_color: '#0B3B60',

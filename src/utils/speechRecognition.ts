@@ -257,17 +257,57 @@ export interface ReadbackEvaluation {
   status: 'pass' | 'partial' | 'retry';
   matchedTokens: string[];
   missingTokens: string[];
+  /** Safety-critical mismatch (stand, taxiway, runway or negation): never a pass. */
+  critical?: string[];
 }
 
 /**
  * Evaluates a user's spoken or typed readback against the expected SMATSA phraseology line.
  */
+const CRITICAL = /^(\d+[a-z]?|a|b|ea|eb|ga?\d+)$/;
+const isCritical = (tok: string) => CRITICAL.test(tok);
+const NEGATION = /^(ne|nije|nijesu|nisu|nemoj|nemojte|nemate|nema|not|no|negative|negativ|negativno|nemoguce|dont|cannot)$/;
+/** Spoken numbers, so "pozicije šest" counts as "pozicije 6". */
+const NUMBER_WORDS: Record<string, string> = {
+  jedan: '1', jedna: '1', jedne: '1', one: '1', dva: '2', dvije: '2', two: '2', tri: '3', three: '3', cetiri: '4', four: '4',
+  pet: '5', five: '5', sest: '6', six: '6', sedam: '7', seven: '7', osam: '8', eight: '8', devet: '9', nine: '9', deset: '10', ten: '10',
+};
+const PREPOSITIONS = /^(sa|s|do|na|ka|preko|kod|from|to|at|via|stand|twy|rwy|pozicija|pozicije|poziciji|poziciju|stazi|stazu|staze|staza)$/;
+
+function words(raw: string): string[] {
+  return normalizeAviationText(raw.replace(/don['’]t/gi, 'dont')).split(' ').filter(Boolean).map((w) => NUMBER_WORDS[w] ?? w);
+}
+
+/** Stands, taxiways, runways and numbers in order. A lone "a" is a designator only after a place word. */
+function criticalSequence(list: string[], isEnglishArticle: boolean): string[] {
+  return list.filter((w, i) => {
+    if (!isCritical(w)) return false;
+    if (w === 'a') return isEnglishArticle ? PREPOSITIONS.test(list[i - 1] ?? '') : i === list.length - 1 || PREPOSITIONS.test(list[i - 1] ?? '');
+    return true;
+  });
+}
+
 export function evaluateReadback(expectedText: string, spokenText: string): ReadbackEvaluation {
   const normSpoken = normalizeAviationText(spokenText);
 
   if (!normSpoken) {
     return { score: 0, status: 'retry', matchedTokens: [], missingTokens: [] };
   }
+
+  const expectedWords = words(expectedText);
+  const spokenList = words(spokenText);
+  const english = /\b(the|taxi|stand|tower|to)\b/i.test(expectedText);
+  const expectedCritical = criticalSequence(expectedWords, english);
+  const spokenCritical = criticalSequence(spokenList, english);
+  const critical: string[] = [];
+  const count = (list: string[], v: string) => list.filter((x) => x === v).length;
+  [...new Set([...expectedCritical, ...spokenCritical])].forEach((v) => {
+    // Repeating a correct designator is fine; a missing or foreign one is not
+    if (count(expectedCritical, v) === 0 || count(spokenCritical, v) === 0) critical.push(v.toUpperCase());
+  });
+  const negExp = expectedWords.filter((w) => NEGATION.test(w)).length;
+  const negSpk = spokenList.filter((w) => NEGATION.test(w)).length;
+  if ((negExp > 0) !== (negSpk > 0)) critical.push(negSpk > 0 ? 'NIJE / NE' : expectedWords.find((w) => NEGATION.test(w))!.toUpperCase());
 
   // Extract unique significant tokens (preserving digits like 1, 2, 32, 14, A, B, EA, EB)
   const rawTokens = expectedText
@@ -285,6 +325,7 @@ export function evaluateReadback(expectedText: string, spokenText: string): Read
     if (seen.has(norm)) return;
     // Keep aviation designators (a, b, ea, eb, numbers, twy, rwy, oc, kl, fto) or words >= 3 chars not in stop words
     const isCode = /^[0-9]+[a-z]?$|^(a|b|ea|eb|oc|kl|twy|rwy|pss|fto|g1|g2|g3|g4|g5|g6|ga1|ga2|ga3|ga4|ga5|ga6)$/i.test(norm);
+    if (norm === 'a' && !expectedCritical.includes('a')) return; // conjunction / article
     if (!isCode && (norm.length < 3 || STOP_WORDS.has(norm))) return;
     seen.add(norm);
     keyTokens.push({ display: tok, norm });
@@ -294,13 +335,14 @@ export function evaluateReadback(expectedText: string, spokenText: string): Read
     return { score: 100, status: 'pass', matchedTokens: [], missingTokens: [] };
   }
 
-  const spokenWords = new Set(normSpoken.split(' ').filter(Boolean));
+  const spokenWords = new Set([...normSpoken.split(' ').filter(Boolean), ...spokenList]);
   const matchedTokens: string[] = [];
   const missingTokens: string[] = [];
 
   keyTokens.forEach((k) => {
     const direct = spokenWords.has(k.norm);
-    const partialPhrase = normSpoken.includes(k.norm);
+    // Codes and numbers must match exactly; substring matching is only for ordinary words
+    const partialPhrase = !isCritical(k.norm) && k.norm.length >= 4 && normSpoken.includes(k.norm);
     // Fuzzy prefix match for inflected South Slavic endings (e.g. "poziciji"/"poziciju"/"pozicija")
     const stem = k.norm.length >= 5 ? k.norm.slice(0, 5) : '';
     const stemMatch =
@@ -316,7 +358,7 @@ export function evaluateReadback(expectedText: string, spokenText: string): Read
 
   const score = Math.round((matchedTokens.length / keyTokens.length) * 100);
   const status: ReadbackEvaluation['status'] =
-    score >= 65 ? 'pass' : score >= 38 ? 'partial' : 'retry';
+    critical.length > 0 ? 'retry' : score >= 65 ? 'pass' : score >= 38 ? 'partial' : 'retry';
 
-  return { score, status, matchedTokens, missingTokens };
+  return { score, status, matchedTokens, missingTokens, critical };
 }

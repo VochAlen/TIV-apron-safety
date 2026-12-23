@@ -198,7 +198,7 @@ export const NotificationSettingsModal: React.FC<NotificationSettingsModalProps>
                       ? 'Enable notifications in browser site settings for OS popups. In-app banners still work.'
                       : 'Uključite obavještenja u podešavanjima sajta. Baneri unutar aplikacije rade normalno.'
                     : isEn
-                      ? 'Tap Allow to receive native desktop/mobile alerts while using Tivat Apron.'
+                      ? 'Tap Allow to receive native desktop/mobile alerts while using this app.'
                       : 'Dozvolite obavještenja za prikaz na telefonu i računaru.'}
               </p>
             </div>

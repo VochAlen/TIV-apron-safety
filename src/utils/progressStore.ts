@@ -1,3 +1,5 @@
+import type { RoleId } from '../game/types';
+
 export type WeatherMode = 'clear' | 'rain' | 'fog' | 'low_vis';
 export type ParkingMode = 'standard' | 'angled_45';
 export type AppLang = 'cg' | 'en';
@@ -15,6 +17,20 @@ export interface DailyChallengeState {
   bonusPoints: number;
 }
 
+/** Missed questions and when they come back (spaced repetition). */
+export type ReviewMap = Record<string, { step: number; due: number }>;
+
+export interface TrainingRecord {
+  name: string;
+  role: string;
+  date: string;
+  correct: number;
+  total: number;
+  percent: number;
+  passed: boolean;
+  procedureVersion: string;
+}
+
 export interface StoredProgress {
   completedMissions: Record<string, { score: number; completedAt: string }>;
   bestQuizScore: number | null;
@@ -25,6 +41,9 @@ export interface StoredProgress {
   parkingMode: ParkingMode;
   language: AppLang;
   dailyChallenge: DailyChallengeState;
+  role: RoleId | null;
+  review: ReviewMap;
+  records: TrainingRecord[];
 }
 
 const STORAGE_KEY = 'tivat_apron_3d_progress_v1';
@@ -52,8 +71,12 @@ const DEFAULT_PROGRESS: StoredProgress = {
   parkingMode: 'angled_45',
   language: 'cg',
   dailyChallenge: DEFAULT_DAILY_CHALLENGE,
+  role: null,
+  review: {},
+  records: [],
 };
 
+const VALID_ROLES: RoleId[] = ['vozac', 'parker', 'followme', 'dispecer', 'kontrolor', 'stjuardesa'];
 const VALID_WEATHERS: WeatherMode[] = ['clear', 'rain', 'fog', 'low_vis'];
 
 export function getActiveDailyStreak(
@@ -112,6 +135,9 @@ export function loadProgress(): StoredProgress {
       parkingMode,
       language,
       dailyChallenge,
+      role: parsed.role && VALID_ROLES.includes(parsed.role) ? parsed.role : null,
+      review: parsed.review && typeof parsed.review === 'object' ? parsed.review : {},
+      records: Array.isArray(parsed.records) ? parsed.records : [],
     };
   } catch {
     return DEFAULT_PROGRESS;

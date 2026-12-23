@@ -78,6 +78,8 @@ export const SmatsaAgreementPanel: React.FC<SmatsaAgreementPanelProps> = ({ lang
           </div>
 
           <div className="flex shrink-0 flex-wrap items-center gap-2">
+            {SMATSA_META.pdfPath && (
+            <>
             <button
               type="button"
               onClick={() => {
@@ -111,6 +113,8 @@ export const SmatsaAgreementPanel: React.FC<SmatsaAgreementPanelProps> = ({ lang
               <ExternalLink className="h-3.5 w-3.5 shrink-0" />
               <span>{isEn ? 'Open PDF' : 'Otvori PDF'}</span>
             </a>
+            </>
+            )}
           </div>
         </div>
       </div>

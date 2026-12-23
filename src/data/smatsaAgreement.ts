@@ -10,8 +10,8 @@ export const SMATSA_META = {
   statusEn: 'In force',
   smatsaRef: 'Br. ATM.00-6/73 (28 NOV 2024)',
   adRef: 'Broj 07/1-2583/1 (02.12.2024.)',
-  pdfPath:
-    '/assets/aistudio/2024-12-26_Sporazum_o_koordinaciji_AD_Tivat_-_SMATSA_50487d18.pdf',
+  // Interni dokument: internal-docs/. Prazno = dugme za PDF se ne prikazuje.
+  pdfPath: '',
   pages: 50,
   signatories: [
     { roleCg: 'Direktor aerodroma Tivat', roleEn: 'Director of Tivat Airport', name: 'Vladimir Praščević' },

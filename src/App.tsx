@@ -14,6 +14,7 @@ import {
   Info,
   Plane,
   Play,
+  Radio,
   Sun,
 } from 'lucide-react';
 import { GameView } from './components/GameView';
@@ -24,10 +25,13 @@ import { OfflineIndicator } from './components/OfflineIndicator';
 import { NotificationSettingsModal } from './components/NotificationSettingsModal';
 import { NotificationToastHost } from './components/NotificationToastHost';
 import { PWAInstallButton } from './components/PWAInstallButton';
+import { QuickGuideSheet } from './components/QuickGuideSheet';
+import { RolePicker } from './components/QuizRunner';
 import { QuizView } from './components/QuizView';
 import { TivatAirport3D } from './components/TivatAirport3D';
 import { getDailyScenario, getLocalDateKey, getScenarioCopy, getYesterdayKey } from './data/dailyScenarios';
 import { JET_BLAST_META, MISSIONS, PROCEDURE_META } from './data/procedureData';
+import { ROLES } from './game/types';
 import { apronAudio } from './utils/audio';
 import { getMissionCopy, UI_TEXT } from './utils/i18n';
 import {
@@ -65,6 +69,8 @@ export default function App() {
   const [progress, setProgress] = useState<StoredProgress>(() => loadProgress());
   const [notifPrefs, setNotifPrefs] = useState<NotificationPrefs>(() => loadNotificationPrefs());
   const [notifModalOpen, setNotifModalOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const roleMissions = ROLES.find((r) => r.id === progress.role)?.missions ?? null;
 
   const lang = progress.language;
   const t = UI_TEXT[lang];
@@ -135,10 +141,11 @@ export default function App() {
     });
   }, []);
 
-  const handleSaveQuizScore = useCallback((score: number) => {
+  const handleSaveQuizScore = useCallback((score: number, total: number) => {
+    const pct = Math.round((score / total) * 100);
     setProgress((prev) => ({
       ...prev,
-      bestQuizScore: prev.bestQuizScore === null ? score : Math.max(prev.bestQuizScore, score),
+      bestQuizScore: prev.bestQuizScore === null ? pct : Math.max(prev.bestQuizScore, pct),
       totalQuizAttempts: prev.totalQuizAttempts + 1,
     }));
   }, []);
@@ -240,9 +247,9 @@ export default function App() {
           <button
             type="button"
             onClick={() => setTab('home')}
-            className="font-display shrink-0 whitespace-nowrap text-lg font-bold tracking-tight text-[#0B3B60] active:scale-[0.98] sm:text-xl"
+            className="font-display min-w-0 text-left text-[15px] leading-[1.05] font-bold tracking-tight text-[#0B3B60] active:scale-[0.98] sm:text-lg lg:whitespace-nowrap"
           >
-            Tivat Apron
+            TIV Apron Safety Learning Game
           </button>
 
           {/* Desktop concise single-line nav links */}
@@ -318,7 +325,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => handleLaunchMission(selectedMissionId)}
-              className="flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl bg-[#0B3B60] px-3 text-xs font-semibold text-white whitespace-nowrap transition active:scale-[0.98] sm:px-3.5"
+              className="hidden min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl bg-[#0B3B60] px-3.5 text-xs font-semibold whitespace-nowrap text-white transition active:scale-[0.98] sm:flex"
             >
               <Play className="h-3.5 w-3.5 shrink-0 fill-current" />
               <span>{t.startBtn}</span>
@@ -380,6 +387,32 @@ export default function App() {
                   </button>
                 </div>
               </div>
+            </section>
+
+            {/* Field guide: one tap from the landing page */}
+            <section className="border-b border-[#FDE68A] bg-[#FFFBEB]">
+              <button
+                type="button"
+                data-quick-guide
+                onClick={() => {
+                  apronAudio.playClick();
+                  setGuideOpen(true);
+                }}
+                className="mx-auto flex w-full max-w-7xl items-center gap-3 px-4 py-3.5 text-left transition active:bg-[#FEF3C7] sm:px-6"
+              >
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#F5B400] text-[#0E2439]">
+                  <Radio className="h-5 w-5" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-xs font-semibold text-[#92400E]">
+                    {lang === 'en' ? 'Quick field guide · SMATSA v4.0' : 'Brzi vodič na terenu · Sporazum SMATSA v4.0'}
+                  </span>
+                  <span className="block text-base leading-snug font-bold text-[#0E2439]">
+                    {lang === 'en' ? 'What do you need to do? Steps and radio phraseology' : 'Šta želiš da uradiš? Postupak i komunikacija sa tornjem'}
+                  </span>
+                </span>
+                <ArrowRight className="h-5 w-5 shrink-0 text-[#0B3B60]" />
+              </button>
             </section>
 
             {/* Quick Live 3D Weather & Parking Angle Control Strip */}
@@ -485,12 +518,17 @@ export default function App() {
                   {t.home.chooseMission}
                 </h2>
                 <span className="font-mono-num text-xs font-semibold text-[#475569]">
-                  {t.home.completedOf(completedCount, MISSIONS.length - 1)}
+                  {t.home.completedOf(Math.min(completedCount, MISSIONS.length - 1), MISSIONS.length - 1)}
                 </span>
               </div>
 
+              <p className="mt-3 mb-1.5 text-xs font-semibold text-[#475569]">
+                {lang === 'en' ? 'Your role on the apron' : 'Tvoja uloga na platformi'}
+              </p>
+              <RolePicker language={lang} role={progress.role} onRole={(role) => setProgress((prev) => ({ ...prev, role }))} />
+
               <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {MISSIONS.map((m) => {
+                {MISSIONS.filter((m) => !roleMissions || roleMissions.includes(m.id)).map((m) => {
                   const done = progress.completedMissions[m.id];
                   const copy = getMissionCopy(m, lang);
                   return (
@@ -559,6 +597,9 @@ export default function App() {
             progress={progress}
             language={lang}
             onSaveQuizScore={handleSaveQuizScore}
+            onRole={(role) => setProgress((prev) => ({ ...prev, role }))}
+            onReview={(review) => setProgress((prev) => ({ ...prev, review }))}
+            onRecord={(record) => setProgress((prev) => ({ ...prev, records: [record, ...prev.records].slice(0, 500) }))}
             onCompleteDaily={handleCompleteDaily}
             onAwardPracticePoints={handleAwardPracticePoints}
             onResetAll={handleResetAll}
@@ -582,6 +623,8 @@ export default function App() {
 
         {tab === 'info' && <InfoView language={lang} />}
       </main>
+
+      {guideOpen && <QuickGuideSheet language={lang} onClose={() => setGuideOpen(false)} />}
 
       {/* Fixed Mobile-First Bottom Tab Bar (6 tabs, >= 44px targets, safe area) */}
       <nav

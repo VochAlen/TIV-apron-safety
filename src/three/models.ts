@@ -1,5 +1,50 @@
 import * as THREE from 'three';
 
+/** Swept wing/stabiliser half (+X side). z values are measured along the fuselage, nose = +Z. */
+function sweptHalf(half: number, rootLE: number, rootTE: number, tipLE: number, tipTE: number, thick: number) {
+  const shape = new THREE.Shape();
+  shape.moveTo(0, rootLE);
+  shape.lineTo(half, tipLE);
+  shape.lineTo(half, tipTE);
+  shape.lineTo(0, rootTE);
+  shape.closePath();
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: thick, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.06, bevelSegments: 2 });
+  geo.rotateX(Math.PI / 2); // shape Y -> +Z (forward), thickness -> -Y
+  return geo;
+}
+
+function addSweptPair(
+  group: THREE.Group,
+  mat: THREE.Material,
+  y: number,
+  rootX: number,
+  dims: [number, number, number, number, number, number]
+) {
+  const geo = sweptHalf(...dims);
+  const right = new THREE.Mesh(geo, mat);
+  right.position.set(rootX, y, 0);
+  right.castShadow = true;
+  group.add(right);
+  const left = right.clone();
+  left.scale.x = -1;
+  left.position.x = -rootX;
+  group.add(left);
+}
+
+/** Swept vertical fin: the top edge sits further AFT (-Z) than the base. */
+function sweptFin(height: number, baseLE: number, baseTE: number, topLE: number, topTE: number, thick: number) {
+  const shape = new THREE.Shape();
+  shape.moveTo(baseLE, 0);
+  shape.lineTo(topLE, height);
+  shape.lineTo(topTE, height);
+  shape.lineTo(baseTE, 0);
+  shape.closePath();
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: thick, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.06 });
+  geo.rotateY(-Math.PI / 2); // shape X -> +Z (forward)
+  geo.translate(thick / 2, 0, 0);
+  return geo;
+}
+
 export interface AirlinerHandle {
   group: THREE.Group;
   beacon: THREE.Mesh;
@@ -9,7 +54,7 @@ export interface AirlinerHandle {
 /**
  * Composite multi-part narrowbody airliner (A320 / B738 / A321 class, 33–36m wingspan).
  * Scaled at ~0.35 for clean readability on the Tivat apron stands.
- * Forward nose points along +Z by default (towards Service Road when parked).
+ * Forward nose points along +Z by default (toward the taxilane when parked).
  */
 export function createAirliner(liveryHex = 0x0b3b60, accentHex = 0x2aa9e0, scale = 0.36): AirlinerHandle {
   const group = new THREE.Group();
@@ -53,37 +98,14 @@ export function createAirliner(liveryHex = 0x0b3b60, accentHex = 0x2aa9e0, scale
   group.add(tailCone);
 
   // Cockpit windshield band
-  const cockpitGeo = new THREE.CylinderGeometry(1.65, 1.88, 1.6, 16, 1, false, -Math.PI * 0.42, Math.PI * 0.84);
+  const cockpitGeo = new THREE.CylinderGeometry(1.65, 1.88, 1.6, 16, 1, false, Math.PI * 0.58, Math.PI * 0.84);
   cockpitGeo.rotateX(Math.PI / 2);
   const cockpit = new THREE.Mesh(cockpitGeo, glassMat);
   cockpit.position.set(0, 4.45, 12.9);
   group.add(cockpit);
 
-  // Swept main wings (ExtrudeGeometry)
-  const wingShape = new THREE.Shape();
-  wingShape.moveTo(0, 4.2);
-  wingShape.lineTo(17.2, -3.5);
-  wingShape.lineTo(17.2, -5.6);
-  wingShape.lineTo(0, -2.5);
-  wingShape.closePath();
-  const wingExtrude = new THREE.ExtrudeGeometry(wingShape, {
-    depth: 0.42,
-    bevelEnabled: true,
-    bevelThickness: 0.1,
-    bevelSize: 0.1,
-    bevelSegments: 2,
-  });
-  wingExtrude.rotateX(-Math.PI / 2);
-
-  const rightWing = new THREE.Mesh(wingExtrude, wingMat);
-  rightWing.position.set(0.8, 3.3, 1.5);
-  rightWing.castShadow = true;
-  group.add(rightWing);
-
-  const leftWing = rightWing.clone();
-  leftWing.scale.x = -1;
-  leftWing.position.set(-0.8, 3.3, 1.5);
-  group.add(leftWing);
+  // Main wings, swept back toward the tail
+  addSweptPair(group, wingMat, 3.6, 0.8, [17.0, 5.6, -1.2, -2.2, -4.2, 0.42]);
 
   // Winglets
   [-17.8, 17.8].forEach((wx) => {
@@ -108,24 +130,12 @@ export function createAirliner(liveryHex = 0x0b3b60, accentHex = 0x2aa9e0, scale
   stbdLight.position.set(-17.8, 3.6, -2.6);
   group.add(stbdLight);
 
-  // Horizontal stabilizer
-  const hStab = new THREE.Mesh(new THREE.BoxGeometry(11.6, 0.35, 3.2), wingMat);
-  hStab.position.set(0, 4.5, -16.8);
-  hStab.castShadow = true;
-  group.add(hStab);
+  // Horizontal stabilizer, swept back
+  addSweptPair(group, wingMat, 4.9, 0.3, [6.0, -14.6, -18.0, -17.4, -19.2, 0.28]);
 
-  // Vertical tail fin
-  const finShape = new THREE.Shape();
-  finShape.moveTo(0, 0);
-  finShape.lineTo(-4.8, 6.8);
-  finShape.lineTo(-7.2, 6.8);
-  finShape.lineTo(-5.8, 0);
-  finShape.closePath();
-  const finGeo = new THREE.ExtrudeGeometry(finShape, { depth: 0.45, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.08 });
-  finGeo.rotateY(Math.PI / 2);
-  finGeo.translate(-0.225, 0, 0);
-  const fin = new THREE.Mesh(finGeo, tailMat);
-  fin.position.set(0, 4.8, -12.8);
+  // Vertical tail fin, swept back
+  const fin = new THREE.Mesh(sweptFin(6.8, -12.4, -18.4, -17.2, -19.8, 0.45), tailMat);
+  fin.position.set(0, 4.9, 0);
   fin.castShadow = true;
   group.add(fin);
 
@@ -223,20 +233,14 @@ export function createBizJet(heavy = false, colorHex = 0x1e3a5f): THREE.Group {
   group.add(cockpit);
 
   const wingSpan = heavy ? 17.5 : 13.5;
-  const wing = new THREE.Mesh(new THREE.BoxGeometry(wingSpan, 0.25, 2.2), accentMat);
-  wing.position.set(0, 1.65, 0.2);
-  wing.castShadow = true;
-  group.add(wing);
+  addSweptPair(group, accentMat, 1.75, 0.4, [wingSpan / 2 - 0.4, 1.9, -1.1, -1.0, -2.1, 0.2]);
 
-  // T-tail fin & stabilizer
-  const fin = new THREE.Mesh(new THREE.BoxGeometry(0.28, 3.3, 2.2), accentMat);
-  fin.position.set(0, 3.4, -4.9);
+  // T-tail: swept fin with the stabilizer on top
+  const fin = new THREE.Mesh(sweptFin(2.9, -3.4, -6.0, -5.2, -6.7, 0.24), accentMat);
+  fin.position.set(0, 2.5, 0);
   fin.castShadow = true;
   group.add(fin);
-
-  const tStab = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.22, 1.4), bodyMat);
-  tStab.position.set(0, 4.9, -5.2);
-  group.add(tStab);
+  addSweptPair(group, bodyMat, 5.45, 0, [2.7, -5.0, -6.6, -6.1, -7.0, 0.16]);
 
   // Rear-mounted twin engines
   [-1.35, 1.35].forEach((ex) => {
@@ -493,11 +497,13 @@ export function createBaggageTug(): THREE.Group {
   return group;
 }
 
-export type MarshallerPose = 'idle' | 'right_turn' | 'all_clear' | 'stop';
+export type MarshallerPose = 'idle' | 'right_turn' | 'left_turn' | 'all_clear' | 'stop';
 
 export interface MarshallerHandle {
   group: THREE.Group;
+  /** Arm on the -X side: the marshaller's own RIGHT arm (he faces +Z). */
   leftShoulder: THREE.Group;
+  /** Arm on the +X side: the marshaller's own LEFT arm. */
   rightShoulder: THREE.Group;
 }
 
@@ -546,6 +552,20 @@ export function createMarshaller(): MarshallerHandle {
   head.position.set(0, 2.26, 0);
   group.add(head);
 
+  // Face, glasses and front zip so it is obvious which way he is looking (+Z)
+  const glasses = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.11, 0.08), darkMat);
+  glasses.position.set(0, 2.3, 0.25);
+  group.add(glasses);
+  const noseTip = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), skinMat);
+  noseTip.position.set(0, 2.2, 0.3);
+  group.add(noseTip);
+  const peak = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.05, 0.24), darkMat);
+  peak.position.set(0, 2.42, 0.36);
+  group.add(peak);
+  const zip = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.94, 0.02), darkMat);
+  zip.position.set(0, 1.48, 0.235);
+  group.add(zip);
+
   const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.31, 0.16, 12), darkMat);
   cap.position.set(0, 2.48, 0);
   group.add(cap);
@@ -581,7 +601,8 @@ export function createMarshaller(): MarshallerHandle {
 
 /**
  * Smoothly animates marshaller arm poses matching Page 11 diagrams:
- * - right_turn: left arm pointing straight out horizontally, right arm beckoning overhead
+ * - right_turn: his LEFT arm (+X) straight out, his RIGHT arm (-X) beckoning — pilot turns right
+ * - left_turn: mirror image, used as a wrong answer
  * - all_clear: right arm raised salute/clear (forbidden before right turn!)
  * - stop: both arms crossed overhead in an X (HITNO ZAUSTAVLJANJE)
  */
@@ -591,20 +612,23 @@ export function updateMarshallerPose(m: MarshallerHandle, pose: MarshallerPose, 
   let lTargetX = 0;
   let rTargetX = 0;
 
+  const wave = Math.PI * 0.86 + Math.sin(t * 7.5) * 0.24;
   if (pose === 'right_turn') {
-    // Viewer perspective matching Page 11: one wand raised waving, one extended straight out
+    lTargetZ = -wave;
+    rTargetZ = 1.55;
+  } else if (pose === 'left_turn') {
     lTargetZ = -1.55;
-    rTargetZ = Math.PI * 0.86 + Math.sin(t * 7.5) * 0.24;
+    rTargetZ = wave;
   } else if (pose === 'stop') {
     // Crossed overhead wands (emergency stop)
-    lTargetZ = -Math.PI * 0.76;
-    rTargetZ = Math.PI * 0.76;
+    lTargetZ = -Math.PI * 1.14;
+    rTargetZ = Math.PI * 1.14;
     lTargetX = 0.25 + Math.sin(t * 11) * 0.08;
     rTargetX = 0.25 - Math.sin(t * 11) * 0.08;
   } else if (pose === 'all_clear') {
-    lTargetZ = -0.1;
-    rTargetZ = Math.PI * 0.78;
-    rTargetX = 0.35;
+    lTargetZ = -Math.PI * 0.78;
+    lTargetX = 0.35;
+    rTargetZ = 0.1;
   } else {
     lTargetZ = 0.2 + Math.sin(t * 2) * 0.04;
     rTargetZ = -0.2 - Math.sin(t * 2) * 0.04;
@@ -781,25 +805,26 @@ export function createTivatEnvironment(): THREE.Group {
   env.add(trunks);
   env.add(crowns);
 
-  // 3D PAPI 3° MEHT 61 light arrays on both sides of RWY 14/32 (AD 2 LYTV 02.1-1)
-  const papiHousingMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
-  const papiRedMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
-  const papiWhiteMat = new THREE.MeshBasicMaterial({ color: 0xfef9c3 });
-  [-14].forEach((px) => {
-    [32.4, 61.2].forEach((pz) => {
-      for (let i = 0; i < 4; i++) {
-        const box = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.55, 0.7), papiHousingMat);
-        box.position.set(px - 3.6 + i * 2.4, 0.35, pz);
-        env.add(box);
-        const lens = new THREE.Mesh(
-          new THREE.PlaneGeometry(0.7, 0.3),
-          i < 2 ? papiRedMat : papiWhiteMat
-        );
-        lens.position.set(px - 3.6 + i * 2.4, 0.38, pz + (pz < 45 ? 0.36 : -0.36));
-        lens.rotation.y = pz < 45 ? 0 : Math.PI;
-        env.add(lens);
-      }
-    });
+  // PAPI 3°: a bar of four units on each side of the runway, abeam Stand 4 as drawn on
+  // AD 2 LYTV 02.1-1. Bars are PERPENDICULAR (90°) to RWY 14/32; lenses face the RWY 14 approach (west).
+  // On slope: the two units nearest the runway show red, the two outer ones white.
+  const papiHousingMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.6 });
+  const papiRedMat = new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide });
+  const papiWhiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide });
+  [
+    { x: -5, zEdge: 32.4, out: -1, face: -1 },
+    { x: -1.5, zEdge: 61.4, out: 1, face: -1 },
+  ].forEach((bar) => {
+    for (let i = 0; i < 4; i++) {
+      const z = bar.zEdge + bar.out * i * 2.3;
+      const box = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.8, 1.3), papiHousingMat);
+      box.position.set(bar.x, 0.5, z);
+      env.add(box);
+      const lens = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.5), i < 2 ? papiRedMat : papiWhiteMat);
+      lens.position.set(bar.x + bar.face * 0.57, 0.55, z);
+      lens.rotation.y = (bar.face * Math.PI) / 2;
+      env.add(lens);
+    }
   });
 
   // Elevated perimeter fence line behind Terminals / Fire Station / Hangar

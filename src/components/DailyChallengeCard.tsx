@@ -24,6 +24,7 @@ import {
   DailyChallengeState,
   getActiveDailyStreak,
 } from '../utils/progressStore';
+import { shuffle } from '../game/types';
 import { SpeakButton } from './SpeakButton';
 
 interface DailyChallengeCardProps {
@@ -69,6 +70,10 @@ export const DailyChallengeCard: React.FC<DailyChallengeCardProps> = ({
   const activeScenario =
     mode === 'random' && randomScenario ? randomScenario : dailyScenario;
   const copy = getScenarioCopy(activeScenario, language);
+
+  // Answers appear in a different order every time
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const order = useMemo(() => shuffle(copy.options.map((_, i) => i)), [activeScenario.id]);
 
   const handleChoose = (idx: number) => {
     if (selectedIdx !== null) return;
@@ -329,8 +334,7 @@ export const DailyChallengeCard: React.FC<DailyChallengeCardProps> = ({
                 <p className="text-sm leading-relaxed text-[#1E293B]">{copy.situation}</p>
                 <SpeakButton
                   id={`daily_sit_${activeScenario.id}`}
-                  text={`${copy.title}. ${copy.situation} ${copy.question} ${copy.options
-                    .map((o, i) => `${i + 1}: ${o}.`)
+                  text={`${copy.title}. ${copy.situation} ${copy.question} ${order.map((k) => copy.options[k]).map((o, i) => `${i + 1}: ${o}.`)
                     .join(' ')}`}
                   compact
                   label={isEn ? 'Read scenario' : 'Pročitaj scenario'}
@@ -343,7 +347,8 @@ export const DailyChallengeCard: React.FC<DailyChallengeCardProps> = ({
 
             {/* Answer options */}
             <div className="space-y-2">
-              {copy.options.map((opt, idx) => {
+              {order.map((idx) => {
+                const opt = copy.options[idx];
                 const isChosen = selectedIdx === idx;
                 const isCorrect = idx === activeScenario.correctIndex;
                 let cls = 'border-[#E2E8F0] bg-[#F8FAFC] text-[#0E2439] hover:border-[#0B3B60]/40';

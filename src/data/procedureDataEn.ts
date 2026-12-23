@@ -271,6 +271,7 @@ const GUIDE_SECTIONS_EN: Record<string, Pick<GuideSection, 'title' | 'summary' |
     summary: 'Service road bans and refueling stops during adjacent aircraft arrivals and departures.',
     highlight: 'Refueling and forward-stairs boarding are prohibited on an affected adjacent stand!',
     details: [
+      'Service road beside a stand while an aircraft enters, starts or leaves: staff may not pass ANY stand; vehicles may not pass stands without deflectors (1, 2, 3 and 7) — item 5.4.',
       'High Risk (0–60 m aft): strictly off-limits for personnel, passengers, and vehicles. Caution: 60–100 m.',
       'Intake suction zone: 7.5–15 m ahead of engines. Lateral turbulence: 7.5 m to either side.',
       'Entering a lower-numbered stand blasts the higher stand (e.g., 1 → hits 2). Exiting to TWY A blasts the lower stand (2 → hits 1).',

@@ -69,10 +69,10 @@ export const HelpView: React.FC<HelpViewProps> = ({
           {
             num: '01',
             title: 'How to Play the 3D Simulation',
-            body: 'Open the 3D Game tab or tap any mission card on Home. Missions 01 to 10 test specific rules (authority zones, taxilane obstacles, marshalling, arrival road clearance, GA combined mode, jet blast, engine run-up on Stand 7, TO/GA blast, Hot Spot HS1, and passenger column protection). Mission 11 is Free Drive.',
+            body: 'Open the 3D Game tab or tap any mission card on Home. Missions 01 to 13 test specific rules (authority zones, taxilane obstacles, marshalling, arrival road clearance, GA combined mode, jet blast, engine run-up on Stand 7, TO/GA blast, Hot Spot HS1, and passenger column protection). Marshaller Priorities, GA Dispatcher and a timed Shift are included. Mission 14 is Free Drive.',
             tips: [
-              'Switch camera views anytime: Focus, TWR (tower), Map (top-down), or Chase.',
-              'Test adverse weather (Clear, Rain, Fog, Low Visibility) and compare 45° vs. Standard parking angles.',
+              'Open the Display button on the right for camera, weather, parking, risk map and sound.',
+              'Test adverse weather (Clear, Rain, Fog, Low Visibility) and compare 45° with nose-to-building parking.',
               'In Free Drive and driving missions, use Arrow / WASD keys or the on-screen thumb buttons to drive the FOLLOW ME vehicle.',
               'Every completed mission automatically saves your best score locally on this device.',
             ],
@@ -83,11 +83,11 @@ export const HelpView: React.FC<HelpViewProps> = ({
           {
             num: '02',
             title: 'How to Start the Quiz',
-            body: 'Tap the Quiz tab in the top navigation bar or bottom mobile bar. The quiz opens immediately with 12 scenario-based questions covering safe taxiing, marshalling signals, GA restrictions, jet blast zones, and engine run-up steps.',
+            body: 'Tap the Quiz tab in the top navigation bar or bottom mobile bar. Pick your role, then take a 12-question practice or a 20-question exam covering safe taxiing, marshalling signals, GA restrictions, jet blast zones, and engine run-up steps.',
             tips: [
               'Tap an answer to receive immediate procedural feedback and the exact rule reference.',
               'Use the Read aloud button on any question or explanation for audio briefing.',
-              'Below the quiz, track your completion status across all 10 scored 3D missions and reset progress whenever needed.',
+              'Below the quiz, track your completion status across all 13 scored 3D missions and reset progress whenever needed.',
             ],
             cta: 'Open Quiz',
             icon: Award,
@@ -233,10 +233,10 @@ export const HelpView: React.FC<HelpViewProps> = ({
         {
           num: '01',
           title: 'Kako igrati 3D simulaciju',
-          body: 'Otvori karticu 3D Igra ili izaberi bilo koju misiju na Početnoj stranici. Misije 01 do 10 testiraju konkretna pravila (zone nadležnosti, prepreke na rulnoj stazi, signalizaciju parkera, slobodnu cestu u dolasku, GA kombinovani režim, jet blast, testiranje motora na poziciji 7, TO/GA snagu, Hot Spot HS1 i zaštitu kolone putnika). Misija 11 je Slobodna vožnja.',
+          body: 'Otvori karticu 3D Igra ili izaberi bilo koju misiju na Početnoj stranici. Misije 01 do 13 testiraju konkretna pravila (zone nadležnosti, prepreke na rulnoj stazi, signalizaciju parkera, slobodnu cestu u dolasku, GA kombinovani režim, jet blast, testiranje motora na poziciji 7, TO/GA snagu, Hot Spot HS1 i zaštitu kolone putnika). Tu su i Prioriteti signaliste, Dispečer GA i Smjena na vrijeme. Misija 14 je Slobodna vožnja.',
           tips: [
-            'Mijenjaj ugao kamere u svakom trenutku: Fokus, TWR (toranj), Mapa (odozgo) ili Auto.',
-            'Testiraj nepovoljne vremenske uslove (Vedro, Kiša, Magla, Slaba vidljivost) i uporedi parkiranje pod 45° i standardno.',
+            'Dugme „Prikaz“ desno otvara kameru, vrijeme, parkiranje, mapu rizika i zvuk.',
+            'Testiraj nepovoljne vremenske uslove (Vedro, Kiša, Magla, Slaba vidljivost) i uporedi parkiranje pod 45° i nosem prema zgradi.',
             'U misiji Slobodna vožnja koristi strelice / WASD na računaru ili dodirna dugmad na ekranu telefona za vožnju FOLLOW ME vozila.',
             'Svaka završena misija automatski čuva tvoj najbolji rezultat lokalno na ovom uređaju.',
           ],
@@ -247,11 +247,11 @@ export const HelpView: React.FC<HelpViewProps> = ({
         {
           num: '02',
           title: 'Kako pokrenuti kviz',
-          body: 'Dodirni karticu Kviz u gornjem meniju ili u donjoj traci na telefonu. Kviz se odmah otvara sa 12 praktičnih pitanja o sigurnom voženju, signalizaciji, GA ograničenjima, zonama izduvnog mlaza i testiranju motora.',
+          body: 'Dodirni karticu Kviz u gornjem meniju ili u donjoj traci na telefonu. Izaberi ulogu, pa vježbu od 12 ili ispit od 20 pitanja o sigurnom voženju, signalizaciji, GA ograničenjima, zonama izduvnog mlaza i testiranju motora.',
           tips: [
             'Poslije svakog izbora odmah dobijaš povratnu informaciju i tačno objašnjenje prema proceduri.',
             'Dugme za čitanje naglas omogućava audio preslušavanje pitanja i objašnjenja.',
-            'Ispod kviza prati status svih 10 bodovanih 3D misija i po potrebi resetuj lokalni napredak.',
+            'Ispod kviza prati status svih 13 bodovanih 3D misija i po potrebi resetuj lokalni napredak.',
           ],
           cta: 'Otvori kviz',
           icon: Award,

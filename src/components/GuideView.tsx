@@ -115,6 +115,7 @@ export const GuideView: React.FC<GuideViewProps> = ({ language }) => {
             <FileText className="h-4 w-4 shrink-0" />
             <span className="whitespace-nowrap">PRO.</span>
           </a>
+          {JET_BLAST_META.pdfPath && (
           <a
             href={JET_BLAST_META.pdfPath}
             target="_blank"
@@ -124,6 +125,7 @@ export const GuideView: React.FC<GuideViewProps> = ({ language }) => {
             <FileText className="h-4 w-4 shrink-0" />
             <span className="whitespace-nowrap">PRO.03.07</span>
           </a>
+          )}
           <a
             href={PARKING_CHART_META.pdfPath}
             target="_blank"
@@ -133,6 +135,7 @@ export const GuideView: React.FC<GuideViewProps> = ({ language }) => {
             <FileText className="h-4 w-4 shrink-0" />
             <span className="whitespace-nowrap">{isEn ? 'LYTV Chart' : 'Karta LYTV'}</span>
           </a>
+          {SMATSA_META.pdfPath && (
           <a
             href={SMATSA_META.pdfPath}
             target="_blank"
@@ -142,6 +145,7 @@ export const GuideView: React.FC<GuideViewProps> = ({ language }) => {
             <FileText className="h-4 w-4 shrink-0" />
             <span className="whitespace-nowrap">SMATSA PDF</span>
           </a>
+          )}
           {ttsSupported && (
             <button
               type="button"

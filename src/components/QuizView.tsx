@@ -1,18 +1,21 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Award, CheckCircle2, Flame, RotateCcw, Trash2 } from 'lucide-react';
+import { CheckCircle2, Flame, Trash2 } from 'lucide-react';
 import { getLocalDateKey, getYesterdayKey } from '../data/dailyScenarios';
 import { MISSIONS } from '../data/procedureData';
-import { getQuizQuestions } from '../data/procedureDataEn';
-import { apronAudio } from '../utils/audio';
 import { getMissionCopy, UI_TEXT } from '../utils/i18n';
 import { AppLang, getActiveDailyStreak, StoredProgress } from '../utils/progressStore';
+import type { RoleId } from '../game/types';
+import type { ReviewMap, TrainingRecord } from '../utils/progressStore';
+import { QuizRunner } from './QuizRunner';
 import { DailyChallengeCard } from './DailyChallengeCard';
-import { SpeakButton } from './SpeakButton';
 
 interface QuizViewProps {
   progress: StoredProgress;
   language: AppLang;
   onSaveQuizScore: (score: number, total: number) => void;
+  onRole: (role: RoleId | null) => void;
+  onReview: (review: ReviewMap) => void;
+  onRecord: (record: TrainingRecord) => void;
   onCompleteDaily: (payload: {
     dateKey: string;
     scenarioId: string;
@@ -32,6 +35,9 @@ export const QuizView: React.FC<QuizViewProps> = ({
   progress,
   language,
   onSaveQuizScore,
+  onRole,
+  onReview,
+  onRecord,
   onCompleteDaily,
   onAwardPracticePoints,
   onResetAll,
@@ -40,15 +46,10 @@ export const QuizView: React.FC<QuizViewProps> = ({
   notificationsEnabled,
 }) => {
   const t = UI_TEXT[language];
-  const quizQuestions = getQuizQuestions(language);
   const todayKey = useMemo(() => getLocalDateKey(), []);
   const yesterdayKey = useMemo(() => getYesterdayKey(todayKey), [todayKey]);
   const activeStreak = getActiveDailyStreak(progress.dailyChallenge, todayKey, yesterdayKey);
   const [loading, setLoading] = useState(true);
-  const [step, setStep] = useState(0);
-  const [selected, setSelected] = useState<number | null>(null);
-  const [correctCount, setCorrectCount] = useState(0);
-  const [finished, setFinished] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [resetVersion, setResetVersion] = useState(0);
 
@@ -58,38 +59,7 @@ export const QuizView: React.FC<QuizViewProps> = ({
     return () => window.clearTimeout(timer);
   }, []);
 
-  const currentQ = quizQuestions[step];
   const completedCount = Object.keys(progress.completedMissions).length;
-
-  const choose = (idx: number) => {
-    if (selected !== null) return;
-    setSelected(idx);
-    if (idx === currentQ.correctIndex) {
-      apronAudio.playSuccess();
-      setCorrectCount((c) => c + 1);
-    } else {
-      apronAudio.playWarning();
-    }
-  };
-
-  const next = () => {
-    apronAudio.playClick();
-    if (step + 1 < quizQuestions.length) {
-      setStep(step + 1);
-      setSelected(null);
-    } else {
-      setFinished(true);
-      onSaveQuizScore(correctCount, quizQuestions.length);
-    }
-  };
-
-  const restartQuiz = () => {
-    apronAudio.playClick();
-    setStep(0);
-    setSelected(null);
-    setCorrectCount(0);
-    setFinished(false);
-  };
 
   if (loading) {
     return (
@@ -123,7 +93,7 @@ export const QuizView: React.FC<QuizViewProps> = ({
         <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4">
           <div className="text-xs text-[#64748B]">{t.quiz.bestScore}</div>
           <div className="font-mono-num mt-1 text-2xl font-bold text-[#15803D]">
-            {progress.bestQuizScore !== null ? `${progress.bestQuizScore}/${quizQuestions.length}` : '—'}
+            {progress.bestQuizScore !== null ? `${progress.bestQuizScore}%` : '—'}
           </div>
         </div>
         <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4">
@@ -155,104 +125,17 @@ export const QuizView: React.FC<QuizViewProps> = ({
         notificationsEnabled={notificationsEnabled}
       />
 
-      {/* Interactive Quiz Card */}
-      <div className="mt-5 rounded-2xl border border-[#E2E8F0] bg-white p-5">
-        {!finished ? (
-          <>
-            <div className="flex items-center justify-between text-xs font-medium text-[#64748B]">
-              <span>{t.quiz.questionOf(step + 1, quizQuestions.length)}</span>
-              <span className="font-mono-num">{t.quiz.correctCount(correctCount)}</span>
-            </div>
-            <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
-              <div
-                className="h-full bg-[#0B3B60] transition-all duration-300"
-                style={{ width: `${((step + (selected !== null ? 1 : 0)) / quizQuestions.length) * 100}%` }}
-              />
-            </div>
-
-            <div className="mt-4 flex items-start justify-between gap-2.5">
-              <h2 className="text-base font-bold leading-snug text-[#0E2439]">
-                {currentQ.question}
-              </h2>
-              <SpeakButton
-                id={`quiz_q_${currentQ.id}`}
-                text={`${currentQ.question} ${currentQ.options.map((o, i) => `${i + 1}: ${o}.`).join(' ')}`}
-                compact
-                label={t.quiz.readQuestion}
-                lang={language}
-              />
-            </div>
-
-            <div className="mt-4 space-y-2.5">
-              {currentQ.options.map((opt, idx) => {
-                const isChosen = selected === idx;
-                const isCorrect = idx === currentQ.correctIndex;
-                let cls = 'border-[#E2E8F0] bg-[#F8FAFC] text-[#0E2439]';
-                if (selected !== null) {
-                  if (isCorrect) cls = 'border-[#15803D] bg-[#DCFCE7] text-[#14532D]';
-                  else if (isChosen) cls = 'border-[#DC2626] bg-[#FEE2E2] text-[#7F1D1D]';
-                  else cls = 'border-[#E2E8F0] bg-white text-[#64748B]';
-                }
-                return (
-                  <button
-                    key={opt}
-                    type="button"
-                    disabled={selected !== null}
-                    onClick={() => choose(idx)}
-                    className={`flex min-h-[48px] w-full items-center rounded-xl border px-4 py-2.5 text-left text-sm font-medium transition active:scale-[0.98] ${cls}`}
-                  >
-                    {opt}
-                  </button>
-                );
-              })}
-            </div>
-
-            {selected !== null && (
-              <div className="mt-4 space-y-3">
-                <div className="flex items-start justify-between gap-2 rounded-xl bg-[#F1F5F9] p-3">
-                  <p className="text-xs leading-relaxed text-[#334155]">
-                    {currentQ.explanation}
-                  </p>
-                  <SpeakButton
-                    id={`quiz_exp_${currentQ.id}`}
-                    text={currentQ.explanation}
-                    compact
-                    label={t.quiz.readExplanation}
-                    lang={language}
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={next}
-                  className="min-h-[48px] w-full rounded-xl bg-[#0B3B60] text-sm font-semibold text-white active:scale-[0.98]"
-                >
-                  {step + 1 < quizQuestions.length ? t.quiz.nextQuestion : t.quiz.showResults}
-                </button>
-              </div>
-            )}
-          </>
-        ) : (
-          <div className="flex flex-col items-center py-4 text-center">
-            <Award className="h-12 w-12 text-[#0B3B60]" />
-            <h2 className="font-display mt-3 text-3xl font-bold text-[#0E2439]">
-              {t.quiz.resultTitle(correctCount, quizQuestions.length)}
-            </h2>
-            <p className="mt-1.5 max-w-sm text-sm text-[#475569]">
-              {correctCount >= Math.ceil(quizQuestions.length * 0.65)
-                ? t.quiz.resultGood
-                : t.quiz.resultReview}
-            </p>
-            <button
-              type="button"
-              onClick={restartQuiz}
-              className="mt-5 inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-[#0B3B60] px-6 text-sm font-semibold text-white active:scale-[0.98]"
-            >
-              <RotateCcw className="h-4 w-4" />
-              <span>{t.quiz.retryQuiz}</span>
-            </button>
-          </div>
-        )}
-      </div>
+      <QuizRunner
+        key={`quiz_${resetVersion}`}
+        language={language}
+        role={progress.role}
+        onRole={onRole}
+        review={progress.review}
+        onReview={onReview}
+        records={progress.records}
+        onRecord={onRecord}
+        onPractice={onSaveQuizScore}
+      />
 
       {/* Mission Completion Checklist */}
       <div className="mt-6 rounded-2xl border border-[#E2E8F0] bg-white p-4">
@@ -323,7 +206,6 @@ export const QuizView: React.FC<QuizViewProps> = ({
                   onResetAll();
                   setConfirmReset(false);
                   setResetVersion((v) => v + 1);
-                  restartQuiz();
                 }}
                 className="min-h-[48px] rounded-xl bg-[#DC2626] text-sm font-semibold text-white active:scale-[0.98]"
               >

@@ -185,11 +185,11 @@ export const UI_TEXT: Record<AppLang, UiDictionary> = {
       label: 'Parkiranje',
       options: {
         angled_45: '45° (PSS/TWY)',
-        standard: 'Kao sada',
+        standard: 'Nos prema zgradi',
       },
       shortHint: {
         angled_45: 'Nos pod 45° ka PSS i TWY B',
-        standard: 'Standardna orijentacija',
+        standard: 'Nos aviona prema zgradi terminala',
       },
     },
     game: {
@@ -333,11 +333,11 @@ export const UI_TEXT: Record<AppLang, UiDictionary> = {
       label: 'Parking',
       options: {
         angled_45: '45° (RWY/TWY)',
-        standard: 'Standard',
+        standard: 'Nose to building',
       },
       shortHint: {
         angled_45: 'Nose angled 45° toward RWY & TWY B',
-        standard: 'Original orientation',
+        standard: 'Aircraft nose toward the terminal building',
       },
     },
     game: {
@@ -440,7 +440,22 @@ const MISSION_EN: Record<string, { title: string; subtitle: string; badgeText: s
   marshalling: {
     title: 'Marshalling (33–36 m)',
     subtitle: 'Adjacent stand & wing-walker signals',
-    badgeText: '4 scenarios',
+    badgeText: '6 departures',
+  },
+  priorities: {
+    title: 'Marshaller Priorities',
+    subtitle: 'Adjacent aircraft and three vehicles: whom do you guard?',
+    badgeText: 'PRO. 5.2.1',
+  },
+  ga_dispatch: {
+    title: 'GA Dispatcher',
+    subtitle: 'Wingspan, MTOW, occupied bays and approved departures',
+    badgeText: 'PRO. 5.3',
+  },
+  shift: {
+    title: 'The Shift',
+    subtitle: '12 events from both procedures in 5 minutes',
+    badgeText: '5 min',
   },
   arrival_road: {
     title: 'Arrival: Stands 1, 2 & 3',
@@ -479,7 +494,7 @@ const MISSION_EN: Record<string, { title: string; subtitle: string; badgeText: s
   },
   free_drive: {
     title: 'Free Drive',
-    subtitle: 'Drive FOLLOW ME around deflectors & blast zones',
+    subtitle: 'Drive FOLLOW ME with traffic and OC / ATC clearances',
     badgeText: '3D Sandbox',
   },
 };
