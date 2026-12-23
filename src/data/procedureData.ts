@@ -403,6 +403,7 @@ export interface RadioLine {
   text: string;
 }
 
+// Primjeri iz procedure PRO., 5.2.1. Zvanična frazeologija sa KL je u smatsaAgreement.ts.
 export const RADIO_SCENARIO_2: RadioLine[] = [
   { speaker: 'KL', text: '“FOLLOW ME”, toranj, potrebno je obezbijediti sigurno voženje vazduhoplova sa pozicije 6 do rulne staze “B”.' },
   { speaker: 'FOLLOW ME', text: 'Toranj, imamo cistijernu kod parking-pozicije 3, po dolasku parkera-signaliste, biće odobreno voženje.' },
@@ -413,12 +414,13 @@ export const RADIO_SCENARIO_2: RadioLine[] = [
 
 export const RADIO_SCENARIO_3: RadioLine[] = [
   { speaker: 'KL', text: '“FOLLOW ME”, toranj, potrebno je obezbijediti sigurno voženje vazduhoplova sa pozicije 6 do rulne staze “B”.' },
-  { speaker: 'FOLLOW ME', text: 'Toranj, imamo vozilo keteringa koje je značajno zauzelo dio rulne staze, nije moguće da vazduhoplov sigurno prođe.' },
+  { speaker: 'FOLLOW ME', text: 'Toranj, imamo vozilo keteringa kod parking-pozicije 3 koje je značajno zauzelo dio rulne staze, nije moguće da vazduhoplov sigurno prođe pored vozila. Javićemo kada je predviđeno oslobađanje prostora rulne staze.' },
   { speaker: 'FOLLOW ME', text: 'Vozač keteringa, “FOLLOW ME”, kada planirate da napustite prostor rulne staze?' },
   { speaker: 'Vozač keteringa', text: '“FOLLOW ME”, za otprilike 5–7 min završavamo.' },
   { speaker: 'FOLLOW ME', text: 'Toranj, “FOLLOW ME”, rulna staza će biti slobodna za 5–7 min.' },
   { speaker: 'KL', text: 'Uredu, javite kad se oslobodi.' },
   { speaker: 'FOLLOW ME', text: 'Toranj, vozilo keteringa je napustilo prostor rulne staze, slobodno je voženje za vazduhoplov sa pozicije 6 do B.' },
+  { speaker: 'KL', text: 'Uredu, vazduhoplov sa pozicije 6 kreće prema “B”.' },
 ];
 
 export interface GuideSection {

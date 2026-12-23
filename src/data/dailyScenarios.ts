@@ -564,7 +564,7 @@ export const DAILY_SCENARIOS: DailyScenario[] = [
       title: 'Ulazak vozila preko pozicije „EA“ i READBACK',
       conditionLabel: 'Frazeologija · Sporazum v4.0 §10.1 / 10.3',
       situation:
-        'Vatrogasno vozilo stoji na ulazno-izlaznoj poziciji „EA“ i dobija odobrenje od tornja: „Odobren izlazak na PSS, javite napuštanje PSS.“',
+        'Vatrogasno vozilo stoji na ulazno-izlaznoj poziciji „EA“ i dobija odobrenje od tornja: „VATROGASNO VOZILO, TORANJ, ODOBREN IZLAZAK NA PSS, JAVITE NAPUŠTANJE PSS.“',
       question: 'Šta je vozač DUŽAN da uradi prije ulaska na PSS?',
       options: [
         'Odmah krenuti bez javljanja kako ne bi zauzimao frekvenciju',
@@ -579,7 +579,7 @@ export const DAILY_SCENARIOS: DailyScenario[] = [
       title: 'Vehicle Entry at “EA” & Mandatory Readback',
       conditionLabel: 'Phraseology · Agreement v4.0 §10.1 / 10.3',
       situation:
-        'A fire truck holds at entry-exit point “EA” and receives Tower clearance: “Cleared to enter runway, report runway vacated.”',
+        'A fire truck holds at entry-exit point “EA” and receives Tower clearance: “FIRE TRUCK, TOWER, CLEARED TO ENTER RUNWAY, REPORT RUNWAY VACATED.”',
       question: 'What MUST the driver do before proceeding onto the runway?',
       options: [
         'Drive onto the runway silently to keep frequency clear',

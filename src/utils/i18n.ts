@@ -4,6 +4,7 @@ export interface UiDictionary {
   nav: {
     home: string;
     game: string;
+    radio: string;
     guide: string;
     quiz: string;
     help: string;
@@ -132,6 +133,7 @@ export const UI_TEXT: Record<AppLang, UiDictionary> = {
     nav: {
       home: 'Početna',
       game: '3D Igra',
+      radio: 'Radio',
       guide: 'Priručnik',
       quiz: 'Kviz',
       help: 'Uputstvo',
@@ -280,6 +282,7 @@ export const UI_TEXT: Record<AppLang, UiDictionary> = {
     nav: {
       home: 'Home',
       game: '3D Game',
+      radio: 'Radio',
       guide: 'Handbook',
       quiz: 'Quiz',
       help: 'Guide',

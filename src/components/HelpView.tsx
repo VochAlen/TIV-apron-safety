@@ -19,7 +19,7 @@ import type { AppLang } from '../utils/progressStore';
 import { QuickAklWizard } from './QuickAklWizard';
 import { SpeakButton } from './SpeakButton';
 
-export type NavTarget = 'home' | 'game' | 'guide' | 'quiz' | 'help' | 'info';
+export type NavTarget = 'home' | 'game' | 'radio' | 'guide' | 'quiz' | 'help' | 'info';
 
 interface HelpViewProps {
   language: AppLang;

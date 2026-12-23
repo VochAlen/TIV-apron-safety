@@ -328,7 +328,8 @@ function gaDispatch(): Round[] {
         ? tx('MTOW je ispod 2 t i susjedne pozicije su slobodne, pa važi izuzetak.', 'MTOW is below 2 t and the adjacent bays are free, so the exception applies.')
         : tx(`MTOW je ispod 2 t, ali je susjedna pozicija ${occupied[0]} zauzeta.`, `MTOW is below 2 t, but the adjacent bay ${occupied[0]} is occupied.`);
     } else if (kind === 'cleared') {
-      const out = oneOf(notBlocking);
+      // KL ne odobrava startovanje sa GA1–GA6 (Sporazum 5.3.2.1), pa odlazak može biti odobren samo sa GA7–GA12
+      const out = oneOf(notBlocking.filter((b) => Number(b.slice(2)) >= 7));
       occupied = [out];
       ok = 'coord';
       note = tx(` FOLLOW ME je već odobrio sigurno voženje u odlasku avionu sa ${out}.`, ` FOLLOW ME has already approved a departure from ${out}.`);

@@ -40,7 +40,7 @@ export const SmatsaAgreementPanel: React.FC<SmatsaAgreementPanelProps> = ({ lang
       SMATSA_PHRASEOLOGY.map((ex) => {
         const title = isEn ? ex.titleEn : ex.titleCg;
         const lines = ex.lines
-          .map((l) => `${isEn ? l.speakerEn : l.speaker}: ${isEn ? l.textEn : l.text}`)
+          .map((l) => `${l.speaker}: ${l.text}`)
           .join(' ');
         return `${ex.section}. ${title}. ${lines}`;
       }).join(' '),
@@ -224,7 +224,7 @@ export const SmatsaAgreementPanel: React.FC<SmatsaAgreementPanelProps> = ({ lang
                   id="smatsa_all_phraseology"
                   text={allPhraseologySpeech}
                   label={isEn ? 'Read all (13)' : 'Pročitaj sve (13)'}
-                  lang={language}
+                  lang="cg"
                 />
               </div>
             </div>
@@ -237,7 +237,7 @@ export const SmatsaAgreementPanel: React.FC<SmatsaAgreementPanelProps> = ({ lang
               return (
                 <div ref={trainerAnchorRef} className="scroll-mt-20">
                   <TowerVoiceTrainer
-                    id={`smatsa_top_${activeEx.id}`}
+                    key={activeEx.id}
                     title={`${activeEx.section} · ${isEn ? activeEx.titleEn : activeEx.titleCg}`}
                     lines={activeEx.lines}
                     language={language}
@@ -251,7 +251,7 @@ export const SmatsaAgreementPanel: React.FC<SmatsaAgreementPanelProps> = ({ lang
                 const title = isEn ? ex.titleEn : ex.titleCg;
                 const context = isEn ? ex.contextEn : ex.contextCg;
                 const speechText = `${title}. ${ex.lines
-                  .map((l) => `${isEn ? l.speakerEn : l.speaker}: ${isEn ? l.textEn : l.text}`)
+                  .map((l) => `${l.speaker}: ${l.text}`)
                   .join(' ')}`;
                 return (
                   <article
@@ -272,7 +272,7 @@ export const SmatsaAgreementPanel: React.FC<SmatsaAgreementPanelProps> = ({ lang
                           text={speechText}
                           compact
                           label={isEn ? `Read ${ex.section}` : `Pročitaj ${ex.section}`}
-                          lang={language}
+                          lang="cg"
                         />
                       </div>
 
@@ -293,9 +293,10 @@ export const SmatsaAgreementPanel: React.FC<SmatsaAgreementPanelProps> = ({ lang
                                   isTower ? 'text-[#0B3B60]' : 'text-[#9A3412]'
                                 }`}
                               >
-                                {isEn ? l.speakerEn : l.speaker}:
+                                {l.speaker}:
                               </span>{' '}
-                              {isEn ? l.textEn : l.text}
+                              {l.text}
+                              {isEn && <span className="mt-1 block text-[11px] text-[#64748B]">{l.textEn}</span>}
                             </div>
                           );
                         })}

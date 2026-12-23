@@ -9,6 +9,7 @@ npm install
 npm run dev      # http://localhost:3000
 npm run build    # dist/
 npm run lint     # provjera tipova
+npm run check:frazeologija   # poredi poruke sa članom 10 Sporazuma
 ```
 
 ## Gdje se šta mijenja
@@ -20,9 +21,21 @@ npm run lint     # provjera tipova
 | Uloge i prag za prolaz | `src/game/types.ts` |
 | Putanje aviona | `src/three/paths.ts` |
 | Modeli (avioni, signalista, PAPI) | `src/three/models.ts` |
+| Frazeologija iz Sporazuma (v4.0, član 10) | `src/data/smatsaAgreement.ts` |
+| Ocjenjivanje izgovorene poruke | `src/utils/radioCheck.ts` |
+| Vježba i provjera sa mikrofonom | `src/components/RadioView.tsx`, `RadioTurn.tsx` |
 | Verzija procedure | `PROCEDURE_META`, `JET_BLAST_META` u `src/data/procedureData.ts` |
 
 U bazi pitanja je tačan odgovor uvijek prvi u nizu `options`. Aplikacija ih miješa pri prikazu.
 Kada se promijeni verzija procedure, stari ispiti se u evidenciji označavaju za ponavljanje.
 
 Interni PDF-ovi su u `internal-docs/` i ne objavljuju se. Vidi `internal-docs/README.md`.
+
+## Frazeologija
+
+Poruke su prepisane iz člana 10 Sporazuma. Isti tekst je u `scripts/frazeologija-clan-10.txt`.
+Kada izađe nova verzija Sporazuma, izmijeni oba fajla i pokreni `npm run check:frazeologija`.
+Engleski tekst je radni prevod, nije dio Sporazuma.
+
+Prepoznavanje govora radi u Chrome-u i Edge-u, uz internet i HTTPS (ili localhost). Browser šalje
+zvuk servisu proizvođača na obradu. Gdje mikrofon ne radi, poruka se može upisati.

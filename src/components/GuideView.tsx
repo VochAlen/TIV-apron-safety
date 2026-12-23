@@ -419,9 +419,14 @@ export const GuideView: React.FC<GuideViewProps> = ({ language }) => {
       {/* Radio transcripts & Stakeholders */}
       {!query && (filter === 'sve' || filter === 'odlazak') && (
         <section className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
+          <p className="text-sm leading-relaxed text-[#475569] md:col-span-2">
+            {isEn
+              ? 'These two examples come from the PRO. procedure and are worded differently from the Agreement. For calls to Tower, use the phraseology from Article 10 of the Agreement.'
+              : 'Ova dva primjera su iz procedure PRO. i riječi se razlikuju od Sporazuma. Za razgovor sa tornjem važi frazeologija iz člana 10 Sporazuma.'}
+          </p>
           <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4">
             <h3 className="font-display text-xl font-bold text-[#0E2439]">
-              {isEn ? 'VHF Sample: Fuel Tanker (p. 9)' : 'VHF primjer: Cistijerna (str. 9)'}
+              {isEn ? 'Example from PRO. 5.2.1: fuel tanker' : 'Primjer iz PRO. 5.2.1: cistijerna'}
             </h3>
             <div className="mt-3 space-y-2">
               {radioScenario2.map((l, i) => (
@@ -433,7 +438,7 @@ export const GuideView: React.FC<GuideViewProps> = ({ language }) => {
           </div>
           <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4">
             <h3 className="font-display text-xl font-bold text-[#0E2439]">
-              {isEn ? 'VHF Sample: Catering Blockage (p. 10)' : 'VHF primjer: Ketering blokada (str. 10)'}
+              {isEn ? 'Example from PRO. 5.2.1: catering truck' : 'Primjer iz PRO. 5.2.1: ketering'}
             </h3>
             <div className="mt-3 space-y-2">
               {radioScenario3.map((l, i) => (

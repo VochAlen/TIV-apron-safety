@@ -177,8 +177,8 @@ export function getWeatherAdvisory(mode: WeatherMode, lang: AppLang): WeatherAdv
           ? 'LYTV Weather Advisory · Dense Fog'
           : 'LYTV Meteo upozorenje · Gusta magla',
         body: isEn
-          ? 'Reduced visibility on apron & TWY A/B. Keep rotating beacons ON, request Channel 1 clearance before crossing EA/EB, and use PAPI step 4–5.'
-          : 'Smanjena vidljivost na platformi i TWY A/B. Obavezno rotaciono svjetlo, najava na kanalu 1 kod EA/EB i PAPI stepen 4–5.',
+          ? 'Reduced visibility on apron & TWY A/B. Keep rotating beacons ON, request Channel 1 clearance before crossing entry points EA/EB, and use PAPI step 4–5.'
+          : 'Smanjena vidljivost na platformi i TWY A/B. Obavezno rotaciono svjetlo, najava na kanalu 1 na ulazno-izlaznim pozicijama EA/EB i PAPI stepen 4–5.',
       };
     case 'low_vis':
       return {

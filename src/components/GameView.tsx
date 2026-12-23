@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, ChevronDown, ChevronUp, Radio, RotateCcw, Settings2 } from 'lucide-react';
 import { MISSIONS, ZoneAuthority } from '../data/procedureData';
-import { getRadioScenario2, getRadioScenario3, getSpeakerLabel } from '../data/procedureDataEn';
+import { agreementLines } from '../data/smatsaAgreement';
 import type { ScenePatch } from '../game/types';
 import type { HeatmapMode, PaxTerminalId } from '../three/heatmap';
 import { apronAudio } from '../utils/audio';
@@ -145,8 +145,8 @@ export const GameView: React.FC<GameViewProps> = ({
 
   const zoneBg = liveZone?.authority === 'kl' ? 'bg-[#C2410C]' : liveZone?.authority === 'oc' ? 'bg-[#A16207]' : 'bg-[#15803D]';
   const radio = [
-    { title: isEn ? 'Vehicle partly on the taxilane' : 'Vozilo manjim dijelom na stazi', lines: getRadioScenario2(language) },
-    { title: isEn ? 'Taxilane blocked' : 'Staza značajno zauzeta', lines: getRadioScenario3(language) },
+    { title: isEn ? 'Vehicle partly on the taxilane' : 'Vozilo manjim dijelom na stazi', section: '10.2.1 · Opcija 2', lines: agreementLines('p_10_2_1_op2') },
+    { title: isEn ? 'Taxilane blocked' : 'Staza značajno zauzeta', section: '10.2.1 · Opcija 3', lines: agreementLines('p_10_2_1_op3') },
   ];
   const missionProps = {
     missionId,
@@ -334,14 +334,15 @@ export const GameView: React.FC<GameViewProps> = ({
             {radio.map((r) => (
               <div key={r.title} className="mt-4">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-sm font-bold text-[#0E2439]">{r.title}</p>
-                  <SpeakButton id={`radio_${r.title}`} text={r.lines.map((l) => `${getSpeakerLabel(l.speaker, language)}: ${l.text}`).join(' ')} compact label={t.game.readVhf} lang={language} />
+                  <p className="text-sm font-bold text-[#0E2439]">{r.title}<span className="block text-[11px] font-medium text-[#475569]">{isEn ? 'Agreement' : 'Sporazum'} {r.section}</span></p>
+                  <SpeakButton id={`radio_${r.title}`} text={r.lines.map((l) => `${l.speaker}: ${l.text}`).join(' ')} compact label={t.game.readVhf} lang="cg" />
                 </div>
                 <div className="mt-2 space-y-2">
                   {r.lines.map((line, i) => (
                     <div key={i} className="rounded-xl bg-[#F4F7FA] p-3 text-xs leading-relaxed text-[#1E293B]">
-                      <div className="font-mono-num text-[11px] font-bold text-[#0B3B60]">{getSpeakerLabel(line.speaker, language)}</div>
+                      <div className="font-mono-num text-[11px] font-bold text-[#0B3B60]">{line.speaker}</div>
                       <div className="mt-0.5">{line.text}</div>
+                      {isEn && <div className="mt-1 text-[#475569]">{line.textEn}</div>}
                     </div>
                   ))}
                 </div>

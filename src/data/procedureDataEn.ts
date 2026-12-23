@@ -169,12 +169,13 @@ const RADIO_SCENARIO_2_EN: RadioLine[] = [
 
 const RADIO_SCENARIO_3_EN: RadioLine[] = [
   { speaker: 'KL', text: '“FOLLOW ME”, Tower — please ensure safe taxi for the aircraft departing Stand 6 to Taxiway “B”.' },
-  { speaker: 'FOLLOW ME', text: 'Tower, a catering truck is significantly obstructing the taxilane; safe passage is not possible.' },
+  { speaker: 'FOLLOW ME', text: 'Tower, a catering truck near Stand 3 is significantly obstructing the taxilane; the aircraft cannot safely pass it. We will advise when the taxilane is expected to be clear.' },
   { speaker: 'FOLLOW ME', text: 'Catering driver, “FOLLOW ME” — when do you expect to vacate the taxilane?' },
   { speaker: 'Vozač keteringa', text: '“FOLLOW ME”, we will finish in approximately 5–7 minutes.' },
   { speaker: 'FOLLOW ME', text: 'Tower, “FOLLOW ME” — the taxilane will be clear in 5–7 minutes.' },
   { speaker: 'KL', text: 'Roger, advise once vacated.' },
   { speaker: 'FOLLOW ME', text: 'Tower, the catering truck has vacated the taxilane; Stand 6 to Taxiway B is clear.' },
+  { speaker: 'KL', text: 'Roger, aircraft from Stand 6 taxiing to “B”.' },
 ];
 
 const GUIDE_SECTIONS_EN: Record<string, Pick<GuideSection, 'title' | 'summary' | 'details' | 'highlight'>> = {

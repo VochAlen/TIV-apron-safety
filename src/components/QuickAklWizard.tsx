@@ -22,6 +22,7 @@ import { apronAudio } from '../utils/audio';
 import type { AppLang } from '../utils/progressStore';
 import { stopSpeech } from '../utils/tts';
 import { SpeakButton } from './SpeakButton';
+import { EntryPointNote } from './EntryPointNote';
 import { TowerVoiceTrainer } from './TowerVoiceTrainer';
 
 interface QuickAklWizardProps {
@@ -66,6 +67,7 @@ export const QuickAklWizard: React.FC<QuickAklWizardProps> = ({ language, compac
   };
 
   const activeSteps = selected ? (isEn ? selected.stepsEn : selected.stepsCg) : [];
+  const activeStepsCg = selected ? selected.stepsCg : [];
   const activePrep = selected ? (isEn ? selected.prepEn : selected.prepCg) : [];
   const activeTitle = selected ? (isEn ? selected.buttonLabelEn : selected.buttonLabelCg) : '';
   const activeWarning = selected ? (isEn ? selected.warningEn : selected.warningCg) : undefined;
@@ -73,7 +75,7 @@ export const QuickAklWizard: React.FC<QuickAklWizardProps> = ({ language, compac
 
   const fullRadioSpeech = selected
     ? selected.phraseology
-        .map((l) => `${isEn ? l.speakerEn : l.speaker}: ${isEn ? l.textEn : l.text}`)
+        .map((l) => `${l.speaker}: ${l.text}`)
         .join(' ')
     : '';
 
@@ -196,12 +198,14 @@ export const QuickAklWizard: React.FC<QuickAklWizardProps> = ({ language, compac
                 label={isEn ? 'Read steps & radio' : 'Pročitaj korake i radio'}
                 lang={language}
               />
+              {selected.phraseology.length > 0 && (
               <SpeakButton
                 id={`quick_radio_${selected.id}`}
                 text={fullRadioSpeech}
                 label={isEn ? 'Read Tower radio only' : 'Samo frazeologija'}
-                lang={language}
+                lang="cg"
               />
+              )}
             </div>
 
             {/* Warning Banner */}
@@ -292,7 +296,7 @@ export const QuickAklWizard: React.FC<QuickAklWizardProps> = ({ language, compac
                       : 'Frazeologija za komunikaciju sa tornjem (kanal 1)'}
                   </span>
                 </h4>
-                <button
+                {selected.phraseology.length > 0 && <button
                   type="button"
                   onClick={() => {
                     apronAudio.playClick();
@@ -315,12 +319,23 @@ export const QuickAklWizard: React.FC<QuickAklWizardProps> = ({ language, compac
                         ? 'Respond verbally (Mic)'
                         : 'Odgovori glasovno'}
                   </span>
-                </button>
+                </button>}
               </div>
+              {selected.phraseologyNoteCg && (
+                <p className="mt-2 rounded-xl bg-[#FFF7ED] px-3 py-2 text-xs leading-relaxed text-[#7C2D12]">
+                  {isEn ? selected.phraseologyNoteEn : selected.phraseologyNoteCg}
+                </p>
+              )}
+              {selected.phraseology.length > 0 && (
+                <p className="mt-2 text-[11px] text-[#475569]">
+                  {isEn ? 'Verbatim from Article 10 (in Montenegrin). The English line is a working translation, not part of the Agreement.' : 'Doslovno iz člana 10 Sporazuma o koordinaciji.'}
+                </p>
+              )}
+              {/„E[AB]“/.test(selected.phraseology.map((l) => l.text).join(' ') + activeStepsCg.join(' ')) && <EntryPointNote language={language} />}
               {showVoiceSim && (
                 <div className="mt-2.5">
                   <TowerVoiceTrainer
-                    id={`quick_${selected.id}`}
+                    key={selected.id}
                     title={activeTitle}
                     lines={selected.phraseology}
                     language={language}
@@ -342,9 +357,10 @@ export const QuickAklWizard: React.FC<QuickAklWizardProps> = ({ language, compac
                       <span
                         className={`font-bold ${isTower ? 'text-[#0B3B60]' : 'text-[#9A3412]'}`}
                       >
-                        {isEn ? line.speakerEn : line.speaker}:
+                        {line.speaker}:
                       </span>{' '}
-                      {isEn ? line.textEn : line.text}
+                      {line.text}
+                      {isEn && <span className="mt-1 block text-[11px] text-[#64748B]">{line.textEn}</span>}
                     </div>
                   );
                 })}

@@ -48,6 +48,9 @@ export const SMATSA_META = {
 };
 
 export interface PhraseologyLine {
+  /** Opis situacije za provjeru po sjećanju; ne sadrži traženu poruku. */
+  cueCg?: string;
+  cueEn?: string;
   speaker: string;
   speakerEn: string;
   text: string;
@@ -64,6 +67,7 @@ export interface PhraseologyExample {
   lines: PhraseologyLine[];
 }
 
+/** Provjera sa izvornim tekstom: npm run check:frazeologija. Engleski je radni prevod, nije dio Sporazuma. */
 /** All Chapter 10 phraseology exchanges from the SMATSA–AD Tivat Coordination Agreement (pp. 30–34). */
 export const SMATSA_PHRASEOLOGY: PhraseologyExample[] = [
   {
@@ -84,12 +88,16 @@ export const SMATSA_PHRASEOLOGY: PhraseologyExample[] = [
       {
         speaker: 'FOLLOW ME',
         speakerEn: 'FOLLOW ME',
+        cueCg: 'KL ti najavljuje startovanje A320. Potvrdi prijem i predstavi se.',
+        cueEn: 'ATC announces an A320 start-up. Acknowledge and identify yourself.',
         text: 'TORANJ, FOLLOW ME, U REDU.',
         textEn: 'TOWER, FOLLOW ME, ROGER.',
       },
       {
         speaker: 'FOLLOW ME',
         speakerEn: 'FOLLOW ME',
+        cueCg: 'Provjerio si putanju i nema prepreka. Javi KL da se može voziti do zadate rulne staze.',
+        cueEn: 'You checked the route and it is clear. Tell ATC taxi to the given taxiway is safe.',
         text: 'TORANJ, SIGURNO JE VOŽENJE DO RULNE STAZE „A“ ili „B“.',
         textEn: 'TOWER, TAXI TO TAXIWAY “A” OR “B” IS CLEAR.',
       },
@@ -110,8 +118,25 @@ export const SMATSA_PHRASEOLOGY: PhraseologyExample[] = [
     contextEn: 'A vehicle is partially on the taxilane beside Stand 2; safe passage is arranged.',
     lines: [
       {
+        speaker: 'KL',
+        speakerEn: 'ATC Tower',
+        text: 'FOLLOW ME, TORANJ, STARTUJE A320 NA POZICIJI 4 I PLANIRA VOŽENJE PREKO RULNE STAZE „A“ ili „B“, JAVITE KADA PUTANJA BUDE SIGURNA ZA VOŽENJE.',
+        textEn:
+          'FOLLOW ME, TOWER, A320 STARTING ON STAND 4 PLANNING TAXI VIA TAXIWAY “A” OR “B”, REPORT WHEN TAXILANE IS CLEAR FOR TAXI.',
+      },
+      {
         speaker: 'FOLLOW ME',
         speakerEn: 'FOLLOW ME',
+        cueCg: 'KL ti najavljuje startovanje A320. Potvrdi prijem i predstavi se.',
+        cueEn: 'ATC announces an A320 start-up. Acknowledge and identify yourself.',
+        text: 'TORANJ, FOLLOW ME, U REDU.',
+        textEn: 'TOWER, FOLLOW ME, ROGER.',
+      },
+      {
+        speaker: 'FOLLOW ME',
+        speakerEn: 'FOLLOW ME',
+        cueCg: 'Pored pozicije 2 na rulnoj stazi je vozilo. Javi to KL i reci šta ćeš uraditi.',
+        cueEn: 'A vehicle is on the taxilane by Stand 2. Tell ATC, and say what you will do.',
         text: 'TORANJ, PORED PARKING POZICIJE 2, NA RULNOJ STAZI NALAZI SE VOZILO, JAVIĆEMO KADA OBEZBIJEDIMO SIGURAN PROLAZ.',
         textEn:
           'TOWER, NEXT TO STAND 2 THERE IS A VEHICLE ON THE TAXILANE, WE WILL REPORT WHEN SAFE PASSAGE IS SECURED.',
@@ -125,6 +150,8 @@ export const SMATSA_PHRASEOLOGY: PhraseologyExample[] = [
       {
         speaker: 'FOLLOW ME',
         speakerEn: 'FOLLOW ME',
+        cueCg: 'Prolaz je obezbijeđen. Javi KL da se može voziti do zadate rulne staze.',
+        cueEn: 'The passage is secured. Tell ATC taxi to the given taxiway is safe.',
         text: 'TORANJ, SIGURNO JE VOŽENJE DO RULNE STAZE „A“ ili „B“.',
         textEn: 'TOWER, TAXI TO TAXIWAY “A” OR “B” IS CLEAR.',
       },
@@ -141,12 +168,29 @@ export const SMATSA_PHRASEOLOGY: PhraseologyExample[] = [
     section: '10.2.1 · Opcija 3',
     titleCg: 'Odlazak — ketering blokira rulnu stazu',
     titleEn: 'Departure — Catering Truck Blockage',
-    contextCg: 'Ketering vozilo blokira dio rulne staze bez mogućnosti bezbjednog prolaza (procjena 3 min).',
+    contextCg: 'Ketering vozilo blokira dio rulne staze bez mogućnosti sigurnog prolaza (procjena 3 min).',
     contextEn: 'Catering truck blocks the taxilane with insufficient clearance (3 min estimate).',
     lines: [
       {
+        speaker: 'KL',
+        speakerEn: 'ATC Tower',
+        text: 'FOLLOW ME, TORANJ, STARTUJE A320 NA POZICIJI 4 I PLANIRA VOŽENJE PREKO RULNE STAZE „A“ ili „B“, JAVITE KADA PUTANJA BUDE SIGURNA ZA VOŽENJE.',
+        textEn:
+          'FOLLOW ME, TOWER, A320 STARTING ON STAND 4 PLANNING TAXI VIA TAXIWAY “A” OR “B”, REPORT WHEN TAXILANE IS CLEAR FOR TAXI.',
+      },
+      {
         speaker: 'FOLLOW ME',
         speakerEn: 'FOLLOW ME',
+        cueCg: 'KL ti najavljuje startovanje A320. Potvrdi prijem i predstavi se.',
+        cueEn: 'ATC announces an A320 start-up. Acknowledge and identify yourself.',
+        text: 'TORANJ, FOLLOW ME, U REDU.',
+        textEn: 'TOWER, FOLLOW ME, ROGER.',
+      },
+      {
+        speaker: 'FOLLOW ME',
+        speakerEn: 'FOLLOW ME',
+        cueCg: 'Ketering je na rulnoj stazi i pored njega se ne može proći. Javi KL stanje i da ćeš javiti kada se očekuje oslobađanje.',
+        cueEn: 'Catering is on the taxilane and cannot be passed. Report this, and that you will advise the expected clearing time.',
         text: 'TORANJ, RULNA STAZA JE ZAUZETA VOZILOM KETERINGA PORED KOGA NIJE MOGUĆE OBEZBIJEDITI SIGURAN PROLAZ. JAVIĆEMO OČEKIVANO VRIJEME OSLOBAĐANJA DIJELA RULNE STAZE.',
         textEn:
           'TOWER, TAXILANE IS OCCUPIED BY A CATERING TRUCK WITH NO SAFE PASSAGE. WE WILL ADVISE ESTIMATED CLEARANCE TIME.',
@@ -160,6 +204,8 @@ export const SMATSA_PHRASEOLOGY: PhraseologyExample[] = [
       {
         speaker: 'FOLLOW ME',
         speakerEn: 'FOLLOW ME',
+        cueCg: 'Vozač keteringa kaže da mu trebaju još 3 minuta. Prenesi to KL.',
+        cueEn: 'The catering driver needs 3 more minutes. Relay it to ATC.',
         text: 'TORANJ, POTREBNO JE JOŠ 3 MIN ZA ZAVRŠETAK OPSLUŽIVANJA.',
         textEn: 'TOWER, 3 MINUTES MORE NEEDED TO COMPLETE SERVICING.',
       },
@@ -172,6 +218,8 @@ export const SMATSA_PHRASEOLOGY: PhraseologyExample[] = [
       {
         speaker: 'FOLLOW ME',
         speakerEn: 'FOLLOW ME',
+        cueCg: 'Ketering je otišao. Javi KL da se sada može voziti do zadate rulne staze.',
+        cueEn: 'Catering has left. Tell ATC taxi to the given taxiway is now safe.',
         text: 'TORANJ, SADA JE SIGURNO VOŽENJE DO RULNE STAZE „A“ ili „B“.',
         textEn: 'TOWER, TAXILANE TO TAXIWAY “A” OR “B” IS NOW CLEAR.',
       },
@@ -200,6 +248,8 @@ export const SMATSA_PHRASEOLOGY: PhraseologyExample[] = [
       {
         speaker: 'OC',
         speakerEn: 'OC',
+        cueCg: 'KL najavljuje slijetanje MGX201. Ti si OC, a avion ide na poziciju 4 umjesto planirane. Odgovori.',
+        cueEn: 'ATC announces MGX201 landing. You are OC and the aircraft goes to Stand 4 instead of the planned one. Reply.',
         text: 'TORANJ, OC, U REDU, IZMJENA - PARKING POZICIJA BROJ 4.',
         textEn: 'TOWER, OC, ROGER, CHANGE — PARKING STAND NUMBER 4.',
       },
@@ -216,6 +266,8 @@ export const SMATSA_PHRASEOLOGY: PhraseologyExample[] = [
       {
         speaker: 'VOZILO',
         speakerEn: 'VEHICLE',
+        cueCg: 'Voziš vatrogasno vozilo i stojiš na „EA“. Treba ti PSS radi redovnog obilaska. Pozovi toranj.',
+        cueEn: 'You drive a fire vehicle and hold at “EA”. You need the runway for a routine patrol. Call the tower.',
         text: 'TORANJ, VATROGASNO VOZILO, NALAZIM SE NA ULAZNO-IZLAZNOJ POZICIJI „EA“, TRAŽIM ODOBRENJE ZA IZLAZAK NA PSS U CILJU REDOVNOG OBILASKA.',
         textEn:
           'TOWER, FIRE TRUCK, HOLDING AT ENTRY-EXIT POINT “EA”, REQUEST PERMISSION TO ENTER RUNWAY FOR ROUTINE INSPECTION.',
@@ -229,6 +281,8 @@ export const SMATSA_PHRASEOLOGY: PhraseologyExample[] = [
       {
         speaker: 'VOZILO',
         speakerEn: 'VEHICLE',
+        cueCg: 'KL ti je dao odobrenje. Ponovi ga (readback).',
+        cueEn: 'ATC has approved. Read it back.',
         text: 'U REDU, ODOBREN IZLAZAK NA PSS I JAVIĆU NAPUŠTANJE PSS.',
         textEn: 'ROGER, CLEARED TO ENTER RUNWAY AND WILL REPORT VACATED.',
       },
@@ -245,6 +299,8 @@ export const SMATSA_PHRASEOLOGY: PhraseologyExample[] = [
       {
         speaker: 'VOZILO',
         speakerEn: 'VEHICLE',
+        cueCg: 'Voziš tehničko vozilo i stojiš na „EB“. Treba ti PSS do praga 32 zbog radova na ogradi. Pozovi toranj.',
+        cueEn: 'You drive a technical vehicle and hold at “EB”. You need the runway to threshold 32 for fence works. Call the tower.',
         text: 'TORANJ, TEHNIČKO VOZILO, NALAZIM SE NA ULAZNO-IZLAZNOJ POZICIJI „EB“, TRAŽIM ODOBRENJE ZA IZLAZAK NA PSS DO PRAGA 32 U CILJU RADOVA NA OGRADI.',
         textEn:
           'TOWER, TECHNICAL VEHICLE, AT ENTRY-EXIT POINT “EB”, REQUEST RUNWAY ENTRY TO THRESHOLD 32 FOR FENCE MAINTENANCE.',
@@ -259,6 +315,8 @@ export const SMATSA_PHRASEOLOGY: PhraseologyExample[] = [
       {
         speaker: 'VOZILO',
         speakerEn: 'VEHICLE',
+        cueCg: 'KL ti je dao odobrenje. Ponovi ga (readback).',
+        cueEn: 'ATC has approved. Read it back.',
         text: 'U REDU, ODOBRENO DO PRAGA 32 I JAVIĆU KADA BUDEM NA SIGURNOM RASTOJANJU OD PSS.',
         textEn: 'ROGER, CLEARED TO THRESHOLD 32, WILL REPORT WHEN SAFE DISTANCE CLEAR.',
       },
@@ -275,6 +333,8 @@ export const SMATSA_PHRASEOLOGY: PhraseologyExample[] = [
       {
         speaker: 'VOZILO',
         speakerEn: 'VEHICLE',
+        cueCg: 'Predvodiš kosače i stojite na „EB“. Kosili biste oko ivičnih svjetala PSS. Pozovi toranj.',
+        cueEn: 'You lead the mowers holding at “EB”. You want to mow around the runway edge lights. Call the tower.',
         text: 'TORANJ, KOSAČI, NALAZIMO SE NA ULAZNO-IZLAZNOJ POZICIJI „EB“, RADILI BISMO NA KOŠENJU OKO IVIČNIH SVJETALA PSS.',
         textEn:
           'TOWER, MOWERS, AT ENTRY-EXIT POINT “EB”, REQUESTING TO MOW AROUND RUNWAY EDGE LIGHTS.',
@@ -288,6 +348,8 @@ export const SMATSA_PHRASEOLOGY: PhraseologyExample[] = [
       {
         speaker: 'VOZILO',
         speakerEn: 'VEHICLE',
+        cueCg: 'KL je odobrio rad. Potvrdi ono što traži od vas.',
+        cueEn: 'ATC approved the work. Confirm what is required of you.',
         text: 'U REDU, BIĆEMO NA SLUŠANJU.',
         textEn: 'ROGER, MAINTAINING LISTENING WATCH.',
       },
@@ -304,6 +366,8 @@ export const SMATSA_PHRASEOLOGY: PhraseologyExample[] = [
       {
         speaker: 'VOZILO',
         speakerEn: 'VEHICLE',
+        cueCg: 'Tehničkim vozilom si izašao sa PSS na rulnu stazu „A“ i vraćaš se preko platforme u bazu. Javi KL.',
+        cueEn: 'Your technical vehicle left the runway at TWY “A” and is returning to base across the apron. Report to ATC.',
         text: 'TORANJ, TEHNIČKO VOZILO, NAPUSTIO PSS NA RULNOJ STAZI „A“, VRAĆAM SE PREKO PLATFORME U BAZU.',
         textEn:
           'TOWER, TECHNICAL VEHICLE, RUNWAY VACATED VIA TAXIWAY “A”, RETURNING TO BASE ACROSS THE APRON.',
@@ -317,6 +381,8 @@ export const SMATSA_PHRASEOLOGY: PhraseologyExample[] = [
       {
         speaker: 'VOZILO',
         speakerEn: 'VEHICLE',
+        cueCg: 'Vatrogasnim vozilom si izašao sa PSS preko rulne staze „B“. Javi KL.',
+        cueEn: 'Your fire vehicle left the runway via TWY “B”. Report to ATC.',
         text: 'TORANJ, VATROGASNO VOZILO, NAPUSTIO PSS PREKO RULNE STAZE „B“.',
         textEn: 'TOWER, FIRE TRUCK, RUNWAY VACATED VIA TAXIWAY “B”.',
       },
@@ -339,6 +405,8 @@ export const SMATSA_PHRASEOLOGY: PhraseologyExample[] = [
       {
         speaker: 'FOLLOW ME',
         speakerEn: 'FOLLOW ME',
+        cueCg: 'Vozilom „Follow Me“ stojiš ispred aviona na poziciji 6 i možeš da ga vodiš do rulne staze „B“. Javi KL.',
+        cueEn: 'Your Follow Me car is ahead of the aircraft on Stand 6, ready to lead it to TWY “B”. Report to ATC.',
         text: 'TORANJ, FOLLOW ME, ZAUZEO POZICIJU ISPRED VAZDUHOPLOVA NA PARKING POZICIJI 6, SPREMAN ZA VOĐENJE DO RULNE STAZE „B“.',
         textEn:
           'TOWER, FOLLOW ME, IN POSITION AHEAD OF AIRCRAFT ON STAND 6, READY TO GUIDE TO TAXIWAY “B”.',
@@ -352,6 +420,8 @@ export const SMATSA_PHRASEOLOGY: PhraseologyExample[] = [
       {
         speaker: 'FOLLOW ME',
         speakerEn: 'FOLLOW ME',
+        cueCg: 'KL ti je dao odobrenje. Ponovi ga (readback).',
+        cueEn: 'ATC has approved. Read it back.',
         text: 'U REDU, ODOBRENO VOŽENJE DO „B“.',
         textEn: 'ROGER, CLEARED TO “B”.',
       },
@@ -368,6 +438,8 @@ export const SMATSA_PHRASEOLOGY: PhraseologyExample[] = [
       {
         speaker: 'FOLLOW ME',
         speakerEn: 'FOLLOW ME',
+        cueCg: 'Vozilom „Follow Me“ čekaš na rulnoj stazi „A“ i možeš da vodiš avion do pozicije 5. Javi KL.',
+        cueEn: 'Your Follow Me car waits on TWY “A”, ready to lead the aircraft to Stand 5. Report to ATC.',
         text: 'TORANJ, FOLLOW ME, NALAZIM SE NA POZICIJI RULNE STAZE „A“ SPREMAN ZA VOĐENJE DO PARKING POZICIJE 5.',
         textEn:
           'TOWER, FOLLOW ME, AT TAXIWAY “A”, READY TO GUIDE AIRCRAFT TO STAND 5.',
@@ -375,12 +447,14 @@ export const SMATSA_PHRASEOLOGY: PhraseologyExample[] = [
       {
         speaker: 'KL',
         speakerEn: 'ATC Tower',
-        text: 'FOLLOW ME, TORANJ, U REDU, ODOBRENO VOĐENJE DO PARKING POZICIJE 5.',
-        textEn: 'FOLLOW ME, TOWER, ROGER, CLEARED TO GUIDE TO STAND 5.',
+        text: 'FOLLOW ME, TORANJ, U REDU, ODOBRENO VOŽENJE DO PARKING POZICIJE 5.',
+        textEn: 'FOLLOW ME, TOWER, ROGER, CLEARED TO TAXI TO STAND 5.',
       },
       {
         speaker: 'FOLLOW ME',
         speakerEn: 'FOLLOW ME',
+        cueCg: 'KL ti je dao odobrenje. Ponovi ga (readback).',
+        cueEn: 'ATC has approved. Read it back.',
         text: 'U REDU, ODOBRENO VOŽENJE DO PARKING POZICIJE 5.',
         textEn: 'ROGER, CLEARED TO STAND 5.',
       },
@@ -394,6 +468,8 @@ export const SMATSA_PHRASEOLOGY: PhraseologyExample[] = [
       {
         speaker: 'FOLLOW ME',
         speakerEn: 'FOLLOW ME',
+        cueCg: 'KL traži da zadržiš avion zbog drugog koji kreće. Ponovi gdje čekaš i kome daješ put.',
+        cueEn: 'ATC wants you to hold for another aircraft. Read back where you hold and to whom you give way.',
         text: 'U REDU, ČEKAMO NASPRAM PARKING POZICIJE 6 DAJEMO PUT B 737 ISPRED NAS.',
         textEn: 'ROGER, HOLDING ABEAM STAND 6, GIVING WAY TO B737 AHEAD.',
       },
@@ -410,6 +486,8 @@ export const SMATSA_PHRASEOLOGY: PhraseologyExample[] = [
       {
         speaker: 'OC',
         speakerEn: 'OC',
+        cueCg: 'Ti si OC. Avion sa pozicije GA1 prevlačite na poziciju 3. Javi toranj.',
+        cueEn: 'You are OC. An aircraft is being towed from GA1 to Stand 3. Inform the tower.',
         text: 'TORANJ, OC, VAZDUHOPLOV SA PARKING POZICIJE GA1 PREVLAČIMO NA PARKING POZICIJU 3.',
         textEn: 'TOWER, OC, TOWING AIRCRAFT FROM STAND GA1 TO STAND 3.',
       },
@@ -432,6 +510,8 @@ export const SMATSA_PHRASEOLOGY: PhraseologyExample[] = [
       {
         speaker: 'FTO',
         speakerEn: 'Security (FTO)',
+        cueCg: 'Patrola si FTO i stojite na „EB“. Treba vam obilazak ograde preko rulne staze „A“. Pozovi toranj.',
+        cueEn: 'You are the FTO patrol at “EB”. You need to inspect the fence via TWY “A”. Call the tower.',
         text: 'TORANJ, PATROLA, NALAZIMO SE NA ULAZNO-IZLAZNOJ POZICIJI „EB“ TRAŽIM ODOBRENJE ZA OBILAZAK OGRADE PREKO RULNE STAZE „A“.',
         textEn:
           'TOWER, PATROL, AT ENTRY-EXIT POINT “EB”, REQUEST PERMISSION TO INSPECT PERIMETER FENCE VIA TAXIWAY “A”.',
@@ -445,6 +525,8 @@ export const SMATSA_PHRASEOLOGY: PhraseologyExample[] = [
       {
         speaker: 'FTO',
         speakerEn: 'Security (FTO)',
+        cueCg: 'KL još ne odobrava kretanje. Potvrdi gdje ostajete i šta čekate.',
+        cueEn: 'ATC does not approve movement yet. Confirm where you stay and what you await.',
         text: 'U REDU, OSTAJEMO NA PLATFORMI I ČEKAMO ODOBRENJE.',
         textEn: 'ROGER, HOLDING ON THE APRON AND STANDING BY.',
       },
@@ -461,6 +543,8 @@ export const SMATSA_PHRASEOLOGY: PhraseologyExample[] = [
       {
         speaker: 'SRPIŽ',
         speakerEn: 'Wildlife (SRPIŽ)',
+        cueCg: 'Služba za rastjerivanje ptica si i treba ti PSS radi redovnog obilaska. Pozovi toranj.',
+        cueEn: 'You are bird control and need the runway for a routine patrol. Call the tower.',
         text: 'TORANJ, SLUŽBA ZA RASTJERIVANJE PTICA, DOZVOLITE IZLAZAK NA PSS U CILJU REDOVNOG OBILASKA.',
         textEn: 'TOWER, BIRD CONTROL, REQUEST RUNWAY ENTRY FOR ROUTINE INSPECTION.',
       },
@@ -473,26 +557,32 @@ export const SMATSA_PHRASEOLOGY: PhraseologyExample[] = [
       {
         speaker: 'SRPIŽ',
         speakerEn: 'Wildlife (SRPIŽ)',
+        cueCg: 'KL ti je dao odobrenje. Ponovi ga (readback).',
+        cueEn: 'ATC has approved. Read it back.',
         text: 'U REDU, ODOBREN IZLAZAK NA PSS.',
         textEn: 'ROGER, CLEARED ONTO RUNWAY.',
       },
       {
         speaker: 'SRPIŽ',
         speakerEn: 'Wildlife (SRPIŽ)',
+        cueCg: 'Na pragu 32 vidiš ptice. Javi to KL i reci šta ćeš javiti kasnije.',
+        cueEn: 'You see birds at threshold 32. Report it and say what you will report later.',
         text: 'TORANJ, PRIMJEĆENO PRISUSTVO PTICA NA PRAGU 32, JAVIĆEMO KAD BUDEMO RASTJERALI PTICE.',
         textEn: 'TOWER, BIRDS SIGHTED AT THRESHOLD 32, WILL REPORT WHEN DISPERSED.',
       },
       {
         speaker: 'KL',
         speakerEn: 'ATC Tower',
-        text: 'U REDU, PREDVIĐENO VRIJEME PRVOG SLIJETANJA JE ZA 10 MIN. JAVITE KAD BUDETE NAPUSTILI PSS I KADA BUDETE NA SIGURNOM OSTOJANJU OD PSS.',
+        text: 'U REDU, PREDVIĐENO VRIJEME PRVOG SLIJETANJA JE ZA 10 MIN. JAVITE KAD BUDETE NAPUSTILI PSS I KADA BUDETE NA SIGURNOM ODSTOJANJU OD PSS.',
         textEn:
           'ROGER, FIRST ARRIVAL ESTIMATED IN 10 MINUTES. REPORT WHEN RUNWAY VACATED AND CLEAR AT A SAFE DISTANCE.',
       },
       {
         speaker: 'SRPIŽ',
         speakerEn: 'Wildlife (SRPIŽ)',
-        text: 'U REDU, JAVIĆEMO NAPUŠTANJE PSS I ZADRŽAĆEMO SE KOD PAPI SVJETALA NA PRAGU 32 NA SIGURNOM OSTOJANJU OD PSS.',
+        cueCg: 'Avion slijeće za 10 minuta. Potvrdi šta ćeš javiti i gdje ćeš se zadržati.',
+        cueEn: 'An aircraft lands in 10 minutes. Confirm what you will report and where you will hold.',
+        text: 'U REDU, JAVIĆEMO NAPUŠTANJE PSS I ZADRŽAĆEMO SE KOD PAPI SVJETALA NA PRAGU 32 NA SIGURNOM ODSTOJANJU OD PSS.',
         textEn:
           'ROGER, WILL REPORT VACATED AND HOLD BY PAPI LIGHTS AT THRESHOLD 32 AT A SAFE DISTANCE.',
       },
@@ -505,6 +595,8 @@ export const SMATSA_PHRASEOLOGY: PhraseologyExample[] = [
       {
         speaker: 'SRPIŽ',
         speakerEn: 'Wildlife (SRPIŽ)',
+        cueCg: 'KL traži da ostaneš na vezi. Potvrdi.',
+        cueEn: 'ATC wants you to stay on frequency. Confirm.',
         text: 'U REDU, BIĆEMO NA SLUŠANJU.',
         textEn: 'ROGER, MAINTAINING LISTENING WATCH.',
       },
@@ -573,7 +665,7 @@ export const SMATSA_GUIDE_SECTIONS_CG: ExtendedGuideSection[] = [
     details: [
       'Prostor nadležnosti AKL obuhvata: PSS (poletno-sletnu stazu), rulne staze „A“ i „B“, osnovnu stazu i patrolni put ispred praga 14 PSS-a.',
       'Prostor nadležnosti AD Tivat obuhvata: glavnu platformu, platformu generalne avijacije (sa pripadajućim rulnim stazama), servisne saobraćajnice i patrolni put duž ograde (osim ispred praga 14).',
-      'Ulazno-izlazne pozicije „EA“ i „EB“ nalaze se na granici platforme i rulne staze naspram spojnica „A“ i „B“. Vozila čekaju na tim pozicijama prije traženja odobrenja od KL.',
+      'Ulazno-izlazne pozicije „EA“ i „EB“ nalaze se na granici platforme i rulne staze za pristup parking pozicijama, naspram rulnih staza „A“ i „B“ (član 4, Prilog 1). To nijesu parking pozicije. Vozila tu ili na sigurnoj udaljenosti od manevarskih površina čekaju odobrenje KL.',
       'Primopredaja odgovornosti nad vazduhoplovima vrši se na zajedničkoj granici — rulnim stazama „A“ i „B“.',
     ],
   },
@@ -766,7 +858,7 @@ export const SMATSA_QUIZ_QUESTIONS_CG: QuizQuestion[] = [
     question: 'Gdje vozila čekaju prije traženja odobrenja KL za ulazak u prostor nadležnosti AKL?',
     options: ['Na servisnoj cesti ispred pozicije 2', 'Na ulazno-izlaznim pozicijama „EA“ i „EB“', 'Kod glavnog ulaza u terminal', 'Bilo gdje na glavnoj platformi'],
     correctIndex: 1,
-    explanation: 'Pozicije „EA“ i „EB“ nalaze se na granici platforme i rulne staze naspram spojnica „A“ i „B“.',
+    explanation: '„EA“ i „EB“ su ulazno-izlazne pozicije naspram rulnih staza „A“ i „B“, a ne parking pozicije. Po članu 4 vozilo može čekati i na sigurnoj udaljenosti od manevarskih površina.',
   },
   {
     id: 'q_akl_3',
@@ -880,3 +972,22 @@ export function getSmatsaGuideSections(lang: AppLang): ExtendedGuideSection[] {
 export function getSmatsaQuizQuestions(lang: AppLang): QuizQuestion[] {
   return lang === 'en' ? SMATSA_QUIZ_QUESTIONS_EN : SMATSA_QUIZ_QUESTIONS_CG;
 }
+
+export interface RadioExample extends PhraseologyExample {
+  service: 'vozilo' | 'followme' | 'oc' | 'fto' | 'srpiz';
+}
+
+/** Doslovne poruke iz Sporazuma za Brzi vodič: jedan izvor, bez prepisivanja. */
+export function agreementLines(exampleId: string, indexes?: number[]): PhraseologyLine[] {
+  const ex = SMATSA_PHRASEOLOGY.find((e) => e.id === exampleId);
+  if (!ex) throw new Error(`Nepoznat primjer frazeologije: ${exampleId}`);
+  return indexes ? indexes.map((i) => ex.lines[i]) : ex.lines;
+}
+
+const SERVICE: Record<string, RadioExample['service']> = {
+  'FOLLOW ME': 'followme', OC: 'oc', FTO: 'fto', 'SRPIŽ': 'srpiz', VOZILO: 'vozilo',
+};
+export const RADIO_EXAMPLES: RadioExample[] = SMATSA_PHRASEOLOGY.map((e) => ({
+  ...e,
+  service: SERVICE[e.lines.find((l) => l.speaker !== 'KL')!.speaker],
+}));

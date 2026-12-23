@@ -1,11 +1,7 @@
 import type { AppLang } from '../utils/progressStore';
+import { agreementLines } from './smatsaAgreement';
 
-export interface QuickGuideLine {
-  speaker: string;
-  speakerEn: string;
-  text: string;
-  textEn: string;
-}
+import type { PhraseologyLine } from './smatsaAgreement';
 
 export interface QuickAklGuide {
   id: string;
@@ -31,7 +27,10 @@ export interface QuickAklGuide {
   warningCg?: string;
   warningEn?: string;
   phones: { labelCg: string; labelEn: string; number: string }[];
-  phraseology: QuickGuideLine[];
+  /** Isključivo doslovne poruke iz člana 10. Prazno kada Sporazum nema primjer. */
+  phraseology: PhraseologyLine[];
+  phraseologyNoteCg?: string;
+  phraseologyNoteEn?: string;
 }
 
 export const AKL_QUICK_GUIDES: QuickAklGuide[] = [
@@ -74,32 +73,7 @@ export const AKL_QUICK_GUIDES: QuickAklGuide[] = [
       { labelCg: 'Vatrogasnica (VSS)', labelEn: 'Fire & Rescue (VSS)', number: '670 920 (lok. 920)' },
       { labelCg: 'Operativni centar (OC)', labelEn: 'Operations Center (OC)', number: '670 975 (lok. 975)' },
     ],
-    phraseology: [
-      {
-        speaker: 'VOZILO',
-        speakerEn: 'VEHICLE',
-        text: 'TORANJ, VATROGASNO VOZILO, NALAZIM SE NA ULAZNO-IZLAZNOJ POZICIJI „EA“, TRAŽIM ODOBRENJE ZA IZLAZAK NA PSS U CILJU REDOVNOG OBILASKA.',
-        textEn: 'TOWER, FIRE TRUCK, AT ENTRY-EXIT POINT “EA”, REQUEST RUNWAY ENTRY FOR ROUTINE INSPECTION.',
-      },
-      {
-        speaker: 'KL',
-        speakerEn: 'ATC Tower',
-        text: 'VATROGASNO VOZILO, TORANJ, ODOBREN IZLAZAK NA PSS, JAVITE NAPUŠTANJE PSS.',
-        textEn: 'FIRE TRUCK, TOWER, CLEARED TO ENTER RUNWAY, REPORT RUNWAY VACATED.',
-      },
-      {
-        speaker: 'VOZILO',
-        speakerEn: 'VEHICLE',
-        text: 'U REDU, ODOBREN IZLAZAK NA PSS I JAVIĆU NAPUŠTANJE PSS.',
-        textEn: 'ROGER, CLEARED TO ENTER RUNWAY, WILL REPORT RUNWAY VACATED.',
-      },
-      {
-        speaker: 'VOZILO',
-        speakerEn: 'VEHICLE',
-        text: 'TORANJ, VATROGASNO VOZILO, NAPUSTIO PSS PREKO RULNE STAZE „B“.',
-        textEn: 'TOWER, FIRE TRUCK, RUNWAY VACATED VIA TAXIWAY “B”.',
-      },
-    ],
+    phraseology: [...agreementLines('p_10_3_1'), ...agreementLines('p_10_3_4', [2, 3])],
   },
   {
     id: 'fence_patrol',
@@ -140,26 +114,7 @@ export const AKL_QUICK_GUIDES: QuickAklGuide[] = [
       { labelCg: 'AKL Toranj', labelEn: 'ATC Tower', number: '670 981 (lok. 981)' },
       { labelCg: 'Policija', labelEn: 'Police', number: '670 951 (lok. 951)' },
     ],
-    phraseology: [
-      {
-        speaker: 'FTO',
-        speakerEn: 'Security (FTO)',
-        text: 'TORANJ, PATROLA, NALAZIMO SE NA ULAZNO-IZLAZNOJ POZICIJI „EB“, TRAŽIM ODOBRENJE ZA OBILAZAK OGRADE PREKO RULNE STAZE „A“.',
-        textEn: 'TOWER, PATROL, AT ENTRY-EXIT POINT “EB”, REQUEST PERMISSION TO INSPECT PERIMETER FENCE VIA TAXIWAY “A”.',
-      },
-      {
-        speaker: 'KL',
-        speakerEn: 'ATC Tower',
-        text: 'FTO, TORANJ, SAČEKAJTE NA PLATFORMI, POZVAĆU VAS.',
-        textEn: 'FTO, TOWER, HOLD ON THE APRON, I WILL CALL YOU.',
-      },
-      {
-        speaker: 'FTO',
-        speakerEn: 'Security (FTO)',
-        text: 'U REDU, OSTAJEMO NA PLATFORMI I ČEKAMO ODOBRENJE.',
-        textEn: 'ROGER, HOLDING ON THE APRON AND STANDING BY.',
-      },
-    ],
+    phraseology: agreementLines('p_10_3_8'),
   },
   {
     id: 'electricians_grf',
@@ -198,32 +153,9 @@ export const AKL_QUICK_GUIDES: QuickAklGuide[] = [
       { labelCg: 'AKL ARO', labelEn: 'AKL ARO Office', number: '670 983 (lok. 983)' },
       { labelCg: 'AKL Toranj', labelEn: 'ATC Tower', number: '670 981 (lok. 981)' },
     ],
-    phraseology: [
-      {
-        speaker: 'VOZILO',
-        speakerEn: 'VEHICLE',
-        text: 'TORANJ, TEHNIČKO VOZILO, ELEKTRIČARI, NA POZICIJI „EA“, TRAŽIM ODOBRENJE ZA REDOVAN PREGLED PSS I SVJETLOSNOG OBILJEŽAVANJA.',
-        textEn: 'TOWER, TECHNICAL VEHICLE, ELECTRICIANS, AT “EA”, REQUEST CLEARANCE FOR ROUTINE RUNWAY AND LIGHTING INSPECTION.',
-      },
-      {
-        speaker: 'KL',
-        speakerEn: 'ATC Tower',
-        text: 'TEHNIČKO VOZILO, TORANJ, ODOBREN IZLAZAK NA PSS, JAVITE NAPUŠTANJE.',
-        textEn: 'TECHNICAL VEHICLE, TOWER, CLEARED ONTO RUNWAY, REPORT VACATED.',
-      },
-      {
-        speaker: 'VOZILO',
-        speakerEn: 'VEHICLE',
-        text: 'U REDU, ODOBRENO, JAVIĆU NAPUŠTANJE PSS.',
-        textEn: 'ROGER, CLEARED, WILL REPORT RUNWAY VACATED.',
-      },
-      {
-        speaker: 'VOZILO',
-        speakerEn: 'VEHICLE',
-        text: 'TORANJ, TEHNIČKO VOZILO, NAPUSTIO PSS NA RULNOJ STAZI „A“, VRAĆAM SE PREKO PLATFORME U BAZU.',
-        textEn: 'TOWER, TECHNICAL VEHICLE, RUNWAY VACATED VIA TAXIWAY “A”, RETURNING TO BASE ACROSS THE APRON.',
-      },
-    ],
+    phraseologyNoteCg: 'Sporazum nema poseban primjer poziva za pregled PSS. Po članu 5.4 u pozivu navedi: ko si, gdje se nalaziš, svrhu, putanju i približno vrijeme zadržavanja. Ispod je doslovan primjer odjave tehničkog vozila (10.3.4).',
+    phraseologyNoteEn: 'The Agreement has no specific example for this inspection call. Per 5.4 state who you are, your position, purpose, route and approximate time. Below is the verbatim vacating example for a technical vehicle (10.3.4).',
+    phraseology: agreementLines('p_10_3_4', [0, 1]),
   },
   {
     id: 'bird_control',
@@ -246,7 +178,7 @@ export const AKL_QUICK_GUIDES: QuickAklGuide[] = [
       'Ponovi odobrenje (READBACK) i prati najavljeno vrijeme sljedećeg slijetanja.',
       'Ako uočiš ptice ili životinje, javi tačnu poziciju (npr. prag 32) i obavi rastjerivanje.',
       'Ako se bliži slijetanje (npr. za 10 min), napusti PSS i zadrži se na sigurnom odstojanju (npr. kod PAPI svjetala na pragu 32) uz stalno slušanje.',
-      'Javi KL čim napustiš PSS — ako mjere nijesu bile efikasne i ptice i dalje ugrožavaju bezbjednost, odmah obavijesti KL!',
+      'Javi KL čim napustiš PSS — ako mjere nijesu bile efikasne i ptice i dalje ugrožavaju sigurnost, odmah obavijesti KL!',
     ],
     stepsEn: [
       'Request ATC clearance on Channel 1 for routine sweep or pilot-reported wildlife dispersal.',
@@ -259,32 +191,7 @@ export const AKL_QUICK_GUIDES: QuickAklGuide[] = [
       { labelCg: 'AKL Toranj', labelEn: 'ATC Tower', number: '670 981 (lok. 981)' },
       { labelCg: 'Operativni centar (OC)', labelEn: 'Operations Center (OC)', number: '670 975 (lok. 975)' },
     ],
-    phraseology: [
-      {
-        speaker: 'SRPIŽ',
-        speakerEn: 'Wildlife (SRPIŽ)',
-        text: 'TORANJ, SLUŽBA ZA RASTJERIVANJE PTICA, DOZVOLITE IZLAZAK NA PSS U CILJU REDOVNOG OBILASKA.',
-        textEn: 'TOWER, BIRD CONTROL, REQUEST RUNWAY ENTRY FOR ROUTINE INSPECTION.',
-      },
-      {
-        speaker: 'KL',
-        speakerEn: 'ATC Tower',
-        text: 'SRPIŽ, TORANJ, ODOBREN OBILAZAK PSS, JAVITE NAPUŠTANJE.',
-        textEn: 'BIRD CONTROL, TOWER, CLEARED FOR RUNWAY INSPECTION, REPORT VACATED.',
-      },
-      {
-        speaker: 'SRPIŽ',
-        speakerEn: 'Wildlife (SRPIŽ)',
-        text: 'U REDU, ODOBREN IZLAZAK NA PSS. TORANJ, PRIMJEĆENO PRISUSTVO PTICA NA PRAGU 32, JAVIĆEMO KAD BUDEMO RASTJERALI.',
-        textEn: 'ROGER, CLEARED. TOWER, BIRDS SIGHTED AT THRESHOLD 32, WILL REPORT WHEN DISPERSED.',
-      },
-      {
-        speaker: 'SRPIŽ',
-        speakerEn: 'Wildlife (SRPIŽ)',
-        text: 'U REDU, JAVIĆEMO NAPUŠTANJE PSS I ZADRŽAĆEMO SE KOD PAPI SVJETALA NA PRAGU 32 NA SIGURNOM ODSTOJANJU.',
-        textEn: 'ROGER, WILL REPORT VACATED AND HOLD BY PAPI LIGHTS AT THRESHOLD 32 AT A SAFE DISTANCE.',
-      },
-    ],
+    phraseology: agreementLines('p_10_3_9'),
   },
   {
     id: 'mowers_grass',
@@ -320,26 +227,7 @@ export const AKL_QUICK_GUIDES: QuickAklGuide[] = [
       { labelCg: 'AKL Toranj', labelEn: 'ATC Tower', number: '670 981 (lok. 981)' },
       { labelCg: 'Električari (DES)', labelEn: 'Duty Electricians', number: '670 944 (lok. 944)' },
     ],
-    phraseology: [
-      {
-        speaker: 'VOZILO',
-        speakerEn: 'MOWERS',
-        text: 'TORANJ, KOSAČI, NALAZIMO SE NA ULAZNO-IZLAZNOJ POZICIJI „EB“, RADILI BISMO NA KOŠENJU OKO IVIČNIH SVJETALA PSS.',
-        textEn: 'TOWER, MOWERS, AT ENTRY-EXIT POINT “EB”, REQUESTING TO MOW AROUND RUNWAY EDGE LIGHTS.',
-      },
-      {
-        speaker: 'KL',
-        speakerEn: 'ATC Tower',
-        text: 'KOSAČI, TORANJ, ODOBREN RAD I BUDITE NA STALNOM SLUŠANJU.',
-        textEn: 'MOWERS, TOWER, WORK APPROVED, MAINTAIN CONTINUOUS LISTENING WATCH.',
-      },
-      {
-        speaker: 'VOZILO',
-        speakerEn: 'MOWERS',
-        text: 'U REDU, BIĆEMO NA SLUŠANJU.',
-        textEn: 'ROGER, MAINTAINING LISTENING WATCH.',
-      },
-    ],
+    phraseology: agreementLines('p_10_3_3'),
   },
   {
     id: 'runway_works',
@@ -376,26 +264,7 @@ export const AKL_QUICK_GUIDES: QuickAklGuide[] = [
       { labelCg: 'AKL Toranj', labelEn: 'ATC Tower', number: '670 981 (lok. 981)' },
       { labelCg: 'Operativni centar (OC)', labelEn: 'Operations Center (OC)', number: '670 975 (lok. 975)' },
     ],
-    phraseology: [
-      {
-        speaker: 'VOZILO',
-        speakerEn: 'VEHICLE',
-        text: 'TORANJ, TEHNIČKO VOZILO, NALAZIM SE NA ULAZNO-IZLAZNOJ POZICIJI „EB“, TRAŽIM ODOBRENJE ZA IZLAZAK NA PSS DO PRAGA 32 U CILJU RADOVA NA OGRADI.',
-        textEn: 'TOWER, TECHNICAL VEHICLE, AT “EB”, REQUEST RUNWAY ENTRY TO THRESHOLD 32 FOR FENCE MAINTENANCE.',
-      },
-      {
-        speaker: 'KL',
-        speakerEn: 'ATC Tower',
-        text: 'TEHNIČKO VOZILO, TORANJ, ODOBREN IZLAZAK NA PSS DO PRAGA 32, I JAVITE KADA SE SKLONITE NA SIGURNO RASTOJANJE OD PSS.',
-        textEn: 'TECHNICAL VEHICLE, TOWER, CLEARED TO THRESHOLD 32, REPORT WHEN AT A SAFE DISTANCE FROM RUNWAY.',
-      },
-      {
-        speaker: 'VOZILO',
-        speakerEn: 'VEHICLE',
-        text: 'U REDU, ODOBRENO DO PRAGA 32 I JAVIĆU KADA BUDEM NA SIGURNOM RASTOJANJU OD PSS.',
-        textEn: 'ROGER, CLEARED TO THRESHOLD 32, WILL REPORT WHEN SAFE DISTANCE CLEAR.',
-      },
-    ],
+    phraseology: [...agreementLines('p_10_3_2'), ...agreementLines('p_10_3_4', [0, 1])],
   },
   {
     id: 'aircraft_tow',
@@ -429,20 +298,7 @@ export const AKL_QUICK_GUIDES: QuickAklGuide[] = [
       { labelCg: 'Operativni centar (OC)', labelEn: 'Operations Center (OC)', number: '670 975 (lok. 975)' },
       { labelCg: 'AKL Toranj', labelEn: 'ATC Tower', number: '670 981 (lok. 981)' },
     ],
-    phraseology: [
-      {
-        speaker: 'OC',
-        speakerEn: 'OC',
-        text: 'TORANJ, OC, VAZDUHOPLOV SA PARKING POZICIJE GA1 PREVLAČIMO NA PARKING POZICIJU 3.',
-        textEn: 'TOWER, OC, TOWING AIRCRAFT FROM STAND GA1 TO STAND 3.',
-      },
-      {
-        speaker: 'KL',
-        speakerEn: 'ATC Tower',
-        text: 'OC, TORANJ, U REDU.',
-        textEn: 'OC, TOWER, ROGER.',
-      },
-    ],
+    phraseology: agreementLines('p_10_3_7'),
   },
   {
     id: 'followme_escort',
@@ -478,26 +334,7 @@ export const AKL_QUICK_GUIDES: QuickAklGuide[] = [
       { labelCg: 'AKL Toranj', labelEn: 'ATC Tower', number: '670 981 (lok. 981)' },
       { labelCg: 'Operativni centar (OC)', labelEn: 'Operations Center (OC)', number: '670 975 (lok. 975)' },
     ],
-    phraseology: [
-      {
-        speaker: 'FOLLOW ME',
-        speakerEn: 'FOLLOW ME',
-        text: 'TORANJ, FOLLOW ME, NALAZIM SE NA POZICIJI RULNE STAZE „A“, SPREMAN ZA VOĐENJE DO PARKING POZICIJE 5.',
-        textEn: 'TOWER, FOLLOW ME, AT TAXIWAY “A”, READY TO GUIDE TO STAND 5.',
-      },
-      {
-        speaker: 'KL',
-        speakerEn: 'ATC Tower',
-        text: 'FOLLOW ME, TORANJ, ZADRŽITE A-320 NASPRAM POZICIJE 6, DAJEM PUT B 737 KOJI KREĆE SA POZICIJE 5 DO „B“.',
-        textEn: 'FOLLOW ME, TOWER, HOLD A320 ABEAM STAND 6, GIVING WAY TO B737 DEPARTING STAND 5 TO “B”.',
-      },
-      {
-        speaker: 'FOLLOW ME',
-        speakerEn: 'FOLLOW ME',
-        text: 'U REDU, ČEKAMO NASPRAM POZICIJE 6, DAJEMO PUT B 737 ISPRED NAS.',
-        textEn: 'ROGER, HOLDING ABEAM STAND 6, GIVING WAY TO B737 AHEAD.',
-      },
-    ],
+    phraseology: [...agreementLines('p_10_3_6'), ...agreementLines('p_10_3_5')],
   },
   {
     id: 'radio_or_breakdown',
@@ -534,19 +371,8 @@ export const AKL_QUICK_GUIDES: QuickAklGuide[] = [
       { labelCg: 'AKL Toranj (Šef smjene)', labelEn: 'ATC Tower (Shift Sup.)', number: '670 981 (lok. 981)' },
       { labelCg: 'Vatrogasnica (VSS)', labelEn: 'Fire & Rescue (VSS)', number: '670 920 (lok. 920)' },
     ],
-    phraseology: [
-      {
-        speaker: 'VOZILO',
-        speakerEn: 'VEHICLE',
-        text: 'TORANJ, [POZIVNI ZNAK], KVAR VOZILA NA [TAČNA POZICIJA], POKREĆEMO UKLANJANJE, TRAŽIM DALJA UPUTSTVA.',
-        textEn: 'TOWER, [CALLSIGN], VEHICLE BREAKDOWN AT [EXACT POSITION], ARRANGING REMOVAL, REQUEST INSTRUCTIONS.',
-      },
-      {
-        speaker: 'OC',
-        speakerEn: 'OC (Tower radio loss)',
-        text: 'SVA VOZILA U ZONI AKL, OC, OTKAZ RADIO-STANICE NA TORNJU, ODMAH NAPUSTITE ZONU AKL I POTVRDITE IZLAZAK.',
-        textEn: 'ALL VEHICLES IN ATC ZONE, OC, TOWER RADIO FAILURE, VACATE ATC AREA IMMEDIATELY AND CONFIRM CLEAR.',
-      },
-    ],
+    phraseologyNoteCg: 'Sporazum ne propisuje rečenice za kvar i otkaz radija, već postupak. Kod kvara vozila odmah javi KL ko si i svoju tačnu poziciju (član 4.1), pa prati korake iznad.',
+    phraseologyNoteEn: 'The Agreement prescribes a procedure, not phrases, for breakdowns and radio failure. On a breakdown immediately tell ATC who you are and your exact position (4.1), then follow the steps above.',
+    phraseology: [],
   },
 ];

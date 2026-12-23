@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Award, Download, GraduationCap, RotateCcw } from 'lucide-react';
 import { PROCEDURE_META, JET_BLAST_META } from '../data/procedureData';
+import { SMATSA_META } from '../data/smatsaAgreement';
 import { QUESTION_BANK } from '../game/bank';
 import { BankQuestion, PASS_PERCENT, pick, RoleId, ROLES, shuffle, Txt } from '../game/types';
 import { apronAudio } from '../utils/audio';
@@ -14,6 +15,17 @@ const EXAM = 20;
 const STEPS = [1, 3, 7];
 const DAY = 86_400_000;
 export const PROCEDURE_VERSION = `${PROCEDURE_META.code} ${PROCEDURE_META.edition} (${PROCEDURE_META.date}) + ${JET_BLAST_META.code} ${JET_BLAST_META.edition} (${JET_BLAST_META.date})`;
+
+export const RADIO_VERSION = `Sporazum AKL v${SMATSA_META.version} (${SMATSA_META.date})`;
+export const RADIO_SERVICES: { id: string; label: Txt }[] = [
+  { id: 'vozilo', label: { cg: 'Vozila (VSS, tehnička, kosači)', en: 'Vehicles (fire, technical, mowers)' } },
+  { id: 'followme', label: { cg: 'FOLLOW ME', en: 'FOLLOW ME' } },
+  { id: 'fto', label: { cg: 'Patrola FTO', en: 'FTO patrol' } },
+  { id: 'srpiz', label: { cg: 'Rastjerivanje ptica', en: 'Bird control' } },
+  { id: 'oc', label: { cg: 'Operativni centar', en: 'Operations Centre' } },
+];
+const recordRole = (id: string, language: AppLang) =>
+  pick([...ROLES, ...RADIO_SERVICES].find((x) => x.id === id)?.label ?? { cg: 'Sve uloge', en: 'All roles' }, language);
 
 interface Item {
   q: BankQuestion;
@@ -150,10 +162,12 @@ export const QuizRunner: React.FC<Props> = ({ language, role, onRole, review, on
       return `"${(/^[=+\-@\t]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`;
     };
     const rows = [
-      ['Ime / ID', 'Uloga', 'Datum', 'Tačno', 'Ukupno', 'Procenat', 'Položeno', 'Verzija procedure'],
+      ['Ime / ID', 'Vrsta', 'Način', 'Uloga', 'Datum', 'Tačno', 'Ukupno', 'Procenat', 'Položeno', 'Verzija procedure'],
       ...records.map((r) => [
         r.name,
-        pick(ROLES.find((x) => x.id === r.role)?.label ?? { cg: 'Sve uloge', en: 'All roles' }, language),
+        r.kind === 'radio' ? 'Radio provjera' : 'Ispit',
+        r.kind === 'radio' ? (r.input === 'typed' ? 'kucanje' : 'mikrofon') : '',
+        recordRole(r.role, language),
         new Date(r.date).toLocaleString('sr-Latn-ME'),
         r.correct, r.total, r.percent, r.passed ? 'DA' : 'NE', r.procedureVersion,
       ]),
@@ -220,13 +234,13 @@ export const QuizRunner: React.FC<Props> = ({ language, role, onRole, review, on
             </div>
             <ul className="mt-2 divide-y divide-[#F1F5F9]">
               {records.slice(0, 20).map((r) => {
-                const stale = r.procedureVersion !== PROCEDURE_VERSION;
+                const stale = r.procedureVersion !== (r.kind === 'radio' ? RADIO_VERSION : PROCEDURE_VERSION);
                 return (
                   <li key={r.date} className="flex items-center justify-between gap-3 py-2 text-xs">
                     <span className="min-w-0">
                       <span className="block truncate font-semibold text-[#0E2439]">{r.name}</span>
                       <span className="text-[#64748B]">
-                        {new Date(r.date).toLocaleDateString('sr-Latn-ME')} · {pick(ROLES.find((x) => x.id === r.role)?.label ?? { cg: 'Sve uloge', en: 'All roles' }, language)}
+                        {new Date(r.date).toLocaleDateString('sr-Latn-ME')} · {r.kind === 'radio' ? L('radio provjera', 'radio check') : L('ispit', 'exam')}{r.input === 'typed' ? L(' (kucanje)', ' (typed)') : ''} · {recordRole(r.role, language)}{''}
                         {stale && <strong className="text-[#B45309]"> · {L('stara verzija procedure, ponovi ispit', 'older procedure version, retake')}</strong>}
                       </span>
                     </span>

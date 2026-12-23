@@ -29,6 +29,9 @@ export interface TrainingRecord {
   percent: number;
   passed: boolean;
   procedureVersion: string;
+  kind?: 'quiz' | 'radio';
+  /** How radio answers were given. */
+  input?: 'mic' | 'typed';
 }
 
 export interface StoredProgress {

@@ -12,6 +12,7 @@ import {
   HelpCircle,
   Home,
   Info,
+  Mic,
   Plane,
   Play,
   Radio,
@@ -28,6 +29,7 @@ import { PWAInstallButton } from './components/PWAInstallButton';
 import { QuickGuideSheet } from './components/QuickGuideSheet';
 import { RolePicker } from './components/QuizRunner';
 import { QuizView } from './components/QuizView';
+import { RadioView } from './components/RadioView';
 import { TivatAirport3D } from './components/TivatAirport3D';
 import { getDailyScenario, getLocalDateKey, getScenarioCopy, getYesterdayKey } from './data/dailyScenarios';
 import { JET_BLAST_META, MISSIONS, PROCEDURE_META } from './data/procedureData';
@@ -54,7 +56,7 @@ import {
 } from './utils/progressStore';
 import { stopSpeech } from './utils/tts';
 
-type TabId = 'home' | 'game' | 'guide' | 'quiz' | 'help' | 'info';
+type TabId = 'home' | 'game' | 'radio' | 'guide' | 'quiz' | 'help' | 'info';
 
 const WEATHER_OPTIONS: { id: WeatherMode; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: 'clear', icon: Sun },
@@ -84,6 +86,7 @@ export default function App() {
   const tabs: { id: TabId; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
     { id: 'home', label: t.nav.home, icon: Home },
     { id: 'game', label: t.nav.game, icon: Gamepad2 },
+    { id: 'radio', label: t.nav.radio, icon: Mic },
     { id: 'guide', label: t.nav.guide, icon: BookOpen },
     { id: 'quiz', label: t.nav.quiz, icon: Award },
     { id: 'help', label: t.nav.help, icon: HelpCircle },
@@ -253,7 +256,7 @@ export default function App() {
           </button>
 
           {/* Desktop concise single-line nav links */}
-          <nav className="hidden items-center gap-4 md:flex lg:gap-6">
+          <nav className="hidden items-center gap-3 lg:flex xl:gap-6">
             {tabs.map((item) => (
               <button
                 key={item.id}
@@ -409,6 +412,33 @@ export default function App() {
                   </span>
                   <span className="block text-base leading-snug font-bold text-[#0E2439]">
                     {lang === 'en' ? 'What do you need to do? Steps and radio phraseology' : 'Šta želiš da uradiš? Postupak i komunikacija sa tornjem'}
+                  </span>
+                </span>
+                <ArrowRight className="h-5 w-5 shrink-0 text-[#0B3B60]" />
+              </button>
+            </section>
+
+            {/* Radio practice */}
+            <section className="border-b border-[#BFDBFE] bg-[#EFF6FF]">
+              <button
+                type="button"
+                data-radio-link
+                onClick={() => {
+                  apronAudio.playClick();
+                  setTab('radio');
+                  window.scrollTo({ top: 0 });
+                }}
+                className="mx-auto flex w-full max-w-7xl items-center gap-3 px-4 py-3.5 text-left transition active:bg-[#DBEAFE] sm:px-6"
+              >
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0B3B60] text-white">
+                  <Mic className="h-5 w-5" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-base leading-snug font-bold text-[#0E2439]">
+                    {lang === 'en' ? 'Practise talking to the tower' : 'Vježbaj razgovor sa tornjem'}
+                  </span>
+                  <span className="block text-xs text-[#334155]">
+                    {lang === 'en' ? 'Speak into the microphone and get your call checked' : 'Izgovori poruku u mikrofon i dobij ocjenu'}
                   </span>
                 </span>
                 <ArrowRight className="h-5 w-5 shrink-0 text-[#0B3B60]" />
@@ -590,6 +620,13 @@ export default function App() {
           />
         )}
 
+        {tab === 'radio' && (
+          <RadioView
+            language={lang}
+            onRecord={(record) => setProgress((prev) => ({ ...prev, records: [record, ...prev.records].slice(0, 500) }))}
+          />
+        )}
+
         {tab === 'guide' && <GuideView language={lang} />}
 
         {tab === 'quiz' && (
@@ -631,7 +668,7 @@ export default function App() {
         aria-label={t.nav.ariaLabel}
         className="pb-safe fixed right-0 bottom-0 left-0 z-40 border-t border-[#0B3B60]/12 bg-white"
       >
-        <div className="mx-auto grid h-[60px] max-w-xl grid-cols-6 items-center">
+        <div className="mx-auto grid h-[60px] max-w-2xl grid-cols-7 items-center">
           {tabs.map((item) => {
             const Icon = item.icon;
             const active = tab === item.id;

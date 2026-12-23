@@ -231,13 +231,25 @@ export function stopSpeech() {
   }
 }
 
+const SPELLED = new Set(['PSS', 'OC', 'FTO', 'EA', 'EB', 'KL', 'A', 'B']);
+
+/** Radio calls are written in capitals; some voices would spell every word letter by letter. */
+function toSpeakable(text: string): string {
+  const letters = text.match(/\p{L}/gu) ?? [];
+  const upper = text.match(/\p{Lu}/gu) ?? [];
+  if (letters.length < 6 || upper.length / letters.length < 0.7) return text;
+  return text
+    .replace(/\bMIN\b\.?/g, 'minuta')
+    .replace(/\p{L}[\p{L}\d]*/gu, (w) => (SPELLED.has(w) || /\d/.test(w) ? w : w.toLowerCase()));
+}
+
 export function speakText(
   text: string,
   id = 'default',
   options?: { rate?: number; pitch?: number; lang?: AppLang }
 ) {
   if (!isTtsSupported()) return false;
-  const cleaned = text.replace(/\s+/g, ' ').trim();
+  const cleaned = toSpeakable(text.replace(/\s+/g, ' ').trim());
   if (!cleaned) return false;
 
   const appLang: AppLang = options?.lang ?? 'cg';
