@@ -50,6 +50,8 @@ export interface StoredProgress {
   role: RoleId | null;
   review: ReviewMap;
   records: TrainingRecord[];
+  /** Days (YYYY-MM-DD) with a completed FOD walk, newest first. */
+  fodWalks: string[];
 }
 
 const STORAGE_KEY = 'tivat_apron_3d_progress_v1';
@@ -80,6 +82,7 @@ const DEFAULT_PROGRESS: StoredProgress = {
   role: null,
   review: {},
   records: [],
+  fodWalks: [],
 };
 
 const VALID_ROLES: RoleId[] = ['vozac', 'parker', 'followme', 'dispecer', 'kontrolor', 'stjuardesa'];
@@ -144,6 +147,7 @@ export function loadProgress(): StoredProgress {
       role: parsed.role && VALID_ROLES.includes(parsed.role) ? parsed.role : null,
       review: parsed.review && typeof parsed.review === 'object' ? parsed.review : {},
       records: Array.isArray(parsed.records) ? parsed.records : [],
+      fodWalks: Array.isArray(parsed.fodWalks) ? parsed.fodWalks.filter((d) => typeof d === 'string') : [],
     };
   } catch {
     return DEFAULT_PROGRESS;

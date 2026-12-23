@@ -9,12 +9,16 @@ import {
   ZoneAuthority,
   ZONES,
 } from '../data/procedureData';
+import type { FodItem } from '../data/fod';
 import {
   createAirliner,
   createBaggageTug,
   createBizJet,
   createCateringTruck,
   createFloodlights,
+  createFodBin,
+  createFodMat,
+  createFodObject,
   createFollowMeCar,
   createFuelBase,
   createFuelTanker,
@@ -77,6 +81,7 @@ export type SceneMode =
   | 'priorities'
   | 'ga_dispatch'
   | 'storm'
+  | 'fod'
   | 'shift'
   | 'free_drive';
 
@@ -167,6 +172,11 @@ export interface SceneStateProps {
   // Interactive 3D Heatmap Overlay (Jet Blast & FOD)
   heatmapMode?: HeatmapMode;
   showPaxRoute?: boolean;
+  // FOD walk
+  fodStand?: string;
+  fodItems?: FodItem[];
+  fodFound?: string[];
+  fodReveal?: boolean;
   // Free drive
   driveInputRef?: React.MutableRefObject<DriveInput>;
   driveClearanceRef?: React.MutableRefObject<{ oc: boolean; kl: boolean }>;
@@ -228,7 +238,7 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
 
   // Trigger smooth camera move when mode, preset, or mission focus changes
   useEffect(() => {
-    const key = `${props.mode}|${props.cameraPreset}|${props.departingStand ?? ''}|${props.arrivalStand ?? ''}|${props.gaTargetStand ?? ''}|${props.hs1ScenarioId ?? ''}|${props.paxScenarioId ?? ''}|${props.obstacles?.map((o) => o.stand).join() ?? ''}`;
+    const key = `${props.fodStand ?? ''}|${props.mode}|${props.cameraPreset}|${props.departingStand ?? ''}|${props.arrivalStand ?? ''}|${props.gaTargetStand ?? ''}|${props.hs1ScenarioId ?? ''}|${props.paxScenarioId ?? ''}|${props.obstacles?.map((o) => o.stand).join() ?? ''}`;
     if (key !== lastCameraModeRef.current) {
       lastCameraModeRef.current = key;
       cameraLerpingRef.current = true;
@@ -242,6 +252,7 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
     props.hs1ScenarioId,
     props.paxScenarioId,
     props.obstacles,
+    props.fodStand,
   ]);
 
   useEffect(() => {
@@ -748,6 +759,46 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
     makeTogaObj('container_135m', createFuelTanker(), TOGA_ORIGIN_X - 135 * TOGA_SCALE, TOGA_ORIGIN_Z, TOGA_ORIGIN_Z + 17, Math.PI / 2);
     makeTogaObj('followme_195m', createFollowMeCar(checkeredTex).group, TOGA_ORIGIN_X - 195 * TOGA_SCALE, TOGA_ORIGIN_Z, TOGA_ORIGIN_Z, Math.PI / 2);
 
+    // FOD walk: objects, bin and the sweeping mat behind the vehicle
+    const fodGroup = new THREE.Group();
+    scene.add(fodGroup);
+    const fodBin = createFodBin();
+    const fodMat = createFodMat();
+    fodBin.visible = false;
+    fodMat.visible = false;
+    scene.add(fodBin, fodMat);
+    let fodShown: FodItem[] | undefined;
+    const fodRings = new Map<string, THREE.Mesh>();
+    const fodRingGeo = new THREE.RingGeometry(0.95, 1.25, 28);
+    const fodRingMat = new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide, transparent: true, depthWrite: false });
+    const buildFod = (items: FodItem[] | undefined) => {
+      fodGroup.traverse((o) => {
+        if (o instanceof THREE.Mesh && o.geometry !== fodRingGeo) {
+          o.geometry.dispose();
+          (o.material as THREE.Material).dispose();
+        }
+      });
+      fodGroup.clear();
+      fodRings.clear();
+      items?.forEach((it) => {
+        const obj = createFodObject(it.type);
+        obj.position.set(it.x, 0.02, it.z);
+        obj.rotation.y = it.rot;
+        obj.userData = { clickTag: `fod:${it.id}`, id: it.id };
+        fodGroup.add(obj);
+        if (it.fod) {
+          const ring = new THREE.Mesh(fodRingGeo, fodRingMat);
+          ring.rotation.x = -Math.PI / 2;
+          ring.position.y = 0.15;
+          ring.visible = false;
+          obj.add(ring);
+          fodRings.set(it.id, ring);
+        }
+      });
+      fodShown = items;
+    };
+    clickables.push(fodGroup);
+
     // Hot Spot HS1 Junction Overlay & GA conflicting business jet (Mission 09)
     const hs1Overlay = createHotSpotOverlay();
     hs1Overlay.group.position.set(62, 0, 27);
@@ -1120,14 +1171,14 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
       marshaller2.group.visible = false;
       marshaller.group.visible =
         s.mode === 'hero' || s.mode === 'passenger_blast';
-      heroJet.group.visible = s.mode !== 'zones' && s.mode !== 'storm';
+      heroJet.group.visible = s.mode !== 'zones' && s.mode !== 'storm' && s.mode !== 'fod';
 
       const isDeparture = s.mode === 'departure_obstacle' || s.mode === 'marshalling' || s.mode === 'priorities';
 
       // Default parked airliner visibility
       Object.entries(parkedAirliners).forEach(([id, ac]) => {
         // Stand 7 stays free in the procedure missions: it is used for engine tests
-        ac.group.visible = id !== '7' || freeView || s.mode === 'storm';
+        ac.group.visible = (id !== '7' || freeView || s.mode === 'storm') && !(s.mode === 'fod' && id === (s.fodStand ?? '2'));
         // The next higher stand is kept free so the arriving aircraft has room to swing round
         if (
           (s.mode === 'arrival_road' || s.mode === 'passenger_blast') &&
@@ -1142,6 +1193,22 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
           ac.group.visible = false;
         }
       });
+
+      const isFod = s.mode === 'fod';
+      if (isFod && fodShown !== s.fodItems) buildFod(s.fodItems);
+      fodGroup.visible = isFod;
+      fodBin.visible = isFod;
+      fodMat.visible = isFod;
+      if (isFod) {
+        fodGroup.children.forEach((o) => {
+          const id = o.userData.id as string;
+          // Tapped objects are switched off, so the raycaster skips them as well
+          o.visible = !s.fodFound?.includes(id);
+          const ring = fodRings.get(id);
+          if (ring) ring.visible = Boolean(s.fodReveal);
+        });
+        fodRingMat.opacity = 0.65 + Math.sin(elapsed * 5) * 0.3;
+      }
 
       // Mode behaviors
       if (s.mode === 'hero') {
@@ -1658,6 +1725,15 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
         updateMarshallerPose(marshaller, halted || scenario === 'pax_beacon' ? 'stop' : 'idle', elapsed);
         followMe.group.position.set(mX - 10, 0, 14);
         followMe.group.rotation.y = Math.PI / 2;
+      } else if (s.mode === 'fod') {
+        const st = MAIN_STANDS.find((item) => item.id === (s.fodStand ?? '2'))!;
+        fodBin.position.set(st.x + 10.5, 0, -13.2);
+        // Service vehicle tows the FOD BOSS mat along the service road
+        const vx = -60 + ((elapsed * 5 + st.x + 55) % 170);
+        followMe.group.position.set(vx, 0, -19.5);
+        followMe.group.rotation.y = Math.PI / 2;
+        fodMat.position.set(vx - 7.4, 0, -19.5);
+        fodMat.rotation.y = Math.PI / 2;
       } else if (s.mode === 'storm') {
         // Refuelling at Stand 2 until the trainee stops it
         fuelTanker.position.set(43, 0, -3);
@@ -1707,6 +1783,11 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
         } else if (s.mode === 'priorities') {
           _camGoal.set(-6, 56, 62);
           _targetPos.set(-6, 0, 12);
+        } else if (s.mode === 'fod') {
+          const st = MAIN_STANDS.find((item) => item.id === (s.fodStand ?? '2'))!;
+          const tall = camera.aspect < 1;
+          _camGoal.set(st.x, tall ? 34 : 25, tall ? 23 : 20);
+          _targetPos.set(st.x, 0, tall ? 3 : 2.5);
         } else if (s.mode === 'storm') {
           _camGoal.set(18, 46, 66);
           _targetPos.set(18, 0, -2);

@@ -817,8 +817,16 @@ export const MISSIONS: MissionMeta[] = [
     badgeText: 'ADR.OPS.D.060',
   },
   {
-    id: 'shift',
+    id: 'fod',
     number: '14',
+    title: 'FOD obilazak',
+    subtitle: 'Nađi predmete na poziciji prije dolaska aviona',
+    cameraPreset: 'overview',
+    badgeText: 'ADR.OPS.B.016',
+  },
+  {
+    id: 'shift',
+    number: '15',
     title: 'Smjena',
     subtitle: '12 događaja iz obje procedure za 5 minuta',
     cameraPreset: 'overview',
@@ -826,7 +834,7 @@ export const MISSIONS: MissionMeta[] = [
   },
   {
     id: 'free_drive',
-    number: '15',
+    number: '16',
     title: 'Slobodna vožnja',
     subtitle: 'Vozi FOLLOW ME uz saobraćaj i odobrenja OC / KL',
     cameraPreset: 'followme',

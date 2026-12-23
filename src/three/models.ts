@@ -1556,3 +1556,112 @@ export function createFloodlights(xs: number[]): FloodlightHandle {
     },
   };
 }
+
+/** Objects of the FOD walk. Drawn larger than life so they can be seen and tapped on a phone. */
+export function createFodObject(type: string): THREE.Group {
+  const g = new THREE.Group();
+  const add = (geo: THREE.BufferGeometry, color: number, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, metal = 0.1) => {
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: metal > 0.5 ? 0.35 : 0.8, metalness: metal }));
+    m.position.set(x, y, z);
+    m.rotation.set(rx, ry, rz);
+    m.castShadow = true;
+    g.add(m);
+  };
+  const H = Math.PI / 2;
+  switch (type) {
+    case 'bolt':
+      add(new THREE.CylinderGeometry(0.1, 0.1, 0.7, 8), 0xcbd5e1, 0, 0.12, 0, 0, 0, H, 0.8);
+      add(new THREE.CylinderGeometry(0.22, 0.22, 0.16, 6), 0xe2e8f0, 0.42, 0.2, 0, 0, 0, H, 0.8);
+      break;
+    case 'metal':
+      add(new THREE.BoxGeometry(0.8, 0.06, 0.4), 0xb6c2cf, 0, 0.12, 0, 0.15, 0, 0.1, 0.8);
+      break;
+    case 'wire':
+      add(new THREE.TorusGeometry(0.36, 0.045, 6, 18, 5), 0xd97706, 0, 0.1, 0, H, 0, 0, 0.6);
+      break;
+    case 'cap':
+      add(new THREE.CylinderGeometry(0.26, 0.26, 0.18, 14), 0x2563eb, 0, 0.12, 0);
+      break;
+    case 'bottle':
+      add(new THREE.CylinderGeometry(0.2, 0.2, 0.75, 12), 0xbfe3f5, 0, 0.22, 0, 0, 0, H);
+      add(new THREE.CylinderGeometry(0.08, 0.16, 0.25, 10), 0x16a34a, 0.48, 0.22, 0, 0, 0, -H);
+      break;
+    case 'bag':
+      add(new THREE.IcosahedronGeometry(0.42, 0), 0xf1f5f9, 0, 0.24, 0, 0.4, 0.3, 0);
+      break;
+    case 'strap':
+      add(new THREE.TorusGeometry(0.42, 0.07, 5, 18, 4.4), 0xdc2626, 0, 0.1, 0, H, 0, 0);
+      break;
+    case 'tag':
+      add(new THREE.BoxGeometry(0.95, 0.04, 0.26), 0xffffff, 0, 0.1, 0, 0, 0, 0.06);
+      add(new THREE.BoxGeometry(0.2, 0.05, 0.27), 0x111827, 0.2, 0.12, 0, 0, 0, 0.06);
+      break;
+    case 'glove':
+      add(new THREE.BoxGeometry(0.5, 0.16, 0.4), 0xf97316, 0, 0.12, 0);
+      [-0.14, 0, 0.14].forEach((z) => add(new THREE.BoxGeometry(0.34, 0.12, 0.1), 0xf97316, 0.4, 0.12, z));
+      break;
+    case 'stones':
+      [[0, 0], [0.35, 0.2], [-0.3, 0.25], [0.1, -0.35], [-0.35, -0.2], [0.45, -0.2]].forEach(([x, z], i) =>
+        add(new THREE.DodecahedronGeometry(0.11 + (i % 3) * 0.03, 0), 0xb8ab97, x, 0.12, z)
+      );
+      break;
+    case 'cone':
+      add(new THREE.BoxGeometry(0.8, 0.08, 0.8), 0xea580c, 0, 0.06, 0);
+      add(new THREE.ConeGeometry(0.32, 1.2, 14), 0xf97316, 0, 0.7, 0);
+      add(new THREE.CylinderGeometry(0.17, 0.22, 0.22, 14), 0xffffff, 0, 0.72, 0);
+      break;
+    case 'chock':
+      add(new THREE.CylinderGeometry(0.28, 0.28, 1.1, 3), 0xfacc15, 0, 0.2, -0.3, 0, 0, H);
+      add(new THREE.CylinderGeometry(0.28, 0.28, 1.1, 3), 0xfacc15, 0, 0.2, 0.4, 0, 0, H);
+      break;
+  }
+  // Generous invisible tap target
+  const hit = new THREE.Mesh(new THREE.SphereGeometry(1.15, 8, 6), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+  hit.position.y = 0.4;
+  g.add(hit);
+  return g;
+}
+
+/** Covered bin with FOD lettering. */
+export function createFodBin(): THREE.Group {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.65, 1.7, 16), new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.7 }));
+  body.position.y = 0.85;
+  const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.18, 16), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 }));
+  lid.position.y = 1.8;
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 64;
+  const ctx = c.getContext('2d')!;
+  ctx.fillStyle = '#FACC15';
+  ctx.fillRect(0, 0, 128, 64);
+  ctx.fillStyle = '#111827';
+  ctx.font = 'bold 46px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('FOD', 64, 35);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const plate = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.65), new THREE.MeshBasicMaterial({ map: tex }));
+  plate.position.set(0, 1, 0.78);
+  g.add(body, lid, plate);
+  return g;
+}
+
+/** Friction sweeping mat towed behind a vehicle (nose = +Z). */
+export function createFodMat(): THREE.Group {
+  const g = new THREE.Group();
+  const mat = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.12, 2.6), new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.95 }));
+  mat.position.y = 0.12;
+  const net = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 2.4, 12, 8), new THREE.MeshBasicMaterial({ color: 0xfacc15, wireframe: true }));
+  net.rotation.x = -Math.PI / 2;
+  net.position.y = 0.21;
+  g.add(mat, net);
+  [-1, 1].forEach((s) => {
+    const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.3, 5), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
+    rope.position.set(s * 0.8, 0.3, 2.3);
+    rope.rotation.set(Math.PI / 2, 0, s * 0.75);
+    g.add(rope);
+  });
+  return g;
+}

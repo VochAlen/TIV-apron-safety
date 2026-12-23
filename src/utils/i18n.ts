@@ -508,6 +508,11 @@ const MISSION_EN: Record<string, { title: string; subtitle: string; badgeText: s
     subtitle: 'When to stop refuelling and leave the apron',
     badgeText: 'ADR.OPS.D.060',
   },
+  fod: {
+    title: 'FOD Walk',
+    subtitle: 'Find objects on the stand before the aircraft arrives',
+    badgeText: 'ADR.OPS.B.016',
+  },
   free_drive: {
     title: 'Free Drive',
     subtitle: 'Drive FOLLOW ME with traffic and OC / ATC clearances',

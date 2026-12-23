@@ -9,6 +9,7 @@ import {
   ZoneAuthority,
 } from '../data/procedureData';
 import { getEngineTestSteps, getTogaHazardSubjects, getTogaZoneLabels, getZones } from '../data/procedureDataEn';
+import { FOD_QUESTIONS, FOD_REF } from '../data/fod';
 import { STORM_QUESTIONS } from '../data/storm';
 import { ADJACENT, blastNeighbour, QUESTION_BANK, roadQuestion } from './bank';
 import { BankQuestion, oneOf, Round, RoundOption, ScenePatch, shuffle, tx, Txt } from './types';
@@ -515,6 +516,14 @@ function stormMission(): Round[] {
   return list.map((b) => bankRound(b, t, { weatherMode: 'storm', reveal: b.group !== 'storm_fuel' }, () => ({ reveal: true })));
 }
 
+/* 14: questions after the walk ---------------------------------------- */
+function fodMission(): Round[] {
+  const t = tx('FOD', 'FOD');
+  const rules = shuffle(FOD_QUESTIONS.filter((q) => q.ref !== FOD_REF.practice)).slice(0, 4);
+  const habits = shuffle(FOD_QUESTIONS.filter((q) => q.ref === FOD_REF.practice)).slice(0, 3);
+  return shuffle([...rules, ...habits]).map((b) => bankRound(b, t));
+}
+
 /* Shift ------------------------------------------------------------- */
 function shift(): Round[] {
   const seen = new Set<string>();
@@ -547,6 +556,7 @@ export const MISSION_BUILDERS: Record<string, () => Round[]> = {
   hs1_hotspot: hs1,
   passenger_blast: passengers,
   storm: stormMission,
+  fod: fodMission,
   shift,
 };
 

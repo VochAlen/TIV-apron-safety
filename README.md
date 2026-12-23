@@ -24,6 +24,7 @@ npm run check:frazeologija   # poredi poruke sa članom 10 Sporazuma
 | Modeli (avioni, signalista, PAPI) | `src/three/models.ts` |
 | Frazeologija iz Sporazuma (v4.0, član 10) | `src/data/smatsaAgreement.ts` |
 | Grmljavina: pravila, izvori i pitanja | `src/data/storm.ts` |
+| FOD obilazak: predmeti, savjeti i pitanja | `src/data/fod.ts` |
 | Ocjenjivanje izgovorene poruke | `src/utils/radioCheck.ts` |
 | Vježba i provjera sa mikrofonom | `src/components/RadioView.tsx`, `RadioTurn.tsx` |
 | Verzija procedure | `PROCEDURE_META`, `JET_BLAST_META` u `src/data/procedureData.ts` |

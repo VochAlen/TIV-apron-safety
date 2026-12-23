@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   CloudFog,
   CloudLightning,
+  ScanSearch,
   CloudRain,
   EyeOff,
   Gamepad2,
@@ -151,6 +152,11 @@ export default function App() {
     });
   }, []);
 
+  const handleFodWalk = useCallback(() => {
+    const day = getLocalDateKey();
+    setProgress((prev) => (prev.fodWalks.includes(day) ? prev : { ...prev, fodWalks: [day, ...prev.fodWalks].slice(0, 400) }));
+  }, []);
+
   const handleSaveQuizScore = useCallback((score: number, total: number) => {
     const pct = Math.round((score / total) * 100);
     setProgress((prev) => ({
@@ -247,6 +253,8 @@ export default function App() {
     setProgress((prev) => ({ ...prev, language }));
   }, []);
 
+  const fodToday = progress.fodWalks.includes(todayKey);
+  const fodMonth = progress.fodWalks.filter((d) => d.slice(0, 7) === todayKey.slice(0, 7)).length;
   const completedCount = Object.keys(progress.completedMissions).length;
 
   return (
@@ -426,6 +434,32 @@ export default function App() {
                   </span>
                   <span className="block text-base leading-snug font-bold text-[#0E2439]">
                     {lang === 'en' ? 'What do you need to do? Steps and radio phraseology' : 'Šta želiš da uradiš? Postupak i komunikacija sa tornjem'}
+                  </span>
+                </span>
+                <ArrowRight className="h-5 w-5 shrink-0 text-[#0B3B60]" />
+              </button>
+            </section>
+
+            {/* Daily FOD walk */}
+            <section className={`border-b ${fodToday ? 'border-[#BBF7D0] bg-[#F0FDF4]' : 'border-[#FED7AA] bg-[#FFF7ED]'}`}>
+              <button
+                type="button"
+                data-fod-link
+                onClick={() => handleLaunchMission('fod')}
+                className="mx-auto flex w-full max-w-7xl items-center gap-3 px-4 py-3.5 text-left transition active:opacity-80 sm:px-6"
+              >
+                <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white ${fodToday ? 'bg-[#15803D]' : 'bg-[#C2410C]'}`}>
+                  {fodToday ? <CheckCircle2 className="h-5 w-5" /> : <ScanSearch className="h-5 w-5" />}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-base leading-snug font-bold text-[#0E2439]">
+                    {fodToday
+                      ? lang === 'en' ? 'Today’s FOD walk is done' : 'Današnji FOD obilazak je urađen'
+                      : lang === 'en' ? 'Do today’s FOD walk' : 'Uradi današnji FOD obilazak'}
+                  </span>
+                  <span className="block text-xs text-[#334155]">
+                    {lang === 'en' ? 'One minute: find what does not belong on the stand.' : 'Jedan minut: nađi šta ne pripada na poziciji.'}
+                    {fodMonth > 0 && ` ${lang === 'en' ? `This month: ${fodMonth}.` : `Ovog mjeseca: ${fodMonth}.`}`}
                   </span>
                 </span>
                 <ArrowRight className="h-5 w-5 shrink-0 text-[#0B3B60]" />
@@ -632,6 +666,7 @@ export default function App() {
             onChangeWeather={handleChangeWeather}
             onChangeParkingMode={handleChangeParkingMode}
             onCompleteMission={handleCompleteMission}
+            onFodWalk={handleFodWalk}
           />
         )}
 

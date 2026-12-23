@@ -9,6 +9,7 @@ import { getMissionCopy, UI_TEXT } from '../utils/i18n';
 import type { AppLang, LightingMode, ParkingMode, WeatherMode } from '../utils/progressStore';
 import { stopSpeech } from '../utils/tts';
 import { DisplaySettings } from './game/DisplaySettings';
+import { FodMission } from './game/FodMission';
 import { FreeDrivePanel } from './game/FreeDrivePanel';
 import { MarshallingMission } from './game/MarshallingMission';
 import { RoundMission } from './game/RoundMission';
@@ -28,6 +29,7 @@ interface GameViewProps {
   onChangeWeather: (mode: WeatherMode) => void;
   onChangeParkingMode: (mode: ParkingMode) => void;
   onCompleteMission: (missionId: string, score: number) => void;
+  onFodWalk: () => void;
 }
 
 export const GameView: React.FC<GameViewProps> = ({
@@ -43,6 +45,7 @@ export const GameView: React.FC<GameViewProps> = ({
   onChangeWeather,
   onChangeParkingMode,
   onCompleteMission,
+  onFodWalk,
 }) => {
   const isEn = language === 'en';
   const t = UI_TEXT[language];
@@ -80,6 +83,13 @@ export const GameView: React.FC<GameViewProps> = ({
   const scrollDock = useCallback(() => dockRef.current?.scrollTo({ top: 0 }), []);
 
   useEffect(() => () => stopSpeech(), []);
+
+  // Keep the active mission visible in the selector, also when launched from another tab
+  useEffect(() => {
+    const el = document.querySelector<HTMLElement>(`[data-mission="${missionId}"]`);
+    const bar = el?.parentElement;
+    if (el && bar) bar.scrollTo({ left: el.offsetLeft - (bar.clientWidth - el.clientWidth) / 2 });
+  }, [missionId]);
 
   const updateClearance = (next: { oc: boolean; kl: boolean }) => {
     clearanceRef.current = next;
@@ -269,6 +279,8 @@ export const GameView: React.FC<GameViewProps> = ({
                   driveInputRef.current.turn = turn;
                 }}
               />
+            ) : missionId === 'fod' ? (
+              <FodMission key={runKey} {...missionProps} onWalkDone={onFodWalk} />
             ) : missionId === 'marshalling' ? (
               <MarshallingMission key={runKey} {...missionProps} />
             ) : (

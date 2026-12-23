@@ -406,7 +406,7 @@ export const DAILY_SCENARIOS: DailyScenario[] = [
     category: 'FOD',
     difficulty: 'standard',
     basePoints: 50,
-    relatedMissionId: 'arrival_road',
+    relatedMissionId: 'fod',
     correctIndex: 1,
     cg: {
       title: 'FOD — Vijak i plastični čep na poziciji 2',
