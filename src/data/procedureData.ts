@@ -250,7 +250,7 @@ export const ZONES: ZoneItem[] = [
     shortLabel: 'Stand taxilane',
     authority: 'oc',
     authorityLabel: 'Potrebno odobrenje OC',
-    description: 'Dio platforme namijenjen isključivo prilazu vazduhoplova parkirnim mjestima (glavna i GA platforma).',
+    description: 'Dio platforme namijenjen isključivo prilazu vazduhoplova parkirnim mjestima. Odobrenje OC vozilima treba na glavnoj platformi, a na platformi generalne avijacije ne.',
     colorHex: '#E5B400',
     owner: 'AD Tivat',
   },
@@ -451,7 +451,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
     summary: 'Tri nivoa nadležnosti: bez odobrenja (zeleno), odobrenje OC (žuto) i odobrenje KL (narandžasto).',
     details: [
       'Servisna saobraćajnica i parking pozicije — AD Tivat, nije potrebno odobrenje.',
-      'Rulna staza do parkirnog mjesta (glavna i GA platforma) — AD Tivat, potrebno odobrenje OC.',
+      'Rulna staza do parkirnog mjesta glavne platforme — AD Tivat, vozilima potrebno odobrenje OC. Na platformi generalne avijacije odobrenje nije potrebno.',
       'Rulne staze „A“ i „B“ i poletno-sletna staza — AKL Tivat, potrebno odobrenje KL.',
     ],
   },
@@ -849,8 +849,16 @@ export const MISSIONS: MissionMeta[] = [
     badgeText: 'ADP · CAT 1 i 2',
   },
   {
-    id: 'handover',
+    id: 'vehicles',
     number: '18',
+    title: 'Brzina, prednost i vuča',
+    subtitle: 'Koliko brzo, ko propušta i ko odobrava',
+    cameraPreset: 'overview',
+    badgeText: '5–60 km/h',
+  },
+  {
+    id: 'handover',
+    number: '19',
     title: 'Primopredaja smjene',
     subtitle: 'Šta se upisuje u obrazac i gdje',
     cameraPreset: 'overview',
@@ -858,7 +866,7 @@ export const MISSIONS: MissionMeta[] = [
   },
   {
     id: 'shift',
-    number: '19',
+    number: '20',
     title: 'Smjena',
     subtitle: '12 događaja iz obje procedure za 5 minuta',
     cameraPreset: 'overview',
@@ -866,7 +874,7 @@ export const MISSIONS: MissionMeta[] = [
   },
   {
     id: 'free_drive',
-    number: '20',
+    number: '21',
     title: 'Slobodna vožnja',
     subtitle: 'Vozi FOLLOW ME uz saobraćaj i odobrenja OC / KL',
     cameraPreset: 'followme',

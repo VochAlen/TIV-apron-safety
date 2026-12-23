@@ -1,6 +1,7 @@
 import { DAILY_SCENARIOS } from '../data/dailyScenarios';
 import { getQuizQuestions, getJetBlastTable } from '../data/procedureDataEn';
 import { FOD_QUESTIONS } from '../data/fod';
+import { VEHICLE_QUESTIONS } from '../data/vehicles';
 import { HANDOVER_QUESTIONS } from '../data/handover';
 import { DRIVER_QUESTIONS } from '../data/driver';
 import { REFUEL_QUESTIONS, STAIRS_QUESTIONS } from '../data/turnaround';
@@ -33,7 +34,7 @@ const RAW: Raw[] = [
   ['z_catering', 'zone', 'zones', ['vozac', 'followme', 'dispecer'], `${P} 5.1`,
     tx('Vozač keteringa mora dijelom vozila zauzeti rulnu stazu do parkirnog mjesta. Čije odobrenje mu treba?', 'A catering driver must occupy part of the stand taxilane. Whose clearance is needed?'),
     [tx('Odobrenje OC', 'OC clearance'), tx('Nije potrebno odobrenje', 'No clearance needed'), tx('Odobrenje KL', 'ATC clearance'), tx('Odobrenje kapetana vazduhoplova', 'Clearance from the aircraft captain')],
-    tx('Rulna staza do parkirnog mjesta je u nadležnosti AD Tivat i za izlazak je potrebno odobrenje OC.', 'The stand taxilane belongs to AD Tivat and OC clearance is required.')],
+    tx('Rulna staza do parkirnog mjesta glavne platforme je u nadležnosti AD Tivat i za izlazak je potrebno odobrenje OC.', 'The main apron stand taxilane belongs to AD Tivat and OC clearance is required.')],
   ['z_taxiA', 'zone', 'zones', ['vozac', 'followme'], `${P} 5.1`,
     tx('Vozilo treba da pređe preko rulne staze „A“. Šta je tačno?', 'A vehicle needs to cross TWY “A”. What is correct?'),
     [tx('Potrebno je odobrenje KL', 'ATC clearance is required'), tx('Dovoljno je odobrenje OC', 'OC clearance is enough'), tx('Dovoljno je upaliti rotaciono svjetlo', 'Turning on the beacon is enough'), tx('Dozvoljeno je ako nema aviona na vidiku', 'Allowed if no aircraft is in sight')],
@@ -397,5 +398,5 @@ const daily: BankQuestion[] = DAILY_SCENARIOS.map((d) => ({
 }));
 
 export const QUESTION_BANK: BankQuestion[] = [
-  ...HAND, ...adj, ...gaps, ...table, ...road, ...nb, ...gaRules, ...spans, ...legacy, ...daily, ...STORM_QUESTIONS, ...FOD_QUESTIONS, ...REFUEL_QUESTIONS, ...STAIRS_QUESTIONS, ...DRIVER_QUESTIONS, ...HANDOVER_QUESTIONS,
+  ...HAND, ...adj, ...gaps, ...table, ...road, ...nb, ...gaRules, ...spans, ...legacy, ...daily, ...STORM_QUESTIONS, ...FOD_QUESTIONS, ...REFUEL_QUESTIONS, ...STAIRS_QUESTIONS, ...DRIVER_QUESTIONS, ...HANDOVER_QUESTIONS, ...VEHICLE_QUESTIONS,
 ];

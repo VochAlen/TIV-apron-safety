@@ -27,6 +27,8 @@ npm run check:frazeologija   # poredi poruke sa članom 10 Sporazuma
 | FOD obilazak: predmeti, savjeti i pitanja | `src/data/fod.ts` |
 | Točenje goriva i stepenice: pravila i pitanja | `src/data/turnaround.ts` |
 | Vožnja stepenica (razmak, wingman) | `src/components/game/StairsMission.tsx` |
+| Ograničenja brzine, prednost prolaza i vuča | `src/data/vehicles.ts` |
+| Pravila i brojke na početnoj stranici | `src/components/KeyRules.tsx` |
 | Vozači: ADP provjera i pitanja | `src/data/driver.ts` |
 | Primopredaja smjene: događaji, polja i pitanja | `src/data/handover.ts` |
 | Ocjenjivanje izgovorene poruke | `src/utils/radioCheck.ts` |

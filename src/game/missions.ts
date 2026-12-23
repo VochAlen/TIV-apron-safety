@@ -1,3 +1,4 @@
+import { speedRounds } from '../data/vehicles';
 import type { SceneObstacle, SceneRoadVehicle, VehicleKind } from '../components/TivatAirport3D';
 import {
   DEFLECTOR_STANDS,
@@ -570,6 +571,7 @@ export const MISSION_BUILDERS: Record<string, () => Round[]> = {
   refuel: () => shuffle(REFUEL_QUESTIONS).slice(0, 6).map((b) => bankRound(b, tx('Točenje goriva', 'Refuelling'))),
   stairs: stairsQuestions,
   handover: () => extra('handover', 5, tx('Primopredaja smjene', 'Shift handover')),
+  vehicles: () => [...speedRounds(), ...extra('vehicles', 7, tx('Pravila kretanja i vuče', 'Movement and towing rules'), ['ve_speed'])],
   driver: () => [...permitRounds(), ...extra('driver', 6, tx('Pravila za vozače', 'Rules for drivers'))],
   shift,
 };

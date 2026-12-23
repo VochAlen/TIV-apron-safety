@@ -34,6 +34,7 @@ import { QuizView } from './components/QuizView';
 import { RadioView } from './components/RadioView';
 import { TivatAirport3D } from './components/TivatAirport3D';
 import { getDailyScenario, getLocalDateKey, getScenarioCopy, getYesterdayKey } from './data/dailyScenarios';
+import { KeyRules, SpeedSigns } from './components/KeyRules';
 import { MISSIONS, PROCEDURE_META } from './data/procedureData';
 import { ROLES } from './game/types';
 import { apronAudio } from './utils/audio';
@@ -414,6 +415,8 @@ export default function App() {
               </div>
             </section>
 
+            <SpeedSigns language={lang} />
+
             {/* Field guide: one tap from the landing page */}
             <section className="border-b border-[#FDE68A] bg-[#FFFBEB]">
               <button
@@ -493,6 +496,8 @@ export default function App() {
               </button>
             </section>
 
+            <KeyRules language={lang} />
+
             {/* Quick Live 3D Weather & Parking Angle Control Strip */}
             <section className="border-b border-[#E2E8F0] bg-[#F8FAFC]">
               <div className="mx-auto flex max-w-7xl flex-col gap-2.5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
@@ -550,42 +555,6 @@ export default function App() {
                       );
                     })}
                   </div>
-                </div>
-              </div>
-            </section>
-
-            {/* Full-Width Quantitative Key Rules Strip */}
-            <section className="border-b border-[#E2E8F0] bg-white">
-              <div className="mx-auto grid max-w-7xl grid-cols-2 divide-x divide-y divide-[#F1F5F9] sm:grid-cols-3 lg:grid-cols-6 lg:divide-y-0">
-                <div className="p-4 sm:p-5">
-                  <div className="font-mono-num text-2xl font-bold text-[#0B3B60]">
-                    {lang === 'en' ? '4.5 m' : '4,5 m'}
-                  </div>
-                  <div className="mt-0.5 text-xs text-[#475569]">{t.kpi.sepLabel}</div>
-                </div>
-                <div className="p-4 sm:p-5">
-                  <div className="font-mono-num text-2xl font-bold text-[#0B3B60]">33–36 m</div>
-                  <div className="mt-0.5 text-xs text-[#475569]">{t.kpi.marshalLabel}</div>
-                </div>
-                <div className="p-4 sm:p-5">
-                  <div className="font-mono-num text-2xl font-bold text-[#0B3B60]">
-                    {lang === 'en' ? 'Std 1–3' : 'Poz. 1–3'}
-                  </div>
-                  <div className="mt-0.5 text-xs text-[#475569]">{t.kpi.arrivalLabel}</div>
-                </div>
-                <div className="p-4 sm:p-5">
-                  <div className="font-mono-num text-2xl font-bold text-[#0B3B60]">&lt; 20 m</div>
-                  <div className="mt-0.5 text-xs text-[#475569]">{t.kpi.gaLabel}</div>
-                </div>
-                <div className="p-4 sm:p-5">
-                  <div className="font-mono-num text-2xl font-bold text-[#C2410C]">0–60 m</div>
-                  <div className="mt-0.5 text-xs text-[#475569]">{t.kpi.blastLabel}</div>
-                </div>
-                <div className="p-4 sm:p-5">
-                  <div className="font-mono-num text-2xl font-bold text-[#B91C1C]">
-                    {lang === 'en' ? 'Stand 7' : 'Poz. 7'}
-                  </div>
-                  <div className="mt-0.5 text-xs text-[#475569]">{t.kpi.engineTestLabel}</div>
                 </div>
               </div>
             </section>

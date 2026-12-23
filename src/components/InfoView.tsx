@@ -2,14 +2,21 @@ import React from 'react';
 import {
   Box,
   Compass,
-  FileText,
+  GraduationCap,
   Layers,
   ShieldCheck,
   Smartphone,
   Volume2,
-  Wind,
+  BookOpen,
+  CloudLightning,
+  Mic,
+  ScanSearch,
+  Users,
 } from 'lucide-react';
 import type { AppLang } from '../utils/progressStore';
+import { MISSIONS } from '../data/procedureData';
+import { QUESTION_BANK } from '../game/bank';
+import { ROLES } from '../game/types';
 
 interface InfoViewProps {
   language: AppLang;
@@ -155,7 +162,7 @@ export const InfoView: React.FC<InfoViewProps> = ({ language }) => {
     },
     {
       name: 'Three.js',
-      desc: isEn ? 'Real-time 3D WebGL apron scene' : '3D WebGL scena platforme Tivat',
+      desc: isEn ? 'Real-time 3D WebGL apron scene' : '3D scena platforme',
       icon: ({ className }: { className?: string }) => (
         <Box className={`${className ?? 'h-6 w-6'} text-[#0B3B60]`} />
       ),
@@ -169,7 +176,7 @@ export const InfoView: React.FC<InfoViewProps> = ({ language }) => {
     },
     {
       name: 'Web Speech API',
-      desc: isEn ? 'Browser voice reading (SR / EN)' : 'Čitanje naglas u pretraživaču',
+      desc: isEn ? 'Reading aloud and microphone' : 'Čitanje naglas i mikrofon',
       icon: ({ className }: { className?: string }) => (
         <Volume2 className={`${className ?? 'h-6 w-6'} text-[#0B3B60]`} />
       ),
@@ -185,7 +192,7 @@ export const InfoView: React.FC<InfoViewProps> = ({ language }) => {
     },
     {
       name: 'Local Storage',
-      desc: isEn ? 'On-device scores, zero tracking' : 'Lokalni rezultati, bez praćenja',
+      desc: isEn ? 'Scores stay on the device' : 'Rezultati ostaju na uređaju',
       icon: ({ className }: { className?: string }) => (
         <ShieldCheck className={`${className ?? 'h-6 w-6'} text-[#0B3B60]`} />
       ),
@@ -193,47 +200,69 @@ export const InfoView: React.FC<InfoViewProps> = ({ language }) => {
     },
   ];
 
-  const sources = [
+  const L = (cg: string, en: string) => (isEn ? en : cg);
+
+  const sourceGroups: { title: string; items: { code: string; title: string }[] }[] = [
     {
-      code: 'PRO.',
-      date: '03SEP26 · Izd. 01 / Rev. 00',
-      title: isEn
-        ? 'Procedure for Safe Aircraft Taxiing on the Apron of Tivat Airport'
-        : 'Procedura o sigurnom voženju vazduhoplova na platformi Aerodroma Tivat',
+      title: L('Procedure i dokumenta aerodroma', 'Airport procedures and documents'),
+      items: [
+        { code: 'PRO. · 03SEP26 · 01/00', title: L('Procedura o sigurnom voženju vazduhoplova na platformi Aerodroma Tivat', 'Procedure for Safe Aircraft Taxiing on the Apron of Tivat Airport') },
+        { code: 'PRO. · 03SEP26 · 01/00', title: L('Procedura o pravilima kretanja vozila i vuči vazduhoplova na Aerodromu Tivat', 'Procedure for Vehicle Movement and Aircraft Towing at Tivat Airport') },
+        { code: 'PRO.03.07 · 28SEP26 · 01/00', title: L('Procedura za zaštitu od izduvnog mlaza motora i testiranje motora', 'Jet Blast Protection and Aircraft Engine Run-Up Procedure') },
+        { code: L('Izdanje 01 · Prilog A87', 'Edition 01 · Annex A87'), title: L('Uputstvo za izdavanje ADP dokumenata i Izjava zaposlenog', 'Instruction for Issuing ADPs and the Employee Statement') },
+        { code: L('Verzija 1.0', 'Version 1.0'), title: L('Obrazac za primopredaju aktivnosti', 'Shift Handover Form') },
+      ],
     },
     {
-      code: 'PRO.03.07',
-      date: '28SEP26 · Izd. 01 / Rev. 00',
-      title: isEn
-        ? 'Jet Blast Protection and Aircraft Engine Run-Up Procedure'
-        : 'Procedura za zaštitu od izduvnog mlaza motora i testiranje motora',
+      title: L('Kontrola letenja i karta', 'Air traffic control and chart'),
+      items: [
+        { code: 'SMATSA v4.0 · 26.12.2024.', title: L('Sporazum o koordinaciji između Aerodroma Tivat i SMATSA (AKL Tivat)', 'Coordination Agreement between Tivat Airport and SMATSA (Tivat ATC)') },
+        { code: 'AD 2 LYTV 02.1-1 · 30 OCT 25', title: L('AIP Srbija / Crna Gora: karta parkiranja vazduhoplova – ICAO', 'AIP Serbia / Montenegro: Aircraft Parking / Docking Chart – ICAO') },
+      ],
     },
     {
-      code: 'AD 2 LYTV 02.1-1',
-      date: '30 OCT 25 · AIRAC AMDT 5/25',
-      title: isEn
-        ? 'AIP Serbia / Montenegro (SMATSA) — Aircraft Parking / Docking Chart – ICAO'
-        : 'AIP Srbija / Crna Gora (SMATSA) — Karta parkiranja vazduhoplova – ICAO',
+      title: L('Propisi', 'Regulations'),
+      items: [
+        { code: 'ADR.OPS', title: L('Zahtjevi za rad aerodroma: primopredaja dužnosti, FOD, kretanje vozila, vremenske prilike i gorivo', 'Aerodrome operations requirements: handover of duties, FOD, vehicle movement, weather and fuel') },
+        { code: L('EASA GH.OPS · od 27. 3. 2028.', 'EASA GH.OPS · from 27 March 2028'), title: L('Buduća pravila za zemaljsko opsluživanje, u aplikaciji označena datumom primjene', 'Upcoming ground handling rules, marked in the app with their date of application') },
+      ],
     },
     {
-      code: 'SMATSA v4.0',
-      date: '26.12.2024. · U upotrebi',
-      title: isEn
-        ? 'Coordination Agreement between Tivat Airport and SMATSA (Tivat ATC)'
-        : 'Sporazum o koordinaciji između Aerodroma Tivat i SMATSA (AKL Tivat)',
+      title: L('Samo za vježbu, ne ulazi u ispit', 'For practice only, not in the exam'),
+      items: [
+        { code: L('Nacrti · 26. 6. 2026.', 'Drafts · 26 June 2026'), title: L('Procedure za odobrenje i za pratnju vozila', 'Procedures for vehicle approval and vehicle escort') },
+        { code: L('Dobra praksa', 'Good practice'), title: L('Preporuke struke, uvijek označene kao dobra praksa', 'Industry recommendations, always marked as good practice') },
+      ],
     },
+  ];
+
+  const features = [
+    { icon: Compass, title: L('3D misije', '3D missions'), text: L('Voženje i navođenje aviona, izduvni mlaz, točenje goriva, stepenice, vozači i ADP, brzina i vuča, grmljavina, FOD i primopredaja smjene.', 'Aircraft taxiing and marshalling, jet blast, refuelling, stairs, drivers and the ADP, speed and towing, thunderstorms, FOD and shift handover.') },
+    { icon: GraduationCap, title: L('Vježba i ispit po ulozi', 'Practice and exam by role'), text: L('Pitanja se biraju prema poslu koji radiš. Uz odgovor piše objašnjenje i dokument iz kojeg je pravilo.', 'Questions are chosen for the job you do. Each answer comes with an explanation and the document the rule is from.') },
+    { icon: Mic, title: L('Razgovor sa tornjem', 'Talking to the tower'), text: L('Frazeologija iz Sporazuma sa SMATSA, od riječi do riječi. Poruku izgovoriš u mikrofon i dobiješ ocjenu.', 'Phraseology taken word for word from the SMATSA Agreement. Say the call into the microphone and get it scored.') },
+    { icon: ScanSearch, title: L('Dnevni FOD obilazak', 'Daily FOD walk'), text: L('Jedan minut dnevno: nađi šta ne pripada na poziciji i odluči kome se prijavljuje.', 'One minute a day: find what does not belong on the stand and decide who to report it to.') },
+    { icon: CloudLightning, title: L('Pravila za grmljavinu', 'Thunderstorm rules'), text: L('Uvijek dostupna iz crvene trake na vrhu, sa vezom ka karti munja uživo.', 'Always available from the red bar at the top, with a link to a live lightning map.') },
+    { icon: BookOpen, title: L('Priručnik i brzi vodič', 'Handbook and quick guide'), text: L('Zone, brzine, tabele izduvnog mlaza, znakovi signaliste i postupak korak po korak na terenu.', 'Zones, speeds, jet blast tables, marshalling signals and step-by-step procedures for use in the field.') },
+  ];
+
+  const adapt = [
+    { title: L('Platforma i oznake', 'Apron and markings'), text: L('Pozicije, linije, saobraćajnice i objekti prema karti tog aerodroma.', 'Stands, lines, roads and buildings from that airport’s chart.') },
+    { title: L('Procedure i brojevi', 'Procedures and figures'), text: L('Odobrenja, ograničenja brzine, razmaci, zone izduvnog mlaza i obrasci.', 'Clearances, speed limits, separations, jet blast zones and forms.') },
+    { title: L('Radio-komunikacija', 'Radio communication'), text: L('Frazeologija, kanali i sporazum sa lokalnom kontrolom letenja.', 'Phraseology, channels and the agreement with local air traffic control.') },
+    { title: L('Uloge i pitanja', 'Roles and questions'), text: L('Radna mjesta, misije i ispit prema organizaciji tog aerodroma.', 'Job roles, missions and exam to match that airport’s organisation.') },
+    { title: L('Jezik i izgled', 'Language and look'), text: L('Drugi jezici, naziv i boje aerodroma.', 'Other languages, and the airport’s name and colours.') },
   ];
 
   const highlights = [
     {
       icon: Compass,
-      value: '14',
-      label: isEn ? '3D scenes & modes' : '3D scena i misija',
+      value: String(MISSIONS.length),
+      label: isEn ? 'Missions' : 'Misija',
     },
     {
-      icon: Wind,
-      value: '4',
-      label: isEn ? 'Weather presets' : 'Vremenska uslova',
+      icon: GraduationCap,
+      value: String(QUESTION_BANK.length),
+      label: isEn ? 'Questions with sources' : 'Pitanja sa izvorom',
     },
     {
       icon: Layers,
@@ -241,9 +270,9 @@ export const InfoView: React.FC<InfoViewProps> = ({ language }) => {
       label: isEn ? 'Languages (CG / EN)' : 'Jezika (CG / EN)',
     },
     {
-      icon: FileText,
-      value: '4',
-      label: isEn ? 'Official source docs' : 'Izvorna dokumenta',
+      icon: Users,
+      value: String(ROLES.length),
+      label: isEn ? 'Apron roles' : 'Uloga na platformi',
     },
   ];
 
@@ -325,6 +354,44 @@ export const InfoView: React.FC<InfoViewProps> = ({ language }) => {
             );
           })}
         </div>
+      </section>
+
+      {/* What the app contains */}
+      <section className="mt-8">
+        <h2 className="font-display text-2xl font-bold text-[#0E2439] sm:text-3xl">{L('Šta aplikacija sadrži', 'What the app contains')}</h2>
+        <ul className="mt-4 grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
+          {features.map(({ icon: Icon, title, text }) => (
+            <li key={title} className="flex items-start gap-3">
+              <Icon className="mt-0.5 h-5 w-5 shrink-0 text-[#0B3B60]" />
+              <div>
+                <h3 className="text-sm font-bold text-[#0E2439]">{title}</h3>
+                <p className="mt-0.5 text-sm leading-relaxed text-[#475569]">{text}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* Adaptable to other airports */}
+      <section data-adapt className="mt-8 rounded-2xl bg-[#0B3B60] p-5 text-white sm:p-7">
+        <h2 className="font-display text-2xl font-bold sm:text-3xl">{L('Prilagodljiva svakom aerodromu', 'Adaptable to any airport')}</h2>
+        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#E2E8F0]">
+          {L(
+            'Ova verzija je urađena za Aerodrom Tivat. Ista aplikacija može se prilagoditi bilo kom aerodromu i njegovim procedurama, jer su pravila, pitanja i brojevi odvojeni od same igre.',
+            'This version was made for Tivat Airport. The same app can be adapted to any airport and its procedures, because the rules, questions and figures are kept separate from the game itself.',
+          )}
+        </p>
+        <dl className="mt-5 grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+          {adapt.map((a) => (
+            <div key={a.title} className="border-t border-white/20 pt-3">
+              <dt className="text-sm font-bold text-[#F5B400]">{a.title}</dt>
+              <dd className="mt-0.5 text-sm leading-relaxed text-[#E2E8F0]">{a.text}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-5 text-xs leading-relaxed text-[#CBD5E1]">
+          {L('Za prilagođavanje su potrebni karta platforme, važeće procedure i osoba na aerodromu koja potvrđuje sadržaj.', 'Adapting it takes an apron chart, the procedures in force and someone at the airport to confirm the content.')}
+        </p>
       </section>
 
       {/* Core Tech Stack Showcase (TypeScript, Vite, GitHub, Vercel) */}
@@ -409,36 +476,35 @@ export const InfoView: React.FC<InfoViewProps> = ({ language }) => {
           <h3 className="font-display text-xl font-bold text-[#0E2439]">
             {isEn ? 'Referenced Source Documents' : 'Referentna dokumentacija'}
           </h3>
-          <div className="mt-3 divide-y divide-[#F1F5F9]">
-            {sources.map((src) => (
-              <div key={src.code} className="py-3 first:pt-1 last:pb-1">
-                <div className="flex flex-wrap items-center gap-x-2 text-xs text-[#475569]">
-                  <span className="font-mono-num font-bold text-[#0B3B60]">
-                    {src.code}
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <span>{src.date}</span>
-                </div>
-                <p className="mt-1 text-sm text-[#0E2439]">{src.title}</p>
-              </div>
-            ))}
-          </div>
+          {sourceGroups.map((g) => (
+            <div key={g.title} className="mt-4">
+              <h4 className="text-xs font-semibold text-[#475569]">{g.title}</h4>
+              <ul className="mt-1 divide-y divide-[#F1F5F9]">
+                {g.items.map((src) => (
+                  <li key={src.title} className="py-2">
+                    <p className="text-sm text-[#0E2439]">{src.title}</p>
+                    <p className="mt-0.5 text-xs font-semibold text-[#0B3B60]">{src.code}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
 
-        <div className="flex flex-col justify-between rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-5 lg:col-span-5">
+        <div className="self-start rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-5 lg:col-span-5">
           <div>
             <h3 className="font-display text-xl font-bold text-[#0E2439]">
               {isEn ? 'Privacy & Training Notice' : 'Privatnost i napomena'}
             </h3>
             <p className="mt-2 text-sm leading-relaxed text-[#334155]">
               {isEn
-                ? 'All mission scores, quiz results, weather settings, parking modes, and language preferences stay exclusively inside your browser’s local storage. No personal data is sent to external servers.'
-                : 'Svi rezultati misija, kviza, izbor vremenskih uslova, režim parkiranja i jezik čuvaju se isključivo lokalno u vašem pretraživaču. Nikakvi lični podaci ne šalju se na spoljne servere.'}
+                ? 'Your scores, role and settings stay only in this browser and the airport does not receive them. When you practise with the microphone, the browser may send the audio to its speech recognition service (Chrome sends it to Google). The app does not store the recording.'
+                : 'Rezultati, uloga i podešavanja čuvaju se samo u ovom pretraživaču i aerodrom ih ne dobija. Kada vježbaš sa mikrofonom, pretraživač može poslati zvuk svojoj službi za prepoznavanje govora (Chrome ga šalje Google-u). Aplikacija snimak ne čuva.'}
             </p>
             <p className="mt-3 text-xs leading-relaxed text-[#475569]">
               {isEn
                 ? 'This interactive simulator is intended for educational training and briefing support. On the active apron, always follow current approved airport procedures, AIP publications, and live ATC / Operations Center instructions.'
-                : 'Ova interaktivna simulacija služi za obuku i pripremu osoblja. Tokom rada na aktivnoj platformi uvijek postupajte prema važećim zvaničnim procedurama, AIP objavama i živim instrukcijama AKL Tivat i Operativnog centra.'}
+                : 'Ova interaktivna simulacija služi za obuku i pripremu osoblja. Na platformi uvijek postupaj prema važećim procedurama, AIP objavama i uputstvima AKL Tivat i Operativnog centra.'}
             </p>
           </div>
           <div className="mt-5 border-t border-[#E2E8F0] pt-3 text-xs text-[#64748B]">

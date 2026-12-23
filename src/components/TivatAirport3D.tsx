@@ -88,6 +88,7 @@ export type SceneMode =
   | 'refuel'
   | 'stairs'
   | 'driver'
+  | 'vehicles'
   | 'handover'
   | 'shift'
   | 'free_drive';
@@ -1151,9 +1152,9 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
 
       // Reset mode-specific visibility before applying active mode rules
       Object.entries(zoneOverlays).forEach(([zid, m]) => {
-        // The driver mission shows only where the colleague wants to go
-        m.visible = s.mode === 'zones' || (s.mode === 'driver' && s.activeZoneId === zid);
-        if (s.mode === 'driver') {
+        // The driver missions show only the surface in question
+        m.visible = s.mode === 'zones' || ((s.mode === 'driver' || s.mode === 'vehicles') && s.activeZoneId === zid);
+        if (s.mode === 'driver' || s.mode === 'vehicles') {
           const mat = m.material as THREE.MeshBasicMaterial;
           mat.color.set(0x38bdf8);
           mat.opacity = 0.5 + Math.sin(elapsed * 4) * 0.14;
@@ -1887,7 +1888,7 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
         } else if (s.mode === 'passenger_blast') {
           _camGoal.set((s.paxTerminal ?? 'T1') === 'T2' ? -24 : 10, 40, 44);
           _targetPos.set((s.paxTerminal ?? 'T1') === 'T2' ? -22 : 12, 0, -14);
-        } else if (s.mode === 'zones' || s.mode === 'driver') {
+        } else if (s.mode === 'zones' || s.mode === 'driver' || s.mode === 'vehicles') {
           _camGoal.set(0, 68, 72);
           _targetPos.set(0, 0, 8);
         } else {

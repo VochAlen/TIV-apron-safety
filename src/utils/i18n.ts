@@ -18,14 +18,6 @@ export interface UiDictionary {
     ctaGame: string;
     ctaGuide: string;
   };
-  kpi: {
-    sepLabel: string;
-    marshalLabel: string;
-    arrivalLabel: string;
-    gaLabel: string;
-    blastLabel: string;
-    engineTestLabel: string;
-  };
   home: {
     chooseMission: string;
     completedOf: (done: number, total: number) => string;
@@ -145,14 +137,6 @@ export const UI_TEXT: Record<AppLang, UiDictionary> = {
         '3D obuka za sve koji rade oko aviona: kretanje aviona i vozila, izduvni mlaz, točenje goriva, stepenice, FOD, grmljavina, radio-komunikacija i primopredaja smjene.',
       ctaGame: 'Započni 3D igru',
       ctaGuide: 'Priručnik',
-    },
-    kpi: {
-      sepLabel: 'Sigurnosno razdvajanje (Cat C)',
-      marshalLabel: 'Obavezan parker-signalista',
-      arrivalLabel: 'Slobodna cesta u dolasku',
-      gaLabel: 'GA sopstveni pogon (G1–G6)',
-      blastLabel: 'Jet Blast High Risk (Cat C)',
-      engineTestLabel: 'Jedino mjesto za test motora',
     },
     home: {
       chooseMission: 'Izaberi misiju',
@@ -295,14 +279,6 @@ export const UI_TEXT: Record<AppLang, UiDictionary> = {
         '3D training for everyone who works around aircraft: aircraft and vehicle movement, jet blast, refuelling, stairs, FOD, thunderstorms, radio communication and shift handover.',
       ctaGame: 'Start 3D Game',
       ctaGuide: 'Handbook',
-    },
-    kpi: {
-      sepLabel: 'Safety clearance (Cat C)',
-      marshalLabel: 'Mandatory wing-walker',
-      arrivalLabel: 'Clear service road on arrival',
-      gaLabel: 'GA self-power (G1–G6)',
-      blastLabel: 'Jet Blast High Risk (Cat C)',
-      engineTestLabel: 'Only stand for engine run-up',
     },
     home: {
       chooseMission: 'Select a mission',
@@ -519,6 +495,11 @@ const MISSION_EN: Record<string, { title: string; subtitle: string; badgeText: s
     title: 'Airside Driver',
     subtitle: 'The ADP, its categories and driver duties',
     badgeText: 'ADP · CAT 1 and 2',
+  },
+  vehicles: {
+    title: 'Speed, Priority and Towing',
+    subtitle: 'How fast, who gives way and who clears it',
+    badgeText: '5–60 km/h',
   },
   handover: {
     title: 'Shift Handover',

@@ -44,7 +44,7 @@ const ZONES_EN: Record<string, Pick<ZoneItem, 'name' | 'shortLabel' | 'authority
     name: 'Aircraft Stand Taxilane',
     shortLabel: 'Stand taxilane',
     authorityLabel: 'OC clearance required',
-    description: 'Apron taxilane reserved exclusively for aircraft accessing main and GA parking stands.',
+    description: 'Apron taxilane reserved for aircraft accessing the stands. Vehicles need OC clearance on the main apron but not on the GA apron.',
     owner: 'AD Tivat',
   },
   twy_ab: {
@@ -193,7 +193,7 @@ const GUIDE_SECTIONS_EN: Record<string, Pick<GuideSection, 'title' | 'summary' |
     summary: 'Three authority levels: no clearance (green), OC clearance (amber), and ATC Tower clearance (orange).',
     details: [
       'Service road & parking stands — AD Tivat, no clearance required.',
-      'Aircraft stand taxilane (main & GA aprons) — AD Tivat, OC clearance required.',
+      'Main apron stand taxilane — AD Tivat, vehicles need OC clearance. On the GA apron no clearance is needed.',
       'Taxiways “A” & “B” and Runway 14/32 — Tivat ATC, Tower clearance required (118.000 MHz).',
     ],
   },

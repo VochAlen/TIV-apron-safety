@@ -15,27 +15,27 @@ export const ROLES: { id: RoleId; label: Txt; missions: string[] }[] = [
   {
     id: 'vozac',
     label: tx('Vozač vozila', 'Vehicle driver'),
-    missions: ['fod', 'storm', 'handover', 'driver', 'refuel', 'stairs', 'zones', 'arrival_road', 'jet_blast', 'hs1_hotspot', 'free_drive', 'shift'],
+    missions: ['fod', 'storm', 'handover', 'driver', 'vehicles', 'refuel', 'stairs', 'zones', 'arrival_road', 'jet_blast', 'hs1_hotspot', 'free_drive', 'shift'],
   },
   {
     id: 'parker',
     label: tx('Parker-signalista', 'Marshaller'),
-    missions: ['fod', 'storm', 'handover', 'driver', 'stairs', 'marshalling', 'priorities', 'departure_obstacle', 'passenger_blast', 'toga_blast', 'shift'],
+    missions: ['fod', 'storm', 'handover', 'driver', 'vehicles', 'stairs', 'marshalling', 'priorities', 'departure_obstacle', 'passenger_blast', 'toga_blast', 'shift'],
   },
   {
     id: 'followme',
     label: tx('FOLLOW ME', 'FOLLOW ME'),
-    missions: ['fod', 'storm', 'handover', 'driver', 'zones', 'departure_obstacle', 'priorities', 'hs1_hotspot', 'passenger_blast', 'free_drive', 'shift'],
+    missions: ['fod', 'storm', 'handover', 'driver', 'vehicles', 'zones', 'departure_obstacle', 'priorities', 'hs1_hotspot', 'passenger_blast', 'free_drive', 'shift'],
   },
   {
     id: 'dispecer',
     label: tx('Dispečer saobraćaja', 'Traffic dispatcher'),
-    missions: ['fod', 'storm', 'handover', 'refuel', 'ga_combined', 'ga_dispatch', 'engine_test', 'jet_blast', 'shift'],
+    missions: ['fod', 'storm', 'handover', 'vehicles', 'refuel', 'ga_combined', 'ga_dispatch', 'engine_test', 'jet_blast', 'shift'],
   },
   {
     id: 'kontrolor',
     label: tx('Kontrolor opsluživanja', 'Turnaround coordinator'),
-    missions: ['fod', 'storm', 'handover', 'driver', 'refuel', 'stairs', 'arrival_road', 'jet_blast', 'passenger_blast', 'ga_dispatch', 'shift'],
+    missions: ['fod', 'storm', 'handover', 'driver', 'vehicles', 'refuel', 'stairs', 'arrival_road', 'jet_blast', 'passenger_blast', 'ga_dispatch', 'shift'],
   },
   {
     id: 'stjuardesa',

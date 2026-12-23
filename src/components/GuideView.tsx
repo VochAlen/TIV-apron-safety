@@ -20,6 +20,7 @@ import {
   getStakeholders,
   getZones,
 } from '../data/procedureDataEn';
+import { SPEED_TABLE, VEHICLE_REF } from '../data/vehicles';
 import { getSmatsaGuideSections, SMATSA_META } from '../data/smatsaAgreement';
 import { UI_TEXT } from '../utils/i18n';
 import type { AppLang } from '../utils/progressStore';
@@ -259,6 +260,27 @@ export const GuideView: React.FC<GuideViewProps> = ({ language }) => {
               </div>
             </div>
           </div>
+        </section>
+      )}
+
+      {/* Speed limits for vehicles */}
+      {(filter === 'sve' || filter === 'zone') && !query && (
+        <section className="mt-6" data-speed-table>
+          <h2 className="font-display text-2xl font-bold text-[#0E2439]">{isEn ? 'Speed limits' : 'Ograničenja brzine'}</h2>
+          <dl className="mt-3 divide-y divide-[#E2E8F0] rounded-2xl border border-[#E2E8F0] bg-white px-4">
+            {SPEED_TABLE.map((s) => (
+              <div key={s.place.cg} className="flex items-center justify-between gap-4 py-3">
+                <dt className="text-sm text-[#334155]">{isEn ? s.place.en : s.place.cg}</dt>
+                <dd className="font-mono-num shrink-0 text-lg font-bold text-[#0B3B60]">{s.kmh} km/h</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-2 text-xs text-[#475569]">
+            {isEn
+              ? 'The limits do not apply to emergency services going to an aircraft in distress. On the runway up to 80 km/h only in special cases, such as when ATC asks you to vacate quickly.'
+              : 'Ograničenja ne važe za hitne službe koje idu ka avionu u nevolji. Na PSS do 80 km/h samo u posebnim slučajevima, npr. kada KL traži da brzo napustiš stazu.'}{' '}
+            ({VEHICLE_REF('5.3')})
+          </p>
         </section>
       )}
 
