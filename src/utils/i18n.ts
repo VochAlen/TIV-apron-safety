@@ -22,7 +22,6 @@ export interface UiDictionary {
     chooseMission: string;
     completedOf: (done: number, total: number) => string;
     pointsSuffix: string;
-    launchMission: string;
     purposeTitle: string;
     purposeBody: string;
   };
@@ -142,7 +141,6 @@ export const UI_TEXT: Record<AppLang, UiDictionary> = {
       chooseMission: 'Izaberi misiju',
       completedOf: (done, total) => `Završeno ${done}/${total}`,
       pointsSuffix: 'bod.',
-      launchMission: 'Pokreni →',
       purposeTitle: 'Kome je namijenjeno',
       purposeBody:
         'Platforma Aerodroma Tivat je mala, a ljeti veoma prometna. Avioni, vozila, putnici i osoblje rade blizu jedni drugih, pa svako mora da zna svoja pravila i pravila drugih. Aplikacija ih objedinjuje iz procedura aerodroma, propisa ADR.OPS, karte platforme i dobre prakse. Uz svako pitanje piše odakle je pravilo. Namijenjena je osoblju Aerodroma Crne Gore (Operativni centar, Prihvat i otprema, Vatrogasno-spasilačka služba, Bezbjednost, Tehnička služba), kao i Jugopetrolu, keteringu, Tehničkoj službi Air Montenegro, JAT Tehnici i ostalim firmama koje rade na platformi.',
@@ -284,7 +282,6 @@ export const UI_TEXT: Record<AppLang, UiDictionary> = {
       chooseMission: 'Select a mission',
       completedOf: (done, total) => `Completed ${done}/${total}`,
       pointsSuffix: 'pts',
-      launchMission: 'Launch →',
       purposeTitle: 'Who it is for',
       purposeBody:
         'Tivat Airport’s apron is small and very busy in summer. Aircraft, vehicles, passengers and staff work close together, so everyone must know their own rules and those of others. This app brings them together from airport procedures, ADR.OPS regulations, the apron chart and good practice. Every question shows where its rule comes from. It is intended for Airports of Montenegro staff (Operations Center, Ground Handling, Fire & Rescue, Security, Technical) as well as Jugopetrol, catering, Air Montenegro Technical, JAT Tehnika and other companies working on the apron.',

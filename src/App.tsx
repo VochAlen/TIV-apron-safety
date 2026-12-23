@@ -18,7 +18,9 @@ import {
   Plane,
   Play,
   Radio,
+  Settings2,
   Sun,
+  X,
 } from 'lucide-react';
 import { GameView } from './components/GameView';
 import { GuideView } from './components/GuideView';
@@ -29,17 +31,16 @@ import { NotificationSettingsModal } from './components/NotificationSettingsModa
 import { NotificationToastHost } from './components/NotificationToastHost';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { QuickGuideSheet } from './components/QuickGuideSheet';
-import { RolePicker } from './components/QuizRunner';
+import { MissionPicker } from './components/MissionPicker';
 import { QuizView } from './components/QuizView';
 import { RadioView } from './components/RadioView';
 import { TivatAirport3D } from './components/TivatAirport3D';
 import { getDailyScenario, getLocalDateKey, getScenarioCopy, getYesterdayKey } from './data/dailyScenarios';
 import { KeyRules, SpeedSigns } from './components/KeyRules';
-import { MISSIONS, PROCEDURE_META } from './data/procedureData';
-import { ROLES } from './game/types';
+import { PROCEDURE_META } from './data/procedureData';
 import { apronAudio } from './utils/audio';
 import { StormBar, StormSheet } from './components/StormAlert';
-import { getMissionCopy, UI_TEXT } from './utils/i18n';
+import { UI_TEXT } from './utils/i18n';
 import {
   loadNotificationPrefs,
   type NotificationPrefs,
@@ -81,7 +82,7 @@ export default function App() {
   const [stormOpen, setStormOpen] = useState(false);
   const closeStorm = useCallback(() => setStormOpen(false), []);
   const [guideOpen, setGuideOpen] = useState(false);
-  const roleMissions = ROLES.find((r) => r.id === progress.role)?.missions ?? null;
+  const [viewOpen, setViewOpen] = useState(false);
 
   const lang = progress.language;
   const t = UI_TEXT[lang];
@@ -256,7 +257,6 @@ export default function App() {
 
   const fodToday = progress.fodWalks.includes(todayKey);
   const fodMonth = progress.fodWalks.filter((d) => d.slice(0, 7) === todayKey.slice(0, 7)).length;
-  const completedCount = Object.keys(progress.completedMissions).length;
 
   return (
     <div className="flex min-h-dvh flex-col bg-[#F4F7FA] text-[#0E2439]">
@@ -381,6 +381,84 @@ export default function App() {
               {/* Measured gradient scrim for WCAG AA contrast on crisp white text */}
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B2338]/90 via-[#0B2338]/40 to-transparent" />
 
+              {/* View settings change only the 3D picture, so they stay with it */}
+              <div className="absolute top-3 right-3 z-20 flex flex-col items-end gap-2 sm:top-4 sm:right-6">
+                <button
+                  type="button"
+                  data-view-toggle
+                  aria-expanded={viewOpen}
+                  aria-controls="hero-view"
+                  onClick={() => {
+                    apronAudio.playClick();
+                    setViewOpen((v) => !v);
+                  }}
+                  className="flex min-h-[44px] items-center gap-2 rounded-xl bg-white px-3.5 text-xs font-semibold text-[#0E2439] shadow-md transition active:scale-[0.98]"
+                >
+                  {viewOpen ? <X className="h-4 w-4" /> : <Settings2 className="h-4 w-4" />}
+                  {viewOpen ? (lang === 'en' ? 'Close' : 'Zatvori') : lang === 'en' ? 'View' : 'Prikaz'}
+                </button>
+                {viewOpen && (
+                  <div id="hero-view" className="w-[calc(100vw-1.5rem)] max-w-[400px] space-y-3 rounded-2xl bg-white p-4 shadow-xl">
+                <div>
+                  <span className="shrink-0 text-xs font-semibold text-[#334155]">
+                    {t.weather.label}
+                  </span>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {WEATHER_OPTIONS.map((w) => {
+                      const Icon = w.icon;
+                      const active = progress.weatherMode === w.id;
+                      return (
+                        <button
+                          key={w.id}
+                          type="button"
+                          onClick={() => handleChangeWeather(w.id)}
+                          aria-pressed={active}
+                          className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold whitespace-nowrap transition active:scale-[0.97] ${
+                            active
+                              ? 'bg-[#0B3B60] text-white'
+                              : 'border border-[#CBD5E1] bg-white text-[#334155]'
+                          }`}
+                        >
+                          <Icon className="h-3.5 w-3.5 shrink-0" />
+                          <span>{t.weather.options[w.id]}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <span className="shrink-0 inline-flex items-center gap-1 text-xs font-semibold text-[#334155]">
+                    <Plane className="h-3.5 w-3.5 shrink-0" />
+                    {t.parking.label}
+                  </span>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {PARKING_MODES.map((pm) => {
+                      const active = progress.parkingMode === pm;
+                      return (
+                        <button
+                          key={pm}
+                          type="button"
+                          onClick={() => handleChangeParkingMode(pm)}
+                          aria-pressed={active}
+                          title={t.parking.shortHint[pm]}
+                          className={`min-h-[44px] shrink-0 rounded-xl px-3 text-xs font-semibold whitespace-nowrap transition active:scale-[0.97] ${
+                            active
+                              ? 'bg-[#0B3B60] text-white'
+                              : 'border border-[#CBD5E1] bg-white text-[#334155]'
+                          }`}
+                        >
+                          {t.parking.options[pm]}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+                    <p className="text-xs text-[#475569]">{lang === 'en' ? 'This changes only the 3D picture, not the actual weather.' : 'Mijenja samo 3D prikaz, ne pokazuje stvarno vrijeme.'}</p>
+                  </div>
+                )}
+              </div>
+
               <div className="relative z-10 mx-auto flex h-full max-w-7xl flex-col justify-end px-4 pb-6 sm:px-6 sm:pb-10">
                 <p className="text-xs font-medium text-[#E0F2FE]">
                   {PROCEDURE_META.operator}
@@ -443,6 +521,14 @@ export default function App() {
               </button>
             </section>
 
+            <MissionPicker
+              language={lang}
+              role={progress.role}
+              completed={progress.completedMissions}
+              onRole={(role) => setProgress((prev) => ({ ...prev, role }))}
+              onLaunch={handleLaunchMission}
+            />
+
             {/* Daily FOD walk */}
             <section className={`border-b ${fodToday ? 'border-[#BBF7D0] bg-[#F0FDF4]' : 'border-[#FED7AA] bg-[#FFF7ED]'}`}>
               <button
@@ -497,115 +583,6 @@ export default function App() {
             </section>
 
             <KeyRules language={lang} />
-
-            {/* Quick Live 3D Weather & Parking Angle Control Strip */}
-            <section className="border-b border-[#E2E8F0] bg-[#F8FAFC]">
-              <div className="mx-auto flex max-w-7xl flex-col gap-2.5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-                <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-                  <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-[#475569]">
-                    {t.weather.label}
-                  </span>
-                  <div className="flex items-center gap-1">
-                    {WEATHER_OPTIONS.map((w) => {
-                      const Icon = w.icon;
-                      const active = progress.weatherMode === w.id;
-                      return (
-                        <button
-                          key={w.id}
-                          type="button"
-                          onClick={() => handleChangeWeather(w.id)}
-                          aria-pressed={active}
-                          className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold whitespace-nowrap transition active:scale-[0.97] ${
-                            active
-                              ? 'bg-[#0B3B60] text-white'
-                              : 'border border-[#CBD5E1] bg-white text-[#334155]'
-                          }`}
-                        >
-                          <Icon className="h-3.5 w-3.5 shrink-0" />
-                          <span>{t.weather.options[w.id]}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-                  <span className="shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-[#475569]">
-                    <Plane className="h-3.5 w-3.5 shrink-0" />
-                    {t.parking.label}
-                  </span>
-                  <div className="flex items-center gap-1">
-                    {PARKING_MODES.map((pm) => {
-                      const active = progress.parkingMode === pm;
-                      return (
-                        <button
-                          key={pm}
-                          type="button"
-                          onClick={() => handleChangeParkingMode(pm)}
-                          aria-pressed={active}
-                          title={t.parking.shortHint[pm]}
-                          className={`min-h-[40px] shrink-0 rounded-xl px-3 text-xs font-semibold whitespace-nowrap transition active:scale-[0.97] ${
-                            active
-                              ? 'bg-[#0B3B60] text-white'
-                              : 'border border-[#CBD5E1] bg-white text-[#334155]'
-                          }`}
-                        >
-                          {t.parking.options[pm]}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            {/* Mission Selector Grid */}
-            <section className="mx-auto max-w-7xl px-4 pt-6 sm:px-6">
-              <div className="flex items-baseline justify-between gap-2">
-                <h2 className="font-display text-2xl font-bold text-[#0E2439] sm:text-3xl">
-                  {t.home.chooseMission}
-                </h2>
-                <span className="font-mono-num text-xs font-semibold text-[#475569]">
-                  {t.home.completedOf(Math.min(completedCount, MISSIONS.length - 1), MISSIONS.length - 1)}
-                </span>
-              </div>
-
-              <p className="mt-3 mb-1.5 text-xs font-semibold text-[#475569]">
-                {lang === 'en' ? 'Your role on the apron' : 'Tvoja uloga na platformi'}
-              </p>
-              <RolePicker language={lang} role={progress.role} onRole={(role) => setProgress((prev) => ({ ...prev, role }))} />
-
-              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {MISSIONS.filter((m) => !roleMissions || roleMissions.includes(m.id)).map((m) => {
-                  const done = progress.completedMissions[m.id];
-                  const copy = getMissionCopy(m, lang);
-                  return (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => handleLaunchMission(m.id)}
-                      className="flex min-h-[112px] flex-col justify-between rounded-2xl border border-[#E2E8F0] bg-white p-4 text-left transition active:scale-[0.98]"
-                    >
-                      <div className="flex w-full items-start justify-between gap-3">
-                        <div>
-                          <div className="font-mono-num text-xs font-semibold text-[#64748B]">
-                            {m.number} · {copy.badgeText}
-                          </div>
-                          <h3 className="mt-1 text-base font-bold text-[#0E2439]">{copy.title}</h3>
-                        </div>
-                        {done && <CheckCircle2 className="h-5 w-5 shrink-0 text-[#15803D]" />}
-                      </div>
-                      <div className="mt-3 flex w-full items-center justify-between gap-2 text-xs text-[#475569]">
-                        <span className="truncate">{copy.subtitle}</span>
-                        <span className="shrink-0 font-semibold text-[#0B3B60]">
-                          {done ? `${done.score} ${t.home.pointsSuffix}` : t.home.launchMission}
-                        </span>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
 
             {/* Purpose Summary */}
             <section className="mx-auto mt-8 max-w-7xl px-4 sm:px-6">
