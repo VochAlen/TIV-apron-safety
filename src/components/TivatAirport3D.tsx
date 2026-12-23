@@ -39,6 +39,7 @@ import {
   updateMarshallerPose,
   updatePassengerColumn,
 } from '../three/models';
+import { createStormSky } from '../three/storm';
 import {
   createApronTexture,
   createCheckeredTexture,
@@ -526,17 +527,8 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
       opacity: 0.48,
       depthWrite: false,
     });
-    // Lightning bolt behind the terminals; one soft flash every few seconds
-    const boltGeo = new THREE.BufferGeometry();
-    const boltPos = new Float32Array(3 * 10);
-    boltGeo.setAttribute('position', new THREE.BufferAttribute(boltPos, 3));
-    const bolt = new THREE.Line(boltGeo, new THREE.LineBasicMaterial({ color: 0xf8fafc, fog: false, transparent: true }));
-    bolt.visible = false;
-    bolt.frustumCulled = false;
-    scene.add(bolt);
-    const calmFlash = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-    const STORM_PERIOD = 7;
-    let boltCycle = -1;
+    // Clouds and lightning over the mountains
+    const stormSky = createStormSky(scene, window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
 
     const rainLines = new THREE.LineSegments(rainGeo, rainMat);
     rainLines.visible = false;
@@ -1091,27 +1083,7 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
       const parkingMode: ParkingMode = freeView ? s.parkingMode ?? 'angled_45' : 'angled_45';
       const beaconMult = applyAtmosphere(s.lightingMode, weather);
 
-      bolt.visible = false;
-      if (weather === 'storm') {
-        const cycle = Math.floor(elapsed / STORM_PERIOD);
-        const age = elapsed - cycle * STORM_PERIOD;
-        if (cycle !== boltCycle) {
-          boltCycle = cycle;
-          let bx = -90 + Math.random() * 200;
-          const bz = -95 - Math.random() * 25;
-          for (let i = 0; i < 10; i++) {
-            boltPos.set([bx, 78 - i * 8.4, bz], i * 3);
-            bx += (Math.random() - 0.5) * 11;
-          }
-          boltGeo.attributes.position.needsUpdate = true;
-        }
-        if (age < 0.7) {
-          const f = Math.exp(-age * 5);
-          bolt.visible = true;
-          (bolt.material as THREE.LineBasicMaterial).opacity = f;
-          if (!calmFlash) hemi.intensity += f * 0.9;
-        }
-      }
+      hemi.intensity += stormSky.update(weather === 'storm', elapsed, dt, camera) * 0.9;
 
       // Animate falling rain / drizzle streaks when active
       if (rainLines.visible) {
@@ -1297,8 +1269,10 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
 
         // Slow cinematic orbit
         const angle = Math.sin(elapsed * 0.14) * 0.42;
-        _camGoal.set(Math.sin(angle) * 86 + 6, 38, Math.cos(angle) * 78);
-        _targetPos.set(4, 2, -2);
+        // In a thunderstorm the camera looks up a little, so the sky and the lightning are in the picture
+        const lookUp = weather === 'storm';
+        _camGoal.set(Math.sin(angle) * 86 + 6, lookUp ? 31 : 38, Math.cos(angle) * 78);
+        _targetPos.set(4, lookUp ? 13 : 2, -2);
         camera.position.x = THREE.MathUtils.damp(camera.position.x, _camGoal.x, 1.8, dt);
         camera.position.y = THREE.MathUtils.damp(camera.position.y, _camGoal.y, 1.8, dt);
         camera.position.z = THREE.MathUtils.damp(camera.position.z, _camGoal.z, 1.8, dt);
@@ -1934,6 +1908,7 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
       apronTex.dispose();
       checkeredTex.dispose();
       hatchTex.dispose();
+      stormSky.dispose();
       rainGeo.dispose();
       rainMat.dispose();
       heatmapHandle.dispose();
