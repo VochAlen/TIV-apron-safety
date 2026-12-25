@@ -1,14 +1,15 @@
+import { SHOW_CONTACTS } from '../config';
 import { STORM_REF } from './storm';
 import { type BankQuestion, type RoleId, type Round, type ScenePatch, shuffle, tx, type Txt } from '../game/types';
 
 /** Priručnik upravljanja sigurnošću Aerodroma Tivat, PRI.03.01, izdanje 03/00 od 10JUN25. */
 export const SMS_REF = (p: string) => `PRI.03.01, ${p}`;
 
-/** Kontakti iz tačke 3.3.1. Jedino mjesto gdje se mijenjaju. */
+/** Kontakti iz tačke 3.3.1. Ovdje se mijenjaju, a sakrivaju se u src/config.ts. */
 export const REPORT_CONTACTS = {
-  shift: { phone: '+382 32 670 934', label: tx('Šef smjene Službe zemaljskog opsluživanja', 'Ground handling shift supervisor') },
-  planning: { phone: '+382 32 670 975', label: tx('Služba za planiranje i upravljanje saobraćajem', 'Traffic planning and control') },
-  email: 'airportsafety@apm.co.me',
+  shift: { phone: SHOW_CONTACTS ? '+382 32 670 934' : '', label: tx('Šef smjene Službe zemaljskog opsluživanja', 'Ground handling shift supervisor') },
+  planning: { phone: SHOW_CONTACTS ? '+382 32 670 975' : '', label: tx('Služba za planiranje i upravljanje saobraćajem (OC)', 'Traffic planning and control (OC)') },
+  email: SHOW_CONTACTS ? 'airportsafety@apm.co.me' : '',
 };
 
 export const MUST_REPORT: Txt[] = [
@@ -27,6 +28,11 @@ export const MAY_REPORT: Txt[] = [
   tx('Postupak koji je nejasan ili se u praksi ne može primijeniti.', 'A procedure that is unclear or cannot be applied in practice.'),
   tx('Loša navika koja se ponavlja, npr. telefon za volanom.', 'A bad habit that keeps recurring, such as using a phone while driving.'),
   tx('Prijedlog kako da posao bude sigurniji.', 'A suggestion for making the work safer.'),
+];
+/** Kome se prijavljuje nađeni FOD. */
+export const FOD_REPORTING: { what: Txt; whom: Txt; then: Txt }[] = [
+  { what: tx('Metalni predmet: vijak, zakovica, žica, komad metala', 'Metal object: bolt, rivet, wire, piece of metal'), whom: tx('Javi OC', 'Tell OC'), then: tx('Sačuvaj ga, može biti dio aviona.', 'Keep it, it may be an aircraft part.') },
+  { what: tx('Manji dijelovi i otpad: plastika, trake, etikete, kesa', 'Smaller pieces and litter: plastic, straps, tags, bags'), whom: tx('Javi šefu smjene', 'Tell the shift supervisor'), then: tx('Ukloni ga i odloži u FOD kantu.', 'Remove it and put it in the FOD bin.') },
 ];
 /** Polja obrasca za prijavu. */
 export const REPORT_CONTENT: { title: Txt; text: Txt }[] = [

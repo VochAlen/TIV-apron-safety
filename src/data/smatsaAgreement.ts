@@ -1,3 +1,4 @@
+import { SHOW_CONTACTS } from '../config';
 import type { AppLang } from '../utils/progressStore';
 import type { GuideSection, QuizQuestion } from './procedureData';
 
@@ -604,7 +605,7 @@ export const SMATSA_PHRASEOLOGY: PhraseologyExample[] = [
   },
 ];
 
-export const SMATSA_PHONE_DIRECTORY = [
+export const SMATSA_PHONE_DIRECTORY: { name: string; phone: string; ext: string }[] = !SHOW_CONTACTS ? [] : [
   { name: 'Šef smjene Operativni centar (OC)', phone: '670 975', ext: '975' },
   { name: 'AKL Toranj — Šef smjene', phone: '670 981 / 020 414 052', ext: '981' },
   { name: 'AKL ARO', phone: '670 983', ext: '983' },
@@ -706,7 +707,9 @@ export const SMATSA_GUIDE_SECTIONS_CG: ExtendedGuideSection[] = [
       'Sistem SAWAS u prostoriji OC prikazuje METAR, METAR AUTO, TAF i upozorenja za aerodrom na engleskom jeziku (telefonom se prenose na crnogorskom).',
       'Kriterijumi upozorenja: grmljavina, grad, snijeg, poledica, mraz, vjetar/udari > 35 kts, temperatura > 35 °C ili < 0 °C, vulkanski pepeo i otrovne materije.',
       'Grmljavina na SAWAS prikazu: TS = grmljavinski oblaci unutar poluprečnika 8 km; VCTS = grmljavinski oblaci na rastojanju od 8 do 16 km.',
-      'U slučaju otkaza SAWAS-a, MET informacije se dostavljaju telefonom +382 32 670 975 (lokal 975) ili na dispatch.tivat@apm.co.me.',
+      SHOW_CONTACTS
+        ? 'U slučaju otkaza SAWAS-a, MET informacije se dostavljaju telefonom +382 32 670 975 (lokal 975) ili na dispatch.tivat@apm.co.me.'
+        : 'U slučaju otkaza SAWAS-a, MET informacije se dostavljaju telefonom ili e-mailom, preko OC.',
     ],
   },
   {
@@ -731,7 +734,9 @@ export const SMATSA_GUIDE_SECTIONS_CG: ExtendedGuideSection[] = [
     details: [
       'VSS (vatrogasci): u slučaju prinudnog slijetanja KL javlja uzrok, tip, ETA, broj putnika/posade, PSS i količinu goriva (plus UN broj/klasu ako ima opasnih materija). Hitna vozila imaju apsolutni prioritet.',
       'SRPIŽ (ptice/životinje): na kanalu 1 vrši obilazak PSS, rastjeruje ptice i javlja napuštanje. Ako mjere nisu efikasne, odmah obavještava KL.',
-      'Tehnička služba / Električari: 2 redovna pregleda dnevno (prije otvaranja i 13–15 h) + vanredni pregledi. Izvještaj (Obrazac br. 1 / GRF) šalje se preko www.pistamatic.com (rezerva: pistamatic@apm.co.me ili papirno u ARO).',
+      SHOW_CONTACTS
+        ? 'Tehnička služba / Električari: 2 redovna pregleda dnevno (prije otvaranja i 13–15 h) + vanredni pregledi. Izvještaj (Obrazac br. 1 / GRF) šalje se preko www.pistamatic.com (rezerva: pistamatic@apm.co.me ili papirno u ARO).'
+        : 'Tehnička služba / Električari: 2 redovna pregleda dnevno (prije otvaranja i 13–15 h) + vanredni pregledi. Izvještaj (Obrazac br. 1 / GRF) šalje se preko www.pistamatic.com (rezerva: e-mail ili papirno u ARO).',
       'FTO patrola i kosači traže dozvolu KL na kanalu 1 prije prelaska/ulaska u zonu AKL i javljaju tačnu poziciju po kodiranoj karti (Prilog 3).',
     ],
   },
@@ -801,7 +806,9 @@ export const SMATSA_GUIDE_SECTIONS_EN: ExtendedGuideSection[] = [
       'The SAWAS display in OC provides METAR, METAR AUTO, TAF, and aerodrome warnings in plain English (verbal phone warnings in Montenegrin).',
       'Warning triggers: thunderstorms, hail, snow, icing, frost, wind/gusts > 35 kts, temperature > 35 °C or < 0 °C, volcanic ash, and toxic clouds.',
       'Thunderstorm range on SAWAS: TS = within an 8 km radius; VCTS = 8 to 16 km from the airport.',
-      'If SAWAS fails, meteorological info is provided via +382 32 670 975 (ext. 975) or dispatch.tivat@apm.co.me.',
+      SHOW_CONTACTS
+        ? 'If SAWAS fails, meteorological info is provided via +382 32 670 975 (ext. 975) or dispatch.tivat@apm.co.me.'
+        : 'If SAWAS fails, meteorological info is provided by phone or e-mail, through OC.',
     ],
   },
   {
@@ -826,7 +833,9 @@ export const SMATSA_GUIDE_SECTIONS_EN: ExtendedGuideSection[] = [
     details: [
       'Fire & Rescue (VSS): for forced landings ATC relays cause, aircraft type, ETA, souls on board, active RWY, and fuel (plus HAZMAT UN number/class). Emergency vehicles have top priority.',
       'Wildlife control (SRPIŽ): sweeps RWY on Channel 1, disperses birds, and reports vacated. Ineffective measures must be reported immediately.',
-      'Electricians: 2 daily inspections (pre-opening and 13:00–15:00) plus ad-hoc checks. Form 1 (GRF) is submitted via www.pistamatic.com (backup: pistamatic@apm.co.me or paper at ARO).',
+      SHOW_CONTACTS
+        ? 'Electricians: 2 daily inspections (pre-opening and 13:00–15:00) plus ad-hoc checks. Form 1 (GRF) is submitted via www.pistamatic.com (backup: pistamatic@apm.co.me or paper at ARO).'
+        : 'Electricians: 2 daily inspections (pre-opening and 13:00–15:00) plus ad-hoc checks. Form 1 (GRF) is submitted via www.pistamatic.com (backup: e-mail or paper at ARO).',
       'Security patrol (FTO) and mowers request ATC clearance on Channel 1 before entering ATC areas and report coordinates via the Coded Grid Map (Annex 3).',
     ],
   },

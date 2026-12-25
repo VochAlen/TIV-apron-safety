@@ -144,8 +144,8 @@ export const HelpView: React.FC<HelpViewProps> = ({
           },
           {
             step: '04',
-            title: 'Report to OC / Supervisor',
-            text: 'Immediately report lost tools, aircraft hardware, large debris, spilled fluids, or suspected tire/blade damage to the Operations Center (OC) or your shift supervisor.',
+            title: 'Metal to OC, the rest to the supervisor',
+            text: 'Keep a metal object and report it at once to the Operations Center (OC), as it may be an aircraft part. Remove smaller objects and report them to the shift supervisor.',
           },
         ],
         fodCategoriesTitle: 'Most Common FOD Found on Airport Aprons',
@@ -207,10 +207,10 @@ export const HelpView: React.FC<HelpViewProps> = ({
           { id: 'c3', text: 'All empty carts, containers, cones, and chocks are secured against wind and jet blast.' },
           { id: 'c4', text: 'No loose tools, rags, pens, or personal items left on vehicle beds or dashboards.' },
           { id: 'c5', text: 'Nearest covered FOD bin is accessible, closed, and not overflowing.' },
-          { id: 'c6', text: 'Any missing tool, broken latch, or unusual debris has been reported to OC / Supervisor.' },
+          { id: 'c6', text: 'Metal objects are reported to OC and smaller objects to the shift supervisor.' },
         ] as FodChecklistItem[],
         fodSpeechText:
-          'Foreign Object Debris, or FOD, means any loose object on the apron, taxilane, or runway that could damage an aircraft or injure staff. Preventing FOD is the responsibility of every person working on the apron. Remember the four-step rule: Spot it, Stop and secure loose gear, Pick it up safely and place it in a covered FOD bin, and Report missing tools, hardware, or hazards to the Operations Center immediately.',
+          'Foreign Object Debris, or FOD, means any loose object on the apron, taxilane, or runway that could damage an aircraft or injure staff. Preventing FOD is the responsibility of every person working on the apron. Remember the four-step rule: Spot it, Stop and secure loose gear, Pick it up safely and place it in a covered FOD bin, and Report it: metal objects to the Operations Center, smaller objects to the shift supervisor.',
       };
     }
 
@@ -308,8 +308,8 @@ export const HelpView: React.FC<HelpViewProps> = ({
         },
         {
           step: '04',
-          title: 'Prijavi OC / Šefu smjene',
-          text: 'Odmah prijavi izgubljen alat, dijelove sa vazduhoplova, krupni otpad, prosute tečnosti ili sumnju na oštećenje guma i lopatica motora Operativnom centru (OC) ili šefu smjene.',
+          title: 'Metal prijavi OC, ostalo šefu smjene',
+          text: 'Metalni predmet sačuvaj i odmah prijavi Operativnom centru (OC), jer može biti dio aviona. Manje predmete ukloni i prijavi šefu smjene.',
         },
       ],
       fodCategoriesTitle: 'Najčešći oblici FOD-a na platformi',
@@ -371,10 +371,10 @@ export const HelpView: React.FC<HelpViewProps> = ({
         { id: 'c3', text: 'Prazna kolica, kontejneri, čunjevi i podmetači su osigurani od vjetra i jet blast-a.' },
         { id: 'c4', text: 'Nema labavog alata, krpa, olovaka ni ličnih stvari na vozilu ili prikolici.' },
         { id: 'c5', text: 'Najbliža zatvorena FOD kanta je dostupna, zatvorena i nije prepuna.' },
-        { id: 'c6', text: 'Svaki nestali alat, oštećenje ili neuobičajeni predmet prijavljen je OC / šefu smjene.' },
+        { id: 'c6', text: 'Metalni predmeti su prijavljeni OC, a manji predmeti šefu smjene.' },
       ] as FodChecklistItem[],
       fodSpeechText:
-        'Foreign Object Debris, ili skraćeno FOD, označava svaki strani predmet na platformi, rulnoj ili poletno-sletnoj stazi koji može oštetiti vazduhoplov ili povrijediti osoblje. Sprječavanje FOD-a obaveza je svakog zaposlenog na platformi. Zapamti pravilo četiri koraka: uoči predmet, osiguraj labavu opremu, bezbjedno ga podigni i baci u zatvorenu FOD kantu, i odmah prijavi nestali alat ili opasnost Operativnom centru.',
+        'Foreign Object Debris, ili skraćeno FOD, označava svaki strani predmet na platformi, rulnoj ili poletno-sletnoj stazi koji može oštetiti vazduhoplov ili povrijediti osoblje. Sprječavanje FOD-a obaveza je svakog zaposlenog na platformi. Zapamti pravilo četiri koraka: uoči predmet, osiguraj labavu opremu, bezbjedno ga podigni i baci u zatvorenu FOD kantu, i odmah prijavi. Metalni predmet prijavi Operativnom centru, a manje predmete šefu smjene.',
     };
   }, [isEn]);
 

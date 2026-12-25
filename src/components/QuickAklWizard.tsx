@@ -368,7 +368,7 @@ export const QuickAklWizard: React.FC<QuickAklWizardProps> = ({ language, compac
             </div>
 
             {/* Quick Phone Numbers */}
-            <div className="mt-4 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
+            {selected.phones.length > 0 && <div className="mt-4 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
               <div className="flex items-center gap-1.5 text-xs font-bold text-[#0E2439]">
                 <Phone className="h-3.5 w-3.5 text-[#0B3B60]" />
                 <span>{isEn ? 'Key contacts (Annex 2)' : 'Ključni kontakti (Prilog 2)'}</span>
@@ -388,7 +388,7 @@ export const QuickAklWizard: React.FC<QuickAklWizardProps> = ({ language, compac
                   </div>
                 ))}
               </div>
-            </div>
+            </div>}
 
             <button
               type="button"

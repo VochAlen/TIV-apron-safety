@@ -1,6 +1,7 @@
 import React from 'react';
 import { Mail, Phone, Play } from 'lucide-react';
-import { MAY_REPORT, MUST_REPORT, REPORT_CONTACTS, REPORT_CONTENT } from '../data/reporting';
+import { SHOW_CONTACTS } from '../config';
+import { FOD_REPORTING, MAY_REPORT, MUST_REPORT, REPORT_CONTACTS, REPORT_CONTENT } from '../data/reporting';
 import { pick, tx } from '../game/types';
 import type { AppLang } from '../utils/progressStore';
 
@@ -21,7 +22,7 @@ export const ReportGuide: React.FC<{ language: AppLang; onPractise?: () => void 
         <p className="mt-1 text-sm leading-relaxed">
           {L('Ako je neko povrijeđen ili gori, prvo pozovi pomoć. Zatim javi dežurnom šefu smjene.', 'If someone is hurt or there is a fire, call for help first. Then tell the duty shift supervisor.')}
         </p>
-        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+        {SHOW_CONTACTS && <div className="mt-3 grid gap-2 sm:grid-cols-2">
           {[REPORT_CONTACTS.shift, REPORT_CONTACTS.planning].map((c, i) => (
             <a
               key={c.phone}
@@ -35,7 +36,7 @@ export const ReportGuide: React.FC<{ language: AppLang; onPractise?: () => void 
               </span>
             </a>
           ))}
-        </div>
+        </div>}
       </section>
 
       <div className="grid gap-6 sm:grid-cols-2">
@@ -56,6 +57,19 @@ export const ReportGuide: React.FC<{ language: AppLang; onPractise?: () => void 
         </section>
       </div>
 
+      <section data-fod-reporting>
+        <h3 className={h3}>{L('Našao si FOD?', 'Found FOD?')}</h3>
+        <dl className="mt-2 grid gap-3 sm:grid-cols-2">
+          {FOD_REPORTING.map((f) => (
+            <div key={f.what.cg} className="rounded-2xl border border-[#E2E8F0] bg-white p-3.5">
+              <dt className="text-sm leading-snug text-[#475569]">{pick(f.what, language)}</dt>
+              <dd className="mt-1 text-base font-bold text-[#0E2439]">{pick(f.whom, language)}</dd>
+              <dd className="text-sm leading-snug text-[#475569]">{pick(f.then, language)}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
       <section>
         <h3 className={h3}>{L('Šta da kažeš ili napišeš', 'What to say or write')}</h3>
         <dl className="mt-2 grid gap-x-6 gap-y-3 sm:grid-cols-2">
@@ -72,15 +86,15 @@ export const ReportGuide: React.FC<{ language: AppLang; onPractise?: () => void 
         <h3 className={h3}>{L('Kako se šalje dobrovoljna prijava', 'How to send a voluntary report')}</h3>
         <ul className="mt-2 space-y-2 text-sm leading-relaxed text-[#334155]">
           <li><strong className="text-[#0E2439]">{L('QR kod na oglasnoj tabli', 'QR code on the notice board')}:</strong> {L('otvara obrazac u Galiotu. Možeš sakriti svoje ime.', 'opens the form in Galiot. You can hide your name.')}</li>
-          <li><strong className="text-[#0E2439]">E-mail:</strong> {REPORT_CONTACTS.email}. {L('Dodaj sliku ili snimak. Tvoja adresa se vidi, pa ovo nije anonimno.', 'Add a photo or video. Your address is visible, so this is not anonymous.')}</li>
+          {SHOW_CONTACTS && <li><strong className="text-[#0E2439]">E-mail:</strong> {REPORT_CONTACTS.email}. {L('Dodaj sliku ili snimak. Tvoja adresa se vidi, pa ovo nije anonimno.', 'Add a photo or video. Your address is visible, so this is not anonymous.')}</li>}
           <li><strong className="text-[#0E2439]">{L('Usmeno', 'In person')}:</strong> {L('šefu smjene, šefu službe ili Menadžeru za sigurnost.', 'to the shift supervisor, head of service or Safety Manager.')}</li>
           <li><strong className="text-[#0E2439]">{L('Papirni obrazac', 'Paper form')}:</strong> {L('u sanduče kod službenog prolaza „C“, u prizemlju administrativne zgrade.', 'into the box by staff passage “C”, on the ground floor of the administration building.')}</li>
         </ul>
         <div className="mt-3 flex flex-wrap gap-2">
-          <a href={mail} className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border-2 border-[#0B3B60] bg-white px-4 text-sm font-bold text-[#0B3B60] active:scale-[0.98]">
+          {SHOW_CONTACTS && <a href={mail} className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border-2 border-[#0B3B60] bg-white px-4 text-sm font-bold text-[#0B3B60] active:scale-[0.98]">
             <Mail className="h-4 w-4" />
             {L('Napiši prijavu e-mailom', 'Write a report by e-mail')}
-          </a>
+          </a>}
           {onPractise && (
             <button type="button" data-report-practise onClick={onPractise} className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-[#0B3B60] px-4 text-sm font-bold text-white active:scale-[0.98]">
               <Play className="h-4 w-4 fill-current" />

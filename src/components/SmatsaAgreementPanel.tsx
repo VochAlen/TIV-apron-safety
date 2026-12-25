@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
+import { SHOW_CONTACTS } from '../config';
 import {
   ChevronDown,
   ChevronUp,
@@ -52,7 +53,7 @@ export const SmatsaAgreementPanel: React.FC<SmatsaAgreementPanelProps> = ({ lang
       id: 'phraseology',
       label: isEn ? `Tower Radio (${SMATSA_PHRASEOLOGY.length})` : `Frazeologija (${SMATSA_PHRASEOLOGY.length})`,
     },
-    { id: 'phones', label: isEn ? 'Phone List' : 'Imenik' },
+    ...(SHOW_CONTACTS ? [{ id: 'phones' as const, label: isEn ? 'Phone List' : 'Imenik' }] : []),
     { id: 'events', label: isEn ? 'Critical Events' : 'Kritični događaji' },
     { id: 'abbr', label: isEn ? 'Abbreviations' : 'Skraćenice' },
     { id: 'meta', label: isEn ? 'Signatories' : 'Potpisnici' },

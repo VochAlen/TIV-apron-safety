@@ -1,3 +1,4 @@
+import { SHOW_CONTACTS } from '../config';
 import type { AppLang } from '../utils/progressStore';
 import { agreementLines } from './smatsaAgreement';
 
@@ -68,7 +69,7 @@ export const AKL_QUICK_GUIDES: QuickAklGuide[] = [
     ],
     warningCg: 'Nikada ne ulazi na PSS bez jasnog odobrenja KL i ponovljene poruke (READBACK).',
     warningEn: 'Never enter the runway without explicit ATC clearance and mandatory READBACK.',
-    phones: [
+    phones: !SHOW_CONTACTS ? [] : [
       { labelCg: 'AKL Toranj (Šef smjene)', labelEn: 'ATC Tower (Shift Sup.)', number: '670 981 (lok. 981)' },
       { labelCg: 'Vatrogasnica (VSS)', labelEn: 'Fire & Rescue (VSS)', number: '670 920 (lok. 920)' },
       { labelCg: 'Operativni centar (OC)', labelEn: 'Operations Center (OC)', number: '670 975 (lok. 975)' },
@@ -109,7 +110,7 @@ export const AKL_QUICK_GUIDES: QuickAklGuide[] = [
     ],
     warningCg: 'Dio patrolnog puta ispred praga 14 PSS-a spada pod nadležnost AKL!',
     warningEn: 'The perimeter patrol road ahead of threshold 14 falls under ATC jurisdiction!',
-    phones: [
+    phones: !SHOW_CONTACTS ? [] : [
       { labelCg: 'Šef FTO', labelEn: 'Head of Security (FTO)', number: '670 912 (lok. 912)' },
       { labelCg: 'AKL Toranj', labelEn: 'ATC Tower', number: '670 981 (lok. 981)' },
       { labelCg: 'Policija', labelEn: 'Police', number: '670 951 (lok. 951)' },
@@ -137,18 +138,22 @@ export const AKL_QUICK_GUIDES: QuickAklGuide[] = [
       'Sačekaj odobrenje i ponovi poruku (READBACK). Obavijesti KL ako su neki radnici ili kosači izašli prije otvaranja i provjeri njihov radio.',
       'Pregledaj kolovoz (oštećenja, FOD, neravnine, guma, horizontalne/vertikalne oznake, lokve), PAPI 32/14, rasvjetu platforme i rezervno napajanje.',
       'Po završetku pregleda odmah napusti PSS i javi Tornju preko „A“ ili „B“.',
-      'Popuni Obrazac br. 1 (Prilog 6 / GRF) i pošalji u ARO preko www.pistamatic.com (rezerva: e-mail pistamatic@apm.co.me ili lično u papirnoj formi uz potpis ARO).',
+      SHOW_CONTACTS
+        ? 'Popuni Obrazac br. 1 (Prilog 6 / GRF) i pošalji u ARO preko www.pistamatic.com (rezerva: e-mail pistamatic@apm.co.me ili lično u papirnoj formi uz potpis ARO).'
+        : 'Popuni Obrazac br. 1 (Prilog 6 / GRF) i pošalji u ARO preko www.pistamatic.com (rezerva: e-mail ili lično u papirnoj formi uz potpis ARO).',
     ],
     stepsEn: [
       'Call ATC on Channel 1 at “EA” / “EB” requesting clearance to inspect RWY, taxiways, and lighting (SSO).',
       'Wait for clearance and perform READBACK. Inform ATC of any pre-opening crews/mowers and confirm their radio works.',
       'Inspect pavement (damage, FOD, unevenness, rubber deposits, markings, standing water), PAPI 32/14, apron lighting, and backup power.',
       'Vacate the runway immediately when finished and report clear via TWY “A” or “B”.',
-      'Complete Form 1 (Annex 6 / GRF) and submit to ARO via www.pistamatic.com (backup: pistamatic@apm.co.me or signed paper copy).',
+      SHOW_CONTACTS
+        ? 'Complete Form 1 (Annex 6 / GRF) and submit to ARO via www.pistamatic.com (backup: pistamatic@apm.co.me or signed paper copy).'
+        : 'Complete Form 1 (Annex 6 / GRF) and submit to ARO via www.pistamatic.com (backup: e-mail or signed paper copy).',
     ],
     warningCg: 'Vanredni pregled je OBAVEZAN ako pilot prijavi lošije kočenje ili se promijeni stanje PSS/SSO.',
     warningEn: 'An ad-hoc inspection is MANDATORY if a pilot reports unexpected braking action or surface/lighting changes.',
-    phones: [
+    phones: !SHOW_CONTACTS ? [] : [
       { labelCg: 'Električari (DES)', labelEn: 'Duty Electricians', number: '670 944 (lok. 944)' },
       { labelCg: 'AKL ARO', labelEn: 'AKL ARO Office', number: '670 983 (lok. 983)' },
       { labelCg: 'AKL Toranj', labelEn: 'ATC Tower', number: '670 981 (lok. 981)' },
@@ -187,7 +192,7 @@ export const AKL_QUICK_GUIDES: QuickAklGuide[] = [
       'When an arrival is imminent (e.g., 10 min), vacate the runway and hold at a safe distance (e.g., by threshold 32 PAPI lights) maintaining listening watch.',
       'Report runway vacated — if dispersal was ineffective and risk remains, advise ATC immediately!',
     ],
-    phones: [
+    phones: !SHOW_CONTACTS ? [] : [
       { labelCg: 'AKL Toranj', labelEn: 'ATC Tower', number: '670 981 (lok. 981)' },
       { labelCg: 'Operativni centar (OC)', labelEn: 'Operations Center (OC)', number: '670 975 (lok. 975)' },
     ],
@@ -223,7 +228,7 @@ export const AKL_QUICK_GUIDES: QuickAklGuide[] = [
       'Immediately withdraw equipment to a safe distance upon ATC instruction.',
       'Ensure grass clippings and debris do not remain on paved surfaces (FOD), then report clear.',
     ],
-    phones: [
+    phones: !SHOW_CONTACTS ? [] : [
       { labelCg: 'AKL Toranj', labelEn: 'ATC Tower', number: '670 981 (lok. 981)' },
       { labelCg: 'Električari (DES)', labelEn: 'Duty Electricians', number: '670 944 (lok. 944)' },
     ],
@@ -259,7 +264,7 @@ export const AKL_QUICK_GUIDES: QuickAklGuide[] = [
       'Withdraw personnel and tools to a safe distance immediately if requested by ATC.',
       'Verify zero tools or FOD remain, then report runway vacated and return to base.',
     ],
-    phones: [
+    phones: !SHOW_CONTACTS ? [] : [
       { labelCg: 'Šef tehnike', labelEn: 'Head of Technical', number: '670 917 (lok. 917)' },
       { labelCg: 'AKL Toranj', labelEn: 'ATC Tower', number: '670 981 (lok. 981)' },
       { labelCg: 'Operativni centar (OC)', labelEn: 'Operations Center (OC)', number: '670 975 (lok. 975)' },
@@ -294,7 +299,7 @@ export const AKL_QUICK_GUIDES: QuickAklGuide[] = [
       'Execute tow escorted by FOLLOW ME maintaining visual clearance.',
       'Once parked and chocked, report tow completion to Tower.',
     ],
-    phones: [
+    phones: !SHOW_CONTACTS ? [] : [
       { labelCg: 'Operativni centar (OC)', labelEn: 'Operations Center (OC)', number: '670 975 (lok. 975)' },
       { labelCg: 'AKL Toranj', labelEn: 'ATC Tower', number: '670 981 (lok. 981)' },
     ],
@@ -330,7 +335,7 @@ export const AKL_QUICK_GUIDES: QuickAklGuide[] = [
       'If a vehicle severely blocks the lane, advise ATC taxi is impossible and give estimated clearance time.',
       'If FOLLOW ME breaks down, notify ATC immediately so the crew gets alternate parking instructions.',
     ],
-    phones: [
+    phones: !SHOW_CONTACTS ? [] : [
       { labelCg: 'AKL Toranj', labelEn: 'ATC Tower', number: '670 981 (lok. 981)' },
       { labelCg: 'Operativni centar (OC)', labelEn: 'Operations Center (OC)', number: '670 975 (lok. 975)' },
     ],
@@ -354,19 +359,23 @@ export const AKL_QUICK_GUIDES: QuickAklGuide[] = [
     ],
     stepsCg: [
       'AKO SI SVJESTAN OTKAZA RADIJA: odmah ukloni vozilo na najbližu zelenu površinu na sigurno odstojanje od PSS i manevarskih površina.',
-      'Odmah pozovi pretpostavljene telefonom — oni odmah obavještavaju OC (670 975) i KL (670 981). Čekaj dalje uputstvo OC.',
+      SHOW_CONTACTS
+        ? 'Odmah pozovi pretpostavljene telefonom — oni odmah obavještavaju OC (670 975) i KL (670 981). Čekaj dalje uputstvo OC.'
+        : 'Odmah pozovi pretpostavljene telefonom — oni odmah obavještavaju OC i KL. Čekaj dalje uputstvo OC.',
       'AKO DOĐE DO KVARA VOZILA (radio radi): odmah javi KL svoju tačnu poziciju i pokreni uklanjanje vozila na sigurno odstojanje.',
       'AKO OTKAŽE RADIO NA TORNJU: OC preko kanala 1 poziva sva vozila da odmah napuste zonu AKL — napusti zonu i potvrdi izlazak!',
     ],
     stepsEn: [
       'IF YOU REALIZE RADIO FAILED: immediately drive onto the nearest grass area safe from the runway and maneuvering areas.',
-      'Phone your supervisor immediately — they notify OC (670 975) and ATC (670 981). Follow OC instructions.',
+      SHOW_CONTACTS
+        ? 'Phone your supervisor immediately — they notify OC (670 975) and ATC (670 981). Follow OC instructions.'
+        : 'Phone your supervisor immediately — they notify OC and ATC. Follow OC instructions.',
       'IF VEHICLE BREAKS DOWN (radio works): immediately report exact position to ATC and arrange rapid removal.',
       'IF TOWER RADIO FAILS: OC calls all vehicles on Channel 1 to vacate ATC jurisdiction — exit immediately and confirm clear!',
     ],
     warningCg: 'Mobilni telefon se koristi SAMO u izuzetnim situacijama (otkaz redovne veze)!',
     warningEn: 'Mobile phones are used ONLY as backup during failure of primary radio/landlines!',
-    phones: [
+    phones: !SHOW_CONTACTS ? [] : [
       { labelCg: 'Operativni centar (OC)', labelEn: 'Operations Center (OC)', number: '670 975 (lok. 975)' },
       { labelCg: 'AKL Toranj (Šef smjene)', labelEn: 'ATC Tower (Shift Sup.)', number: '670 981 (lok. 981)' },
       { labelCg: 'Vatrogasnica (VSS)', labelEn: 'Fire & Rescue (VSS)', number: '670 920 (lok. 920)' },

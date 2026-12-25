@@ -416,12 +416,12 @@ export const DAILY_SCENARIOS: DailyScenario[] = [
       question: 'Koji je ispravan redosljed postupanja?',
       options: [
         'Šutnuti predmete sa linije ka servisnoj cesti',
-        'Bezbjedno podići predmete, odložiti u zatvorenu FOD kantu i prijaviti vijak Operativnom centru / šefu smjene',
+        'Podići oba predmeta: vijak sačuvati i prijaviti OC, a čep odložiti u FOD kantu i javiti šefu smjene',
         'Ostaviti da ih pokupi služba čišćenja na kraju smjene',
         'Ukloniti samo vijak jer plastika ne može oštetiti motor',
       ],
       explanation:
-        'FOD pravilo „Uoči — Osiguraj — Ukloni — Prijavi“ važi za SVO osoblje. I plastični čep i metalni vijak mogu biti usisani u motor ili odbačeni jet blast-om, a metalni hardver se obavezno prijavljuje OC-u.',
+        'FOD pravilo „Uoči — Osiguraj — Ukloni — Prijavi“ važi za SVO osoblje. I plastični čep i metalni vijak mogu biti usisani u motor ili odbačeni jet blast-om, a metalni predmet se prijavljuje OC. Manji predmeti se prijavljuju šefu smjene.',
     },
     en: {
       title: 'FOD — Loose Bolt & Plastic Cap on Stand 2',
@@ -431,12 +431,12 @@ export const DAILY_SCENARIOS: DailyScenario[] = [
       question: 'What is the proper action sequence?',
       options: [
         'Kick both items toward the service road',
-        'Safely pick up both items, place them in a covered FOD bin, and report the metal bolt to OC / Supervisor',
+        'Pick up both: keep the bolt and report it to OC, bin the cap and tell the shift supervisor',
         'Leave them for the cleaning crew after the shift',
         'Pick up only the bolt because plastic cannot harm a jet engine',
       ],
       explanation:
-        'The Spot–Secure–Remove–Report rule applies to ALL apron staff. Both plastic caps and metal bolts pose severe engine ingestion and blast hazards, and loose aircraft/metal hardware must be reported to OC.',
+        'The Spot–Secure–Remove–Report rule applies to ALL apron staff. Both plastic caps and metal bolts pose severe engine ingestion and blast hazards, and metal objects are reported to OC. Smaller objects are reported to the shift supervisor.',
     },
   },
   {

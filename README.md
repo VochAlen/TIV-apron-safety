@@ -34,6 +34,7 @@ npm run check:frazeologija   # poredi poruke sa članom 10 Sporazuma
 | Moje dužnosti po ulozi | `src/data/duties.ts` (slike u `src/components/DutyArt.tsx`) |
 | Ko šta radi: događaji i redoslijed | `src/data/teamwork.ts` |
 | Posljedica pogrešnog odgovora | `fail` u `src/game/missions.ts` |
+| Prikaz ili sakrivanje svih telefona i e-mail adresa | `src/config.ts` (`SHOW_CONTACTS`) |
 | Prijava događaja: kontakti, spiskovi, pitanja | `src/data/reporting.ts` |
 | Vozači: ADP provjera i pitanja | `src/data/driver.ts` |
 | Primopredaja smjene: događaji, polja i pitanja | `src/data/handover.ts` |
