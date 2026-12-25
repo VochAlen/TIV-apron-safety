@@ -30,6 +30,7 @@ npm run check:frazeologija   # poredi poruke sa članom 10 Sporazuma
 | Ograničenja brzine, prednost prolaza i vuča | `src/data/vehicles.ts` |
 | Pravila i brojke na početnoj stranici | `src/components/KeyRules.tsx` |
 | 3D izgled aerodroma: zgrade, toranj, planine, zaliv, deflektori | `src/three/airport.ts` |
+| Dugi avioni sa pozicije 5 (dužina, raspon) | `LONG_TYPES` u `src/data/procedureData.ts` |
 | Vozači: ADP provjera i pitanja | `src/data/driver.ts` |
 | Primopredaja smjene: događaji, polja i pitanja | `src/data/handover.ts` |
 | Ocjenjivanje izgovorene poruke | `src/utils/radioCheck.ts` |

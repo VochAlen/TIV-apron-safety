@@ -25,8 +25,8 @@ const RULES: { value: Txt; title: Txt; text: Txt; danger?: boolean }[] = [
     value: tx('33–36 m', '33–36 m'),
     title: tx('Raspon krila za koji treba parker-signalista', 'Wingspan that needs a marshaller'),
     text: tx(
-      'Kada takav avion kreće sa pozicije 1, 2, 3 ili 5, parker-signalista pazi da krilom ne zakači avion parkiran na susjednoj poziciji.',
-      'When such an aircraft leaves Stand 1, 2, 3 or 5, a marshaller makes sure its wing does not hit the aircraft parked on the next stand.',
+      'Kada takav avion kreće sa pozicije 1, 2, 3 ili 5, parker-signalista pazi da ne zakači avion parkiran na susjednoj poziciji. Sa pozicije 5 ka „B“ signalista stoji na poziciji 4, a posebno se pazi na duge avione: A321, B737-900, MAX 9, MAX 10 i E195-E2.',
+      'When such an aircraft leaves Stand 1, 2, 3 or 5, a marshaller makes sure it does not hit the aircraft parked on the next stand. From Stand 5 towards “B” the marshaller is on Stand 4, with extra care for long aircraft: A321, B737-900, MAX 9, MAX 10 and E195-E2.',
     ),
   },
   {

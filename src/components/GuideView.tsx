@@ -8,6 +8,7 @@ import {
   NO_DEFLECTOR_STANDS,
   PARKING_CHART_META,
   PROCEDURE_META,
+  LONG_TYPES,
   WIDE_NARROWBODY_TYPES,
 } from '../data/procedureData';
 import {
@@ -216,9 +217,42 @@ export const GuideView: React.FC<GuideViewProps> = ({ language }) => {
           </h2>
           <p className="mt-1 text-xs text-[#475569]">
             {isEn
-              ? `Applies to 33–36 m wingspan aircraft: ${WIDE_NARROWBODY_TYPES.join(', ')}.`
-              : `Važi za vazduhoplove raspona krila 33–36 m: ${WIDE_NARROWBODY_TYPES.join(', ')}.`}
+              ? `Applies to all aircraft with a 33–36 m wingspan, for example: ${WIDE_NARROWBODY_TYPES.join(', ')}.`
+              : `Važi za sve vazduhoplove raspona krila 33–36 m, na primjer: ${WIDE_NARROWBODY_TYPES.join(', ')}.`}
           </p>
+          <div data-long-types className="mt-3 rounded-2xl border-2 border-[#F5B400] bg-white p-4">
+            <h3 className="text-base font-bold text-[#0E2439]">
+              {isEn ? 'Stand 5 → “B”: wingman on Stand 4' : 'Pozicija 5 → „B“: wingman na poziciji 4'}
+            </h3>
+            <p className="mt-1 text-sm leading-relaxed text-[#334155]">
+              {isEn
+                ? 'Take extra care with long aircraft. While the nose turns right, the tail swings the other way.'
+                : 'Posebno pazi na duge avione. Dok nos skreće desno, rep ide na suprotnu stranu.'}
+            </p>
+            <table className="mt-2 w-full max-w-md text-left text-sm text-[#0E2439]">
+              <thead className="text-xs text-[#475569]">
+                <tr>
+                  <th className="py-1.5 pr-3 font-semibold">{isEn ? 'Aircraft' : 'Avion'}</th>
+                  <th className="py-1.5 pr-3 font-semibold">{isEn ? 'Length' : 'Dužina'}</th>
+                  <th className="py-1.5 font-semibold">{isEn ? 'Wingspan' : 'Raspon krila'}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E2E8F0]">
+                {LONG_TYPES.map((a) => (
+                  <tr key={a.name}>
+                    <td className="py-1.5 pr-3 font-bold">{a.name}{a.listed ? '' : ' *'}</td>
+                    <td className="py-1.5 pr-3">{isEn ? a.length.replace(',', '.') : a.length} m</td>
+                    <td className="py-1.5">{isEn ? a.span.replace(',', '.') : a.span} m</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="mt-2 text-xs leading-relaxed text-[#475569]">
+              {isEn
+                ? '* Covered by wingspan; being added to the PRO. 5.2.1 table by a proposed amendment. The first-generation E195 (28.7 m) is not in this group.'
+                : '* Obuhvaćen po rasponu krila; u tabelu PRO. 5.2.1 se dodaje predloženom izmjenom. Stari E195 (28,7 m) ne spada u ovu grupu.'}
+            </p>
+          </div>
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="flex items-center gap-3.5 rounded-2xl bg-white p-3.5 border border-[#E2E8F0]">
               <MarshallerSignalSVG signal="right_turn" size={88} lang={language} />

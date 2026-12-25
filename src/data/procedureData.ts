@@ -313,7 +313,19 @@ export const GA_STANDS_OFFICIAL: { id: string; maxWingspan: number; coords: stri
   { id: 'G6', maxWingspan: 20, coords: '42 24 34.17N 018 43 12.65E' },
 ];
 
-export const WIDE_NARROWBODY_TYPES = ['B736', 'B737', 'B738', 'B37M', 'B38M', 'B39M', 'A319', 'A320', 'A321'];
+export const WIDE_NARROWBODY_TYPES = ['B736', 'B737', 'B738', 'B739', 'B37M', 'B38M', 'B39M', 'B3XM (MAX 10)', 'A319', 'A320', 'A321', 'E295 (E195-E2)'];
+
+/**
+ * Dugi avioni raspona 33–36 m: kada sa pozicije 5 idu ka „B“, na poziciji 4 stoji parker-signalista.
+ * `listed` = tip je naveden u tabeli PRO. 5.2.1; ostali tamo ulaze samo po rasponu krila.
+ */
+export const LONG_TYPES: { name: string; length: string; span: string; listed: boolean }[] = [
+  { name: 'A321', length: '44,5', span: '35,8', listed: true },
+  { name: 'B737 MAX 10', length: '43,8', span: '35,9', listed: false },
+  { name: 'B737 MAX 9', length: '42,2', span: '35,9', listed: true },
+  { name: 'B737-900', length: '42,1', span: '35,8', listed: false },
+  { name: 'E195-E2', length: '41,5', span: '35,1', listed: false },
+];
 
 export interface DepartureMarshallingCase {
   id: string;

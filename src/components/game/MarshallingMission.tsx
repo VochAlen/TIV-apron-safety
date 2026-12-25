@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { LONG_TYPES } from '../../data/procedureData';
 import { ADJACENT } from '../../game/bank';
 import { PASS_PERCENT, shuffle } from '../../game/types';
 import type { MarshallerPose } from '../../three/models';
@@ -11,7 +12,7 @@ import { MissionProps, ResultCard } from './RoundMission';
 type Phase = 'stand' | 'signal' | 'rolling' | 'done';
 type Outcome = { ok: boolean; cg: string; en: string } | null;
 
-const TYPES = ['A319', 'A320', 'A321', 'B737', 'B738', 'B38M', 'B39M'];
+const TYPES = ['A319', 'A320', 'B737', 'B738', 'B38M'];
 
 /** Six departures: adjacent stand, hand signal, then watching what the aircraft really does. */
 function buildCases() {
@@ -22,8 +23,8 @@ function buildCases() {
   const a = ADJACENT.filter((c) => c.twy === 'A').map((c) => ({ ...c, deviates: false }));
   return shuffle([...b, ...a]).map((c) => ({
     ...c,
-    // Stands 1–3 take aircraft up to 40 m long, so A321/B39M appear on stand 5 only
-    type: shuffle(c.from === '5' ? TYPES : TYPES.filter((t) => t !== 'A321' && t !== 'B39M'))[0],
+    // Stands 1–3 take aircraft up to 40 m long, so the long types appear on Stand 5 only
+    type: shuffle(c.from === '5' ? LONG_TYPES.map((t) => t.name) : TYPES)[0],
   }));
 }
 

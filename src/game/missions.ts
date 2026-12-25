@@ -4,6 +4,7 @@ import {
   DEFLECTOR_STANDS,
   GA_CONFLICT_RULES,
   HS1_SCENARIOS,
+  LONG_TYPES,
   PASSENGER_BLAST_SCENARIOS,
   TOGA_AIRCRAFT_SPECS,
   TogaZoneClass,
@@ -193,11 +194,18 @@ function priorities(): Round[] {
     { from: '5', twy: 'B' as const, at: ['3', '2', '1'], wide: false },
     { from: '2', twy: 'A' as const, at: ['4', '5', '6'], wide: false },
   ]);
-  // Always at least one aircraft outside the 33–36 m rule
-  const chosen = shuffle([...cases.filter((c) => c.wide).slice(0, 3), cases.find((c) => !c.wide)!]);
+  // Always the long aircraft from Stand 5 towards “B”, and one aircraft outside the 33–36 m rule
+  const isLong = (c: { from: string; wide: boolean }) => c.from === '5' && c.wide;
+  const chosen = shuffle([cases.find(isLong)!, ...cases.filter((c) => c.wide && !isLong(c)).slice(0, 2), cases.find((c) => !c.wide)!]);
   const main = chosen.map((c, i): Round => {
     const guard = ADJACENT.find((a) => a.from === c.from && a.twy === c.twy)!.guard;
-    const [type, span] = c.wide ? oneOf(WIDE) : oneOf([['E190', '28,7'], ['ATR 72', '27,1']] as [string, string][]);
+    const long = isLong(c) ? oneOf(LONG_TYPES) : null;
+    const [type, span] = long
+      ? [long.name, long.span]
+      : c.wide
+        ? oneOf(WIDE)
+        : oneOf([['E190', '28,7'], ['E195 (prva generacija)', '28,7'], ['ATR 72', '27,1']] as [string, string][]);
+    const typeEn = type.replace('prva generacija', 'first generation');
     const gaps = shuffle([between(4.6, 5.0), between(5.6, 6.4), between(7, 8)]);
     const kinds = shuffle(KINDS);
     const obstacles: SceneObstacle[] = c.at.map((s, k) => ({ id: kinds[k], kind: kinds[k], stand: s, gapM: gaps[k] }));
@@ -214,14 +222,14 @@ function priorities(): Round[] {
     ];
     return {
       id: `prio_${i}`,
-      title: tx(`${type} (${span} m): poz. ${c.from} → „${c.twy}“`, `${type} (${span.replace(',', '.')} m): Stand ${c.from} → “${c.twy}”`),
+      title: tx(`${type} (${span} m): poz. ${c.from} → „${c.twy}“`, `${typeEn} (${span.replace(',', '.')} m): Stand ${c.from} → “${c.twy}”`),
       prompt: tx('Gdje moraš obezbijediti parkera-signalistu? Označi sve što je potrebno, i ništa više.', 'Where must a marshaller be positioned? Tick everything required, and nothing more.'),
       ref: `${P} 5.2.1`,
       multi: true,
       options,
       why: c.wide
-        ? tx(`Prvo avion na poziciji ${guard}, pa samo vozilo koje najviše zauzima stazu (${VEH[worst.kind].cg.toLowerCase()}, ${num(worst.gapM).cg} m). Ostala vozila se ne obezbjeđuju.`,
-          `First the aircraft on Stand ${guard}, then only the most intruding vehicle (${VEH[worst.kind].en.toLowerCase()}, ${num(worst.gapM).en} m). The others are not guarded.`)
+        ? tx(`${long ? `Avion je dugačak ${long.length} m, pa mu rep u zaokretu opisuje širi luk. ` : ''}Prvo avion na poziciji ${guard}, pa samo vozilo koje najviše zauzima stazu (${VEH[worst.kind].cg.toLowerCase()}, ${num(worst.gapM).cg} m). Ostala vozila se ne obezbjeđuju.`,
+          `${long ? `The aircraft is ${long.length.replace(',', '.')} m long, so its tail swings wider in the turn. ` : ''}First the aircraft on Stand ${guard}, then only the most intruding vehicle (${VEH[worst.kind].en.toLowerCase()}, ${num(worst.gapM).en} m). The others are not guarded.`)
         : tx(`Raspon ${span} m nije u grupi 33–36 m, pa se susjedni avion ne obezbjeđuje. Ostaje samo vozilo koje najviše zauzima stazu.`,
           `A ${span.replace(',', '.')} m wingspan is outside the 33–36 m group, so the adjacent aircraft is not guarded. Only the most intruding vehicle remains.`),
       scene: { departingStand: c.from, targetTwy: c.twy, departAction: 'parked', obstacles, marshallerStand: null },

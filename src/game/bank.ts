@@ -5,7 +5,7 @@ import { VEHICLE_QUESTIONS } from '../data/vehicles';
 import { HANDOVER_QUESTIONS } from '../data/handover';
 import { DRIVER_QUESTIONS } from '../data/driver';
 import { REFUEL_QUESTIONS, STAIRS_QUESTIONS } from '../data/turnaround';
-import { STORM_QUESTIONS } from '../data/storm';
+import { STORM_REF, STORM_QUESTIONS } from '../data/storm';
 import { DEFLECTOR_STANDS, GA_CONFLICT_RULES } from '../data/procedureData';
 import { BankQuestion, RoleId, same, tx, Txt } from './types';
 
@@ -97,7 +97,24 @@ const RAW: Raw[] = [
   ['p_small', 'prio', 'priorities', ['parker', 'followme'], `${P} 5.2.1`,
     tx('Za koji avion se obezbjeđuje i vazduhoplov na susjednoj poziciji?', 'For which departing aircraft is the neighbouring aircraft guarded too?'),
     [same('B738'), same('ATR 72'), same('Embraer E190'), same('Citation CJ2')],
-    tx('Pravilo važi za raspon krila 33–36 m: B736, B737, B738, B37M, B38M, B39M, A319, A320 i A321.', 'It applies to 33–36 m wingspans: B736, B737, B738, B37M, B38M, B39M, A319, A320 and A321.')],
+    tx('Pravilo važi za raspon krila 33–36 m: na primjer B737, B738, B739, B38M, B39M, B3XM, A319, A320, A321 i E195-E2.', 'It applies to 33–36 m wingspans: for example B737, B738, B739, B38M, B39M, B3XM, A319, A320, A321 and E195-E2.')],
+  // Long aircraft from Stand 5 towards “B”
+  ['lg_a321', 'long', 'priorities', ['parker', 'followme', 'dispecer'], `${P} 5.2.1`,
+    tx('A321 kreće sa pozicije 5 ka „B“. Na rulnoj stazi nema vozila, a na poziciji 4 je parkiran avion. Treba li parker-signalista?', 'An A321 leaves Stand 5 for “B”. The taxilane is clear of vehicles and an aircraft is parked on Stand 4. Is a marshaller needed?'),
+    [tx('Da, kod aviona na poziciji 4', 'Yes, at the aircraft on Stand 4'), tx('Ne, jer na stazi nema vozila', 'No, because there are no vehicles on the taxilane'), tx('Da, kod pozicije 6', 'Yes, at Stand 6'), tx('Samo ako to pilot zatraži', 'Only if the pilot asks')],
+    tx('Raspon 33–36 m je dovoljan razlog, i kada je staza slobodna.', 'A 33–36 m wingspan is reason enough, even when the taxilane is clear.')],
+  ['lg_e195', 'e195', 'priorities', ['parker', 'followme', 'dispecer'], `${P} 5.2.1 (raspon krila 33–36 m)`,
+    tx('Sa pozicije 5 ka „B“ kreće „E195“. Šta prvo provjeravaš?', 'An “E195” is leaving Stand 5 for “B”. What do you check first?'),
+    [tx('Da li je to E195 ili E195-E2', 'Whether it is an E195 or an E195-E2'), tx('Koliko putnika je u avionu', 'How many passengers are on board'), tx('Da li je avion prazan ili pun', 'Whether the aircraft is empty or full'), tx('Ništa, svi E195 su isti', 'Nothing, all E195s are the same')],
+    tx('Stari E195 ima raspon 28,7 m i za njega se susjedni avion ne obezbjeđuje. E195-E2 ima raspon 35,1 m i dužinu 41,5 m, pa na poziciji 4 treba wingman.', 'The older E195 has a 28.7 m wingspan and the neighbour is not guarded for it. The E195-E2 has a 35.1 m wingspan and is 41.5 m long, so a wingman is needed on Stand 4.')],
+  ['lg_tail', 'tail', 'priorities', ['parker', 'followme'], STORM_REF.practice,
+    tx('Zašto na A321, B737-900 i E195-E2 paziš više nego na kraće avione istog raspona krila?', 'Why do you watch an A321, B737-900 or E195-E2 more closely than shorter aircraft with the same wingspan?'),
+    [tx('U zaokretu im rep opisuje širi luk', 'Their tail swings wider in a turn'), tx('Motori su im glasniji', 'Their engines are louder'), tx('Piloti ih voze brže', 'Pilots taxi them faster'), tx('Krila su im niže', 'Their wings are lower')],
+    tx('Dok nos skreće desno, dugačak rep ide na suprotnu stranu. Zato pratiš i krilo i rep, dok avion ne prođe susjedni.', 'While the nose turns right, the long tail moves the other way. Watch both the wing and the tail until the aircraft is past its neighbour.')],
+  ['lg_max10', 'max10', 'priorities', ['parker', 'followme', 'dispecer'], `${P} 5.2.1 (raspon krila 33–36 m)`,
+    tx('B737 MAX 10 kreće sa pozicije 5 ka „B“, a na poziciji 4 je parkiran avion. Šta radiš?', 'A B737 MAX 10 leaves Stand 5 for “B” and an aircraft is parked on Stand 4. What do you do?'),
+    [tx('Obezbjeđujem avion na poziciji 4, jer je raspon 35,9 m', 'Guard the aircraft on Stand 4, because the wingspan is 35.9 m'), tx('Ništa, jer pravilo važi samo za Airbus A320 i A321', 'Nothing, because the rule covers only the Airbus A320 and A321'), tx('Tražim od pilota da izađe pravo', 'Ask the pilot to go straight out'), tx('Obezbjeđujem avion na poziciji 6', 'Guard the aircraft on Stand 6')],
+    tx('Raspon krila je isti kao kod MAX 8 i MAX 9, a avion je duži od oba.', 'The wingspan is the same as on the MAX 8 and MAX 9, and the aircraft is longer than both.')],
   // Arrival
   ['a_until', 'arrival', 'arrival_road', ['vozac', 'kontrolor'], `${P} 5.2.2`,
     tx('Do kada servisna saobraćajnica ispred pozicije 2 mora biti slobodna dok ulazi A320?', 'Until when must the service road in front of Stand 2 stay clear while an A320 enters?'),
