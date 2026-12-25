@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CheckCircle2, ChevronDown, ChevronUp, Play } from 'lucide-react';
+import { CheckCircle2, ChevronDown, ChevronUp, ClipboardList, Play } from 'lucide-react';
 import { MISSIONS } from '../data/procedureData';
 import { ROLES, type RoleId } from '../game/types';
 import { apronAudio } from '../utils/audio';
@@ -15,10 +15,11 @@ interface Props {
   completed: StoredProgress['completedMissions'];
   onRole: (role: RoleId | null) => void;
   onLaunch: (missionId: string) => void;
+  onDuties: () => void;
 }
 
 /** Role, progress, one tap to the next mission, and the mission cards with unfinished ones first. */
-export const MissionPicker: React.FC<Props> = ({ language, role, completed, onRole, onLaunch }) => {
+export const MissionPicker: React.FC<Props> = ({ language, role, completed, onRole, onLaunch, onDuties }) => {
   const [showAll, setShowAll] = useState(false);
   const t = UI_TEXT[language].home;
   const isEn = language === 'en';
@@ -45,6 +46,19 @@ export const MissionPicker: React.FC<Props> = ({ language, role, completed, onRo
 
         <h3 className="mt-5 mb-2 text-base font-bold text-[#0E2439]">{isEn ? 'Your role on the apron' : 'Tvoja uloga na platformi'}</h3>
         <RolePicker language={language} role={role} onRole={onRole} />
+
+        <button
+          type="button"
+          data-open-duties
+          onClick={onDuties}
+          className="mt-3 flex min-h-[60px] w-full items-center gap-3 rounded-2xl border-2 border-[#0B3B60] bg-white px-4 py-2.5 text-left text-[#0E2439] transition active:scale-[0.99] sm:w-auto sm:min-w-[380px]"
+        >
+          <ClipboardList className="h-6 w-6 shrink-0 text-[#0B3B60]" />
+          <span className="min-w-0">
+            <span className="block text-lg leading-snug font-bold">{isEn ? 'My duties' : 'Moje dužnosti'}</span>
+            <span className="block text-[13px] leading-snug text-[#475569]">{isEn ? 'What the procedures ask of your role, on one page' : 'Šta procedure traže od tvoje uloge, na jednoj strani'}</span>
+          </span>
+        </button>
 
         {next && (
           <button

@@ -503,6 +503,16 @@ const MISSION_EN: Record<string, { title: string; subtitle: string; badgeText: s
     subtitle: 'What goes into the form and where',
     badgeText: 'ADR.OPS.B.003',
   },
+  teamwork: {
+    title: 'Who Does What?',
+    subtitle: 'One event through all roles',
+    badgeText: 'PRO. 5.2.1',
+  },
+  report: {
+    title: 'Report an Event',
+    subtitle: 'What must and what may be reported',
+    badgeText: 'PRI.03.01',
+  },
   free_drive: {
     title: 'Free Drive',
     subtitle: 'Drive FOLLOW ME with traffic and OC / ATC clearances',

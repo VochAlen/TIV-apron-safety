@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, RotateCcw, Timer } from 'lucide-react';
 import { MISSION_BUILDERS, MISSION_TIME } from '../../game/missions';
-import { PASS_PERCENT, type PermitCard, pick, Round, ScenePatch, shuffle } from '../../game/types';
+import { type Consequence, PASS_PERCENT, type PermitCard, pick, Round, ScenePatch, shuffle } from '../../game/types';
 import { apronAudio } from '../../utils/audio';
 import type { AppLang } from '../../utils/progressStore';
 import { stopSpeech } from '../../utils/tts';
@@ -104,6 +104,9 @@ const PermitView: React.FC<{ card: PermitCard; language: AppLang }> = ({ card, l
   );
 };
 
+/** Every playback gets its own number, which restarts the animation. */
+const play = (c: Consequence): ScenePatch => (c.scene.crash ? { ...c.scene, crash: { ...c.scene.crash, run: Date.now() } } : c.scene);
+
 export const RoundMission: React.FC<MissionProps> = ({ missionId, language, setScene, registerClick, onPassed, onNext, onScroll }) => {
   const isEn = language === 'en';
   const build = useCallback(
@@ -115,6 +118,7 @@ export const RoundMission: React.FC<MissionProps> = ({ missionId, language, setS
   const [chosen, setChosen] = useState<string[]>([]);
   const [result, setResult] = useState<boolean | null>(null);
   const [late, setLate] = useState(false);
+  const [shown, setShown] = useState<Consequence | null>(null);
   const [correct, setCorrect] = useState(0);
   const [wrong, setWrong] = useState<Round[]>([]);
   const [done, setDone] = useState(false);
@@ -127,7 +131,8 @@ export const RoundMission: React.FC<MissionProps> = ({ missionId, language, setS
   const answered = result !== null;
 
   useEffect(() => {
-    if (round.scene) setScene(round.scene);
+    setShown(null);
+    setScene({ crash: undefined, ...round.scene });
     setRoundLeft(round.seconds ?? 0);
     onScroll?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -148,7 +153,9 @@ export const RoundMission: React.FC<MissionProps> = ({ missionId, language, setS
         setWrong((w) => [...w, round]);
       }
       stopSpeech();
-      setScene(round.after?.(ok) ?? {});
+      const bad = ok ? undefined : round.fail?.(ids);
+      setShown(bad ?? null);
+      setScene({ ...round.after?.(ok), ...(bad ? play(bad) : {}) });
       onScroll?.();
     },
     [onScroll, result, round, setScene]
@@ -275,6 +282,25 @@ export const RoundMission: React.FC<MissionProps> = ({ missionId, language, setS
         </div>
         <SpeakButton id={`round_${round.id}_${answered}`} text={spoken} compact lang={language} />
       </div>
+
+      {shown && (
+        <div data-consequence className="mt-2 rounded-xl border-2 border-[#DC2626] bg-white px-3 py-2.5">
+          <p className="text-xs font-bold text-[#B91C1C]">{isEn ? 'What would happen' : 'Šta bi se desilo'}</p>
+          <p className="mt-0.5 text-[13px] leading-snug text-[#0E2439]">{pick(shown.text, language)}</p>
+          <p className="mt-1 text-xs font-semibold text-[#7F1D1D]">{isEn ? 'You report this at once to the ground handling shift supervisor.' : 'Ovo odmah prijavljuješ šefu smjene Službe zemaljskog opsluživanja.'}</p>
+          {shown.scene.crash && (
+            <button
+              type="button"
+              data-replay
+              onClick={() => setScene(play(shown))}
+              className="mt-1.5 inline-flex min-h-[44px] items-center gap-1.5 text-xs font-bold text-[#0B3B60] underline underline-offset-4"
+            >
+              <RotateCcw className="h-4 w-4" />
+              {isEn ? 'Watch again' : 'Pogledaj ponovo'}
+            </button>
+          )}
+        </div>
+      )}
 
       {round.permit && <PermitView card={round.permit} language={language} />}
 

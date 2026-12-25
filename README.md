@@ -31,6 +31,10 @@ npm run check:frazeologija   # poredi poruke sa članom 10 Sporazuma
 | Pravila i brojke na početnoj stranici | `src/components/KeyRules.tsx` |
 | 3D izgled aerodroma: zgrade, toranj, planine, zaliv, deflektori | `src/three/airport.ts` |
 | Dugi avioni sa pozicije 5 (dužina, raspon) | `LONG_TYPES` u `src/data/procedureData.ts` |
+| Moje dužnosti po ulozi | `src/data/duties.ts` (slike u `src/components/DutyArt.tsx`) |
+| Ko šta radi: događaji i redoslijed | `src/data/teamwork.ts` |
+| Posljedica pogrešnog odgovora | `fail` u `src/game/missions.ts` |
+| Prijava događaja: kontakti, spiskovi, pitanja | `src/data/reporting.ts` |
 | Vozači: ADP provjera i pitanja | `src/data/driver.ts` |
 | Primopredaja smjene: događaji, polja i pitanja | `src/data/handover.ts` |
 | Ocjenjivanje izgovorene poruke | `src/utils/radioCheck.ts` |

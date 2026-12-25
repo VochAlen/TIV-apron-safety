@@ -21,6 +21,7 @@ import {
   getStakeholders,
   getZones,
 } from '../data/procedureDataEn';
+import { ReportGuide } from './ReportGuide';
 import { SPEED_TABLE, VEHICLE_REF } from '../data/vehicles';
 import { getSmatsaGuideSections, SMATSA_META } from '../data/smatsaAgreement';
 import { UI_TEXT } from '../utils/i18n';
@@ -294,6 +295,13 @@ export const GuideView: React.FC<GuideViewProps> = ({ language }) => {
               </div>
             </div>
           </div>
+        </section>
+      )}
+
+      {filter === 'sve' && !query && (
+        <section className="mt-6">
+          <h2 className="mb-3 font-display text-2xl font-bold text-[#0E2439]">{isEn ? 'Reporting an event' : 'Prijava događaja'}</h2>
+          <ReportGuide language={language} />
         </section>
       )}
 

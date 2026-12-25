@@ -69,9 +69,9 @@ interface Props {
   onPractice: (correct: number, total: number) => void;
 }
 
-export const RolePicker: React.FC<{ language: AppLang; role: RoleId | null; onRole: (r: RoleId | null) => void }> = ({ language, role, onRole }) => (
+export const RolePicker: React.FC<{ language: AppLang; role: RoleId | null; onRole: (r: RoleId | null) => void; hideAll?: boolean }> = ({ language, role, onRole, hideAll }) => (
   <div className="flex flex-wrap gap-1.5" role="group" aria-label={language === 'en' ? 'Your role' : 'Tvoja uloga'}>
-    {[{ id: null, label: { cg: 'Sve uloge', en: 'All roles' } as Txt }, ...ROLES].map((r) => (
+    {[...(hideAll ? [] : [{ id: null, label: { cg: 'Sve uloge', en: 'All roles' } as Txt }]), ...ROLES].map((r) => (
       <button
         key={r.id ?? 'all'}
         type="button"

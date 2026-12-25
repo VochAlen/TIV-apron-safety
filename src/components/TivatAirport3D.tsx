@@ -59,6 +59,7 @@ import {
   arrivalPose,
   departurePose,
   HALF_WING,
+  M,
   obstacleZ,
   PARK_YAW,
   parkingYaw,
@@ -66,6 +67,7 @@ import {
   straightOutPose,
   TAXILANE_Z,
 } from '../three/paths';
+import { apronAudio } from '../utils/audio';
 import { AppLang, LightingMode, ParkingMode, WeatherMode } from '../utils/progressStore';
 import { UI_TEXT } from '../utils/i18n';
 
@@ -90,6 +92,8 @@ export type SceneMode =
   | 'driver'
   | 'vehicles'
   | 'handover'
+  | 'teamwork'
+  | 'report'
   | 'shift'
   | 'free_drive';
 
@@ -119,10 +123,20 @@ export interface SceneRoadVehicle {
 
 export type DepartAction = 'parked' | 'go' | 'go_stop' | 'straight' | 'straight_stop';
 
+/** Consequence of a wrong answer. A new `run` restarts the animation. */
+export interface SceneCrash {
+  kind: 'obstacle' | 'neighbour' | 'road' | 'blast';
+  /** Stand where the vehicle is (obstacle, road). */
+  stand?: string;
+  run: number;
+}
+
 export type DriveEventKind = 'no_oc' | 'no_kl' | 'too_close' | 'blast_road';
 
 export interface SceneStateProps {
   mode: SceneMode;
+  /** Shows the scene of another mission; used by the teamwork events. */
+  sceneAs?: SceneMode;
   lightingMode: LightingMode;
   weatherMode?: WeatherMode;
   parkingMode?: ParkingMode;
@@ -149,6 +163,7 @@ export interface SceneStateProps {
   reveal?: boolean;
   /** Items the trainee has currently ticked, highlighted in 3D. */
   selectedIds?: string[];
+  crash?: SceneCrash;
   // GA mission
   gaTargetStand?: string;
   /** Occupied GA bays. Undefined = all twelve. */
@@ -250,13 +265,14 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
 
   // Trigger smooth camera move when mode, preset, or mission focus changes
   useEffect(() => {
-    const key = `${props.fodStand ?? ''}|${props.mode}|${props.cameraPreset}|${props.departingStand ?? ''}|${props.arrivalStand ?? ''}|${props.gaTargetStand ?? ''}|${props.hs1ScenarioId ?? ''}|${props.paxScenarioId ?? ''}|${props.obstacles?.map((o) => o.stand).join() ?? ''}`;
+    const key = `${props.fodStand ?? ''}|${props.mode}|${props.cameraPreset}|${props.departingStand ?? ''}|${props.arrivalStand ?? ''}|${props.gaTargetStand ?? ''}|${props.hs1ScenarioId ?? ''}|${props.paxScenarioId ?? ''}|${props.crash?.run ?? ''}|${props.obstacles?.map((o) => o.stand).join() ?? ''}`;
     if (key !== lastCameraModeRef.current) {
       lastCameraModeRef.current = key;
       cameraLerpingRef.current = true;
     }
   }, [
     props.mode,
+    props.crash?.run,
     props.cameraPreset,
     props.departingStand,
     props.arrivalStand,
@@ -613,6 +629,41 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
     impact.visible = false;
     scene.add(impact);
 
+    // Light equipment that jet blast knocks over: +z of the group points away from the engines
+    const blastProps = new THREE.Group();
+    const blastStairs = new THREE.Group();
+    {
+      const st = createPassengerStairs();
+      st.rotation.y = Math.PI / 2;
+      st.position.x = 4;
+      blastStairs.add(st);
+      blastStairs.scale.setScalar(0.85);
+    }
+    const blastCones = [-5.5, -3.2, 3.4, 5.6].map((x, i) => {
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.2, 12), new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.6 }));
+      cone.userData = { x, spin: 5 + i * 1.7, far: 8 + i * 2.2 };
+      blastProps.add(cone);
+      return cone;
+    });
+    blastProps.add(blastStairs);
+    blastProps.visible = false;
+    scene.add(blastProps);
+    const placeBlast = (x: number, z: number, yaw: number, distance: number, t: number) => {
+      const ease = 1 - Math.exp(-Math.max(0, t - 0.9) * 3);
+      blastProps.visible = true;
+      blastProps.position.set(x - Math.sin(yaw) * distance, 0, z - Math.cos(yaw) * distance);
+      blastProps.rotation.y = yaw + Math.PI;
+      const shake = t < 0.9 ? Math.sin(t * 46) * 0.035 * Math.min(1, t * 2) : 0;
+      blastStairs.rotation.x = shake + ease * (Math.PI / 2 - 0.06);
+      blastStairs.position.set(0, ease * 1.1, ease * 2.4);
+      blastCones.forEach((c) => {
+        const u = Math.max(0, t - 0.35);
+        const e = 1 - Math.exp(-u * 1.5);
+        c.position.set(c.userData.x as number, 0.6 + Math.abs(Math.sin(u * 5)) * 1.6 * Math.exp(-u * 1.3), -1.5 + e * (c.userData.far as number));
+        c.rotation.set(e * (c.userData.spin as number) * 1.57, 0, e * 1.5);
+      });
+    };
+
     const roadPerson = createMarshaller();
     roadPerson.group.visible = false;
     scene.add(roadPerson.group);
@@ -929,6 +980,10 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
     let departReported = false;
     let arriveP = 0;
     let arriveKey = '';
+    let crashRun = 0;
+    /** Seconds since the contact (or since the blast began); negative while nothing has happened yet. */
+    let crashT = -1;
+    let crashStart = 0;
     const lastDriveEvent: Partial<Record<DriveEventKind, number>> = {};
     const STARTING_CYCLE = ['2', '5', '3', '6', '1', '4'];
 
@@ -1191,6 +1246,20 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
       });
       sweepStrip.visible = s.mode === 'departure_obstacle' || s.mode === 'priorities';
       impact.visible = false;
+      blastProps.visible = false;
+      const crash = s.crash;
+      const newCrash = Boolean(crash) && crash!.run !== crashRun;
+      crashRun = crash?.run ?? 0;
+      if (newCrash) {
+        crashT = -1;
+        crashStart = elapsed;
+      }
+      if (!crash) crashT = -1;
+      else if (crashT >= 0) crashT += dt;
+      (Object.keys(obsPool) as VehicleKind[]).forEach((k) => {
+        obsPool[k].rotation.z = 0;
+        roadPool[k].rotation.z = 0;
+      });
       roadPerson.group.visible = false;
       marshaller2.group.visible = false;
       marshaller.group.visible =
@@ -1306,21 +1375,37 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
         const dep = MAIN_STANDS.find((st) => st.id === depStand)!;
         const twy = s.targetTwy ?? 'B';
         const action: DepartAction = s.departAction ?? 'parked';
-        const key = `${s.mode}|${depStand}|${twy}|${action === 'parked' ? 'p' : action.startsWith('straight') ? 's' : 'g'}|${(s.obstacles ?? []).map((o) => o.stand + o.gapM).join()}`;
+        const key = `${s.mode}|${depStand}|${twy}|${action === 'parked' ? 'p' : action.startsWith('straight') ? 's' : 'g'}|${(s.obstacles ?? []).map((o) => o.stand + o.gapM).join()}|${crash?.run ?? ''}`;
+        const hitObs = crash?.kind === 'obstacle' ? s.obstacles?.find((o) => o.stand === crash.stand) : undefined;
+        const hitSpec = hitObs && MAIN_STANDS.find((st) => st.id === hitObs.stand);
+        const dir = twy === 'B' ? 1 : -1;
         if (key !== departKey) {
           departKey = key;
           departDist = 0;
           departReported = false;
+          // Skip the uneventful part of the taxi
+          if (hitSpec) while (dir * (hitSpec.x - departurePose(dep.x, twy, departDist + 1).x) > 27 && departDist < 90) departDist += 1;
         }
         const straight = action.startsWith('straight');
         const maxDist = action === 'parked' || action.endsWith('_stop') ? departDist : straight ? 12 : 95;
         const speed = s.mode === 'marshalling' ? 2.6 : 9;
-        departDist = Math.min(maxDist, departDist + dt * speed);
+        if (!hitSpec || crashT < 0) departDist = Math.min(maxDist, departDist + dt * speed);
         if (!departReported && !action.endsWith('_stop') && departDist >= (straight ? 11.8 : 16)) {
           departReported = true;
           s.onDepartEnd?.();
         }
         const pose = straight ? straightOutPose(dep.x, departDist) : departurePose(dep.x, twy, departDist);
+        if (hitObs && hitSpec) {
+          // The aircraft drifts slightly off the centre line and nobody beside the vehicle stops it
+          const left = dir * (hitSpec.x - pose.x);
+          const k = THREE.MathUtils.smoothstep(20 - left, 0, 18.5);
+          pose.z -= k * (hitObs.gapM * M + 0.75);
+          pose.yaw += dir * 4 * k * (1 - k) * 0.09;
+          if (crashT < 0 && left <= 0.6) {
+            crashT = 0;
+            apronAudio.playWarning();
+          }
+        }
         heroJet.group.position.set(pose.x, 0, pose.z);
         heroJet.group.rotation.y = pose.yaw;
 
@@ -1337,6 +1422,15 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
           const z = obstacleZ(o.gapM, o.kind === 'tug' ? 0.95 : 1.28);
           obj.visible = true;
           obj.position.set(spec.x, 0, z);
+          if (hitObs === o && crashT >= 0) {
+            const e = 1 - Math.exp(-crashT * 5);
+            obj.position.z -= e * 0.9;
+            obj.position.x += dir * e * 0.5;
+            obj.rotation.z = -dir * e * 0.05;
+            impact.visible = true;
+            impact.position.set(spec.x - dir * 0.8, 1.9, heroJet.group.position.z - HALF_WING + 0.2);
+            impact.scale.setScalar(0.55 + Math.abs(Math.sin(elapsed * 5)) * 0.35);
+          }
           const ring = vehicleRings[o.kind];
           const picked = s.selectedIds?.includes(o.id);
           if (o.guarded || picked) {
@@ -1389,14 +1483,22 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
         const arrId = s.arrivalStand ?? '2';
         const arrSpec = MAIN_STANDS.find((st) => st.id === arrId)!;
         const cleared = s.clearedVehicleIds ?? [];
-        const key = `${arrId}|${(s.roadVehicles ?? []).map((v) => v.id + v.stand).join()}`;
+        const key = `${arrId}|${(s.roadVehicles ?? []).map((v) => v.id + v.stand).join()}|${crash?.run ?? ''}`;
+        const roadHit = crash?.kind === 'road';
         if (key !== arriveKey) {
           arriveKey = key;
-          arriveP = 0;
+          arriveP = roadHit ? 0.42 : 0;
         }
         // Holds short on the taxilane until the stand is released
-        arriveP = Math.min(s.arrivalGo ? 1 : 0.2, arriveP + dt * (s.arrivalGo ? 0.15 : 0.05));
+        if (!roadHit || crashT < 0) arriveP = Math.min(s.arrivalGo ? 1 : 0.2, arriveP + dt * (s.arrivalGo ? 0.15 : 0.05));
         const pose = arrivalPose(arrSpec.x, arriveP);
+        if (roadHit) {
+          pose.z -= THREE.MathUtils.smoothstep(arriveP, 0.6, 0.9) * 4.4;
+          if (crashT < 0 && arriveP >= 0.9) {
+            crashT = 0;
+            apronAudio.playWarning();
+          }
+        }
         heroJet.group.position.set(pose.x, 0, pose.z);
         heroJet.group.rotation.y = pose.yaw;
 
@@ -1410,6 +1512,14 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
           obj.position.x = THREE.MathUtils.damp(obj.position.x, gx, gone ? 0.9 : 6, dt);
           obj.position.z = -19.8;
           obj.rotation.y = -Math.PI / 2;
+          if (roadHit && crashT >= 0 && v.stand === arrId) {
+            const e = 1 - Math.exp(-crashT * 5);
+            obj.position.z -= e * 0.8;
+            obj.rotation.z = e * 0.05;
+            impact.visible = true;
+            impact.position.set(spec.x - 2.6, 1.9, -18.3);
+            impact.scale.setScalar(0.55 + Math.abs(Math.sin(elapsed * 5)) * 0.35);
+          }
           if (s.selectedIds?.includes(v.id) && !gone) {
             const ring = vehicleRings[v.kind];
             ring.visible = true;
@@ -1570,11 +1680,20 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
           p.scale.setScalar(0.85 + cycle * 1.0);
         });
 
+        if (crash?.kind === 'blast') {
+          placeBlast(st.x, st.z - 2.5, jbYaw, 11.5, elapsed - crashStart);
+          jetBlastHandle.plumes.forEach((pl) => {
+            const cycle = (elapsed * 3.2 + (pl.userData.offset as number)) % 1;
+            pl.position.z = (pl.userData.baseZ as number) - cycle * 24;
+            pl.scale.setScalar(0.9 + cycle * 1.6);
+          });
+        }
+
         // Fuel tanker parked near adjacent stand to illustrate refueling ban warning
-        fuelTanker.visible = s.roadActor === 'vehicle';
+        fuelTanker.visible = s.roadActor === 'vehicle' && !crash;
         fuelTanker.position.set(st.x - 9 + ((elapsed * 1.2) % 3), 0, -19.8);
         fuelTanker.rotation.y = Math.PI / 2;
-        roadPerson.group.visible = s.roadActor === 'person';
+        roadPerson.group.visible = s.roadActor === 'person' && !crash;
         roadPerson.group.position.set(st.x - 8, 0, -19.8);
         roadPerson.group.rotation.y = Math.PI / 2;
         updateMarshallerPose(roadPerson, 'idle', elapsed);
@@ -1765,6 +1884,10 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
         paxColumn.group.rotation.y += deltaYaw * (1 - Math.exp(-7 * dt));
         updatePassengerColumn(paxColumn, !halted, halted, elapsed);
 
+        // The column itself is never shown being hit: equipment stands where the passengers would be
+        paxColumn.group.visible = crash?.kind !== 'blast';
+        if (crash?.kind === 'blast') placeBlast(heroJet.group.position.x, heroJet.group.position.z, heroJet.group.rotation.y, 14, elapsed - crashStart);
+
         // Marshaller halting aircraft if passengers are in front/adjacent
         const targetSpec = MAIN_STANDS.find((st) => st.id === activePaxStand);
         const mX = targetSpec ? targetSpec.x : 16;
@@ -1815,6 +1938,24 @@ export const TivatAirport3D: React.FC<SceneStateProps> = (props) => {
         } else if (s.cameraPreset === 'tower') {
           _camGoal.set(22, 26, -30);
           _targetPos.set(isGa ? 91 : 12, 0, 6);
+        } else if (crash) {
+          // Close to the point of contact, which stays above the task panel
+          const tall = camera.aspect < 1;
+          const hit = MAIN_STANDS.find((item) => item.id === (crash.stand ?? s.departingStand ?? s.jetBlastFocusStand ?? s.arrivalStand));
+          let hx = hit?.x ?? heroJet.group.position.x;
+          let hz = 6;
+          if (crash.kind === 'neighbour') {
+            hx += 5;
+            hz = 2;
+          } else if (crash.kind === 'road') {
+            hx -= 2;
+            hz = -16;
+          } else if (crash.kind === 'blast') {
+            hx = blastProps.position.x;
+            hz = blastProps.position.z;
+          }
+          _camGoal.set(hx + 6, tall ? 34 : 27, hz + (tall ? 38 : 33));
+          _targetPos.set(hx, 0, hz + (tall ? 13 : 10.5));
         } else if (isGa) {
           _camGoal.set(91, 44, 42);
           _targetPos.set(91, 0, 0);

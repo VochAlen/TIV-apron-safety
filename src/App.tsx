@@ -18,6 +18,7 @@ import {
   Plane,
   Play,
   Radio,
+  Megaphone,
   Settings2,
   Sun,
   X,
@@ -31,6 +32,8 @@ import { NotificationSettingsModal } from './components/NotificationSettingsModa
 import { NotificationToastHost } from './components/NotificationToastHost';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { QuickGuideSheet } from './components/QuickGuideSheet';
+import { ReportSheet } from './components/ReportSheet';
+import { DutiesSheet } from './components/DutiesSheet';
 import { MissionPicker } from './components/MissionPicker';
 import { QuizView } from './components/QuizView';
 import { RadioView } from './components/RadioView';
@@ -83,6 +86,8 @@ export default function App() {
   const closeStorm = useCallback(() => setStormOpen(false), []);
   const [guideOpen, setGuideOpen] = useState(false);
   const [viewOpen, setViewOpen] = useState(false);
+  const [dutiesOpen, setDutiesOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
 
   const lang = progress.language;
   const t = UI_TEXT[lang];
@@ -521,12 +526,40 @@ export default function App() {
               </button>
             </section>
 
+            {/* Reporting an event: at hand during work */}
+            <section className="border-b border-[#FCA5A5] bg-[#FEF2F2]">
+              <button
+                type="button"
+                data-report-link
+                onClick={() => {
+                  apronAudio.playClick();
+                  setReportOpen(true);
+                }}
+                className="mx-auto flex w-full max-w-7xl items-center gap-3 px-4 py-3.5 text-left transition active:bg-[#FEE2E2] sm:px-6"
+              >
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#B91C1C] text-white">
+                  <Megaphone className="h-5 w-5" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-xs font-semibold text-[#991B1B]">{lang === 'en' ? 'Report an event' : 'Prijavi događaj'}</span>
+                  <span className="block text-base leading-snug font-bold text-[#0E2439]">
+                    {lang === 'en' ? 'Something happened, or almost did? Tell the shift supervisor' : 'Desilo se nešto, ili zamalo? Javi šefu smjene'}
+                  </span>
+                </span>
+                <ArrowRight className="h-5 w-5 shrink-0 text-[#991B1B]" />
+              </button>
+            </section>
+
             <MissionPicker
               language={lang}
               role={progress.role}
               completed={progress.completedMissions}
               onRole={(role) => setProgress((prev) => ({ ...prev, role }))}
               onLaunch={handleLaunchMission}
+              onDuties={() => {
+                apronAudio.playClick();
+                setDutiesOpen(true);
+              }}
             />
 
             {/* Daily FOD walk */}
@@ -613,6 +646,7 @@ export default function App() {
             onChangeParkingMode={handleChangeParkingMode}
             onCompleteMission={handleCompleteMission}
             onFodWalk={handleFodWalk}
+            role={progress.role}
           />
         )}
 
@@ -665,6 +699,29 @@ export default function App() {
             setStormOpen(false);
             handleLaunchMission('storm');
           }}
+        />
+      )}
+      {reportOpen && (
+        <ReportSheet
+          language={lang}
+          onClose={() => setReportOpen(false)}
+          onPractise={() => {
+            setReportOpen(false);
+            handleLaunchMission('report');
+          }}
+        />
+      )}
+      {dutiesOpen && (
+        <DutiesSheet
+          language={lang}
+          role={progress.role}
+          completed={progress.completedMissions}
+          onRole={(role) => setProgress((prev) => ({ ...prev, role }))}
+          onLaunch={(id) => {
+            setDutiesOpen(false);
+            handleLaunchMission(id);
+          }}
+          onClose={() => setDutiesOpen(false)}
         />
       )}
       {guideOpen && <QuickGuideSheet language={lang} onClose={() => setGuideOpen(false)} />}

@@ -1,3 +1,4 @@
+import { reportRounds, reportScene } from '../data/reporting';
 import { speedRounds } from '../data/vehicles';
 import type { SceneObstacle, SceneRoadVehicle, VehicleKind } from '../components/TivatAirport3D';
 import {
@@ -16,7 +17,7 @@ import { REFUEL_QUESTIONS, STAIRS_QUESTIONS } from '../data/turnaround';
 import { FOD_QUESTIONS, FOD_REF } from '../data/fod';
 import { STORM_QUESTIONS } from '../data/storm';
 import { ADJACENT, blastNeighbour, QUESTION_BANK, roadQuestion } from './bank';
-import { BankQuestion, oneOf, Round, RoundOption, ScenePatch, shuffle, tx, Txt } from './types';
+import { BankQuestion, Consequence, oneOf, Round, RoundOption, ScenePatch, shuffle, tx, Txt } from './types';
 
 const P = 'PRO.';
 const J = 'PRO.03.07';
@@ -57,6 +58,15 @@ function extra(mission: string, n: number, title: Txt = tx('Provjera znanja', 'K
   }
   return out;
 }
+
+/* What a dangerous answer leads to ------------------------------------- */
+const hitsVehicle = (o: SceneObstacle, unguarded: SceneObstacle[], cg: string, en: string): Consequence => ({
+  text: tx(cg, en),
+  scene: { obstacles: unguarded, departAction: 'go', marshallerStand: null, crash: { kind: 'obstacle', stand: o.stand, run: 0 } },
+});
+const blast = (cg: string, en: string, scene: ScenePatch = {}): Consequence => ({ text: tx(cg, en), scene: { ...scene, crash: { kind: 'blast', run: 0 } } });
+/** Bank questions number their options; the first one is the correct answer. */
+const picked = (b: BankQuestion, ids: string[]) => (ids.length ? b.options[Number(ids[0])] : undefined);
 
 /* 01 ---------------------------------------------------------------- */
 function zones(): Round[] {
@@ -123,6 +133,9 @@ function obstacleSet(kind: 'clear' | 'minor' | 'major' | 'slot'): Round[] {
       why: tx('SLOT ne mijenja pravilo o razmaku. Mijenja se samo to što se opsluživanje prekida na zahtjev KL preko dispečera.', 'A SLOT does not change the clearance rule. Servicing is simply interrupted at ATC’s request via the dispatcher.'),
       scene,
       after: (ok) => (ok ? { obstacles: [], departAction: 'go' } : {}),
+      fail: () => hitsVehicle(obs[0], obs,
+        `Staza nije bila slobodna, a avion je krenuo. Krilo je zakačilo vozilo kod pozicije ${at}. SLOT je svakako propao.`,
+        `The taxilane was not clear and the aircraft moved. The wing struck the vehicle at Stand ${at}. The SLOT was lost anyway.`),
     }];
   }
 
@@ -144,6 +157,12 @@ function obstacleSet(kind: 'clear' | 'minor' | 'major' | 'slot'): Round[] {
       : tx(`${num(gap).cg} m je manje od propisanih 4,5 m. Voženje nije moguće ni uz signalistu.`, `${num(gap).en} m is less than the required 4.5 m. Taxi is not possible, even with a marshaller.`),
     scene,
     after: (ok) => (kind === 'clear' && ok ? { departAction: 'go' } : {}),
+    fail: ([id]) => {
+      if (kind === 'clear' || !id || id === 'no') return undefined;
+      return kind === 'major'
+        ? hitsVehicle(obs[0], obs, `Ostalo je samo ${num(gap).cg} m. Dovoljno je malo odstupanje od linije i krilo udara u vozilo.`, `Only ${num(gap).en} m remained. A small drift off the line is enough and the wing strikes the vehicle.`)
+        : hitsVehicle(obs[0], obs, 'Avion je malo odstupio od linije. Pored vozila nije bilo parkera-signaliste da ga zaustavi, i krilo je udarilo u vozilo.', 'The aircraft drifted slightly off the line. No marshaller stood beside the vehicle to stop it, and the wing struck the vehicle.');
+    },
   };
   if (kind === 'clear') return [assess];
 
@@ -162,6 +181,7 @@ function obstacleSet(kind: 'clear' | 'minor' | 'major' | 'slot'): Round[] {
         why: tx('Signalista po dolasku javlja KL direktno ili preko FOLLOW ME, i tek poslije toga KL može odobriti voženje.', 'On arrival the marshaller reports to ATC directly or via FOLLOW ME, and only then may ATC approve taxi.'),
         scene,
         after: (ok) => (ok ? { obstacles: guarded, departAction: 'go' } : {}),
+        fail: () => hitsVehicle(obs[0], obs, 'Avion je krenuo prije nego što je signalista stigao do vozila. Odstupio je od linije i niko nije mogao da ga zaustavi.', 'The aircraft moved before the marshaller reached the vehicle. It drifted off the line and nobody could stop it.'),
       }
     : {
         id: 'follow_major',
@@ -177,6 +197,9 @@ function obstacleSet(kind: 'clear' | 'minor' | 'major' | 'slot'): Round[] {
         why: tx('Procijenjeno vrijeme nije odobrenje. KL čeka posebnu potvrdu da je staza slobodna.', 'An estimated time is not an approval. ATC waits for a separate confirmation that the taxilane is clear.'),
         scene,
         after: (ok) => (ok ? { obstacles: [], departAction: 'go' } : {}),
+        fail: ([id]) => (id === 'b' || id === 'd'
+          ? hitsVehicle(obs[0], obs, 'Procijenjeno vrijeme je prošlo, a vozilo je još bilo na stazi. Avion je krenuo i krilo je udarilo u vozilo.', 'The estimated time had passed but the vehicle was still on the taxilane. The aircraft moved and the wing struck the vehicle.')
+          : undefined),
       };
   return [assess, follow];
 }
@@ -240,6 +263,20 @@ function priorities(): Round[] {
         selectedIds: [],
         departAction: ok ? 'go' : 'parked',
       }),
+      fail: (ids) => {
+        if (!ids.includes(worst.id)) {
+          return hitsVehicle(worst, obstacles,
+            `Vozilo kod pozicije ${worst.stand} najviše zauzima stazu, a pored njega nije bilo nikoga. Avion je odstupio od linije i zakačio ga krilom.`,
+            `The vehicle at Stand ${worst.stand} takes up most of the taxilane and nobody stood beside it. The aircraft drifted off the line and struck it with the wing.`);
+        }
+        if (c.wide && c.twy === 'B' && !ids.includes(`stand:${guard}`)) {
+          return {
+            text: tx(`Avion je krenuo pravo umjesto u desni zaokret. Kod pozicije ${guard} nije bilo signaliste da ga zaustavi, i krila su se dodirnula.`, `The aircraft went straight instead of turning right. No marshaller was at Stand ${guard} to stop it, and the wings touched.`),
+            scene: { departAction: 'straight', marshallerStand: null, crash: { kind: 'neighbour', stand: guard, run: 0 } },
+          };
+        }
+        return undefined;
+      },
     };
   });
   return [...main, ...extra('priorities', 2)];
@@ -273,6 +310,12 @@ function arrival(): Round[] {
         : tx(`Nijedno vozilo nije ispred pozicije ${target}, pa je uslov za ulazak ispunjen.`, `No vehicle is in front of Stand ${target}, so the entry condition is met.`),
       scene: { arrivalStand: target, roadVehicles: vehicles, clearedVehicleIds: [], arrivalGo: false },
       after: (ok) => ({ clearedVehicleIds: ok ? blocking : [], arrivalGo: ok, selectedIds: [] }),
+      fail: (ids) => (blocking.length && !ids.includes(blocking[0])
+        ? {
+            text: tx(`Vozilo je ostalo ispred pozicije ${target}. Pri ulasku je krilo prešlo preko servisne saobraćajnice i udarilo u njega.`, `The vehicle stayed in front of Stand ${target}. During entry the wing swept over the service road and struck it.`),
+            scene: { arrivalGo: true, clearedVehicleIds: [], crash: { kind: 'road', stand: target, run: 0 } },
+          }
+        : undefined),
     };
   });
   return [...main, ...extra('arrival_road', 2)];
@@ -374,10 +417,22 @@ function gaDispatch(): Round[] {
 function jetBlast(): Round[] {
   const t = tx('Servisna saobraćajnica', 'Service road');
   const roadRound = (who: 'vehicle' | 'person', stand: string): Round =>
-    bankRound(roadQuestion(stand, who, Math.floor(Math.random() * 3)), t, { jetBlastFocusStand: stand, roadActor: who, selectedIds: [], reveal: false }, () => ({ reveal: true }));
+  {
+    const b = roadQuestion(stand, who, Math.floor(Math.random() * 3));
+    return {
+      ...bankRound(b, t, { jetBlastFocusStand: stand, roadActor: who, selectedIds: [], reveal: false }, () => ({ reveal: true })),
+      // Shown only where there is no deflector between the engines and the road
+      fail: (ids) => (picked(b, ids) && !DEFLECTOR_STANDS.includes(stand)
+        ? blast(`Pozicija ${stand} nema deflektor. Mlaz je oborio stepenice koje su stajale na tom mjestu i razbacao čunjeve po saobraćajnici.`, `Stand ${stand} has no deflector. The blast knocked over the stairs standing there and scattered cones across the road.`)
+        : undefined),
+    };
+  };
   const enter = oneOf(['1', '2', '3', '4']);
   const exit = oneOf(['2', '3', '4', '5']);
   const nbT = tx('Susjedna pozicija', 'Adjacent stand');
+  const nbFail = (stand: string) => () => (DEFLECTOR_STANDS.includes(stand)
+    ? undefined
+    : blast('Na poziciji koju pogađa mlaz ukrcaj nije prekinut. Mlaz je oborio stepenice.', 'Boarding was not stopped on the stand hit by the blast. The blast knocked over the stairs.'));
   const refuel = bankRound({
     id: 'jb_refuel', group: 'jb', mission: 'jet_blast', roles: [], ref: `${J} 5.1.2`,
     q: tx('Avion ulazi na susjednu poziciju i mlaz pogađa tvoju. Šta kontrolor opsluživanja prekida?', 'An aircraft enters the adjacent stand and its blast hits yours. What does the coordinator stop?'),
@@ -408,8 +463,8 @@ function jetBlast(): Round[] {
       roadRound('vehicle', oneOf(['1', '2', '3'])),
       roadRound('vehicle', oneOf(['4', '5', '6'])),
       roadRound('person', oneOf(['4', '5', '6'])),
-      bankRound(blastNeighbour(enter, 'enter'), nbT, { jetBlastFocusStand: enter, roadActor: null, reveal: false }, () => ({ reveal: true })),
-      bankRound(blastNeighbour(exit, 'exitA'), nbT, { jetBlastFocusStand: exit, roadActor: null, reveal: false }, () => ({ reveal: true })),
+      { ...bankRound(blastNeighbour(enter, 'enter'), nbT, { jetBlastFocusStand: enter, roadActor: null, reveal: false }, () => ({ reveal: true })), fail: nbFail(enter) },
+      { ...bankRound(blastNeighbour(exit, 'exitA'), nbT, { jetBlastFocusStand: exit, roadActor: null, reveal: false }, () => ({ reveal: true })), fail: nbFail(exit) },
       refuel,
     ]),
     ...extra('jet_blast', 2, undefined, ['road_vehicle', 'road_person', 'nb_enter', 'nb_exitA', 'defl']),
@@ -482,6 +537,12 @@ function togaBlast(): Round[] {
       why: tx(s.explanation, e.explanation),
       scene: { togaThrottle: 'half', togaSelectedId: s.id, togaClearedIds: before, togaBlastTestActive: false, reveal: false },
       after: () => ({ togaClearedIds: [...before, ...(s.mustClearForToga ? [s.id] : [])], reveal: true }),
+      fail: ([id]) => (id === 'safe' && s.mustClearForToga && s.distanceM > 0
+        ? {
+            text: tx('Smatrao si da je na sigurnom. Na snazi TO/GA mlaz ga nosi sa mjesta.', 'You considered it safe. At TO/GA power the blast carries it away.'),
+            scene: { togaClearedIds: before, togaThrottle: 'toga', togaBlastTestActive: true },
+          }
+        : undefined),
     };
   });
   return [...main, ...extra('toga_blast', 2, undefined, ['hazard']).map((r) => ({ ...r, scene: { togaThrottle: 'toga', togaSelectedId: null, togaClearedIds: [...cleared], togaBlastTestActive: true, reveal: false } as ScenePatch }))];
@@ -513,6 +574,9 @@ function passengers(): Round[] {
     why: tx(s.explanation, s.explanationEn),
     scene: { paxScenarioId: s.id, paxHalted: false, paxClear: false, arrivalStand: '3' },
     after: (ok) => (ok ? { paxHalted: true } : {}),
+    fail: () => (s.id === 'pax_departure'
+      ? blast('Motori su startovani dok je kolona prolazila. Mlaz je oborio opremu tačno na mjestu gdje su hodali putnici.', 'The engines were started while the column was passing. The blast knocked equipment over exactly where the passengers were walking.', { paxHalted: true })
+      : undefined),
   }));
   const more = shuffle(QUESTION_BANK.filter((q) => q.group === 'pax' && q.id !== 'x_start')).slice(0, 3)
     .map((b) => bankRound(b, tx('Zaštita putnika', 'Passenger protection'), { paxScenarioId: 'pax_arrival', paxHalted: true, arrivalStand: '3' }));
@@ -578,6 +642,7 @@ export const MISSION_BUILDERS: Record<string, () => Round[]> = {
   fod: fodMission,
   refuel: () => shuffle(REFUEL_QUESTIONS).slice(0, 6).map((b) => bankRound(b, tx('Točenje goriva', 'Refuelling'))),
   stairs: stairsQuestions,
+  report: () => [...reportRounds(), ...extra('report', 6, tx('Kome, kada i kako', 'To whom, when and how')).map((r) => ({ ...r, scene: reportScene }))],
   handover: () => extra('handover', 5, tx('Primopredaja smjene', 'Shift handover')),
   vehicles: () => [...speedRounds(), ...extra('vehicles', 7, tx('Pravila kretanja i vuče', 'Movement and towing rules'), ['ve_speed'])],
   driver: () => [...permitRounds(), ...extra('driver', 6, tx('Pravila za vozače', 'Rules for drivers'))],

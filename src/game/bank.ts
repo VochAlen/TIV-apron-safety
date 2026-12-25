@@ -1,6 +1,7 @@
 import { DAILY_SCENARIOS } from '../data/dailyScenarios';
 import { getQuizQuestions, getJetBlastTable } from '../data/procedureDataEn';
 import { FOD_QUESTIONS } from '../data/fod';
+import { REPORT_QUESTIONS } from '../data/reporting';
 import { VEHICLE_QUESTIONS } from '../data/vehicles';
 import { HANDOVER_QUESTIONS } from '../data/handover';
 import { DRIVER_QUESTIONS } from '../data/driver';
@@ -415,5 +416,5 @@ const daily: BankQuestion[] = DAILY_SCENARIOS.map((d) => ({
 }));
 
 export const QUESTION_BANK: BankQuestion[] = [
-  ...HAND, ...adj, ...gaps, ...table, ...road, ...nb, ...gaRules, ...spans, ...legacy, ...daily, ...STORM_QUESTIONS, ...FOD_QUESTIONS, ...REFUEL_QUESTIONS, ...STAIRS_QUESTIONS, ...DRIVER_QUESTIONS, ...HANDOVER_QUESTIONS, ...VEHICLE_QUESTIONS,
+  ...HAND, ...adj, ...gaps, ...table, ...road, ...nb, ...gaRules, ...spans, ...legacy, ...daily, ...STORM_QUESTIONS, ...FOD_QUESTIONS, ...REFUEL_QUESTIONS, ...STAIRS_QUESTIONS, ...DRIVER_QUESTIONS, ...HANDOVER_QUESTIONS, ...VEHICLE_QUESTIONS, ...REPORT_QUESTIONS,
 ];

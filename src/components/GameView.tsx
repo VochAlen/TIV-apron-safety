@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, ChevronDown, ChevronUp, Radio, RotateCcw, Settings2 } from 'lucide-react';
 import { MISSIONS, ZoneAuthority } from '../data/procedureData';
 import { agreementLines } from '../data/smatsaAgreement';
-import type { ScenePatch } from '../game/types';
+import type { RoleId, ScenePatch } from '../game/types';
 import type { HeatmapMode, PaxTerminalId } from '../three/heatmap';
 import { apronAudio } from '../utils/audio';
 import { getMissionCopy, UI_TEXT } from '../utils/i18n';
@@ -10,6 +10,7 @@ import type { AppLang, LightingMode, ParkingMode, WeatherMode } from '../utils/p
 import { stopSpeech } from '../utils/tts';
 import { DisplaySettings } from './game/DisplaySettings';
 import { FodMission } from './game/FodMission';
+import { TeamworkMission } from './game/TeamworkMission';
 import { HandoverMission } from './game/HandoverMission';
 import { RefuelMission } from './game/RefuelMission';
 import { StairsMission } from './game/StairsMission';
@@ -33,6 +34,7 @@ interface GameViewProps {
   onChangeParkingMode: (mode: ParkingMode) => void;
   onCompleteMission: (missionId: string, score: number) => void;
   onFodWalk: () => void;
+  role: RoleId | null;
 }
 
 export const GameView: React.FC<GameViewProps> = ({
@@ -49,6 +51,7 @@ export const GameView: React.FC<GameViewProps> = ({
   onChangeParkingMode,
   onCompleteMission,
   onFodWalk,
+  role,
 }) => {
   const isEn = language === 'en';
   const t = UI_TEXT[language];
@@ -199,7 +202,7 @@ export const GameView: React.FC<GameViewProps> = ({
       <div className="relative flex-1 overflow-hidden">
         <TivatAirport3D
           {...scene}
-          mode={missionId as SceneMode}
+          mode={scene.sceneAs ?? (missionId as SceneMode)}
           lightingMode={lightingMode}
           weatherMode={scene.weatherMode ?? weatherMode}
           parkingMode={parkingMode}
@@ -208,7 +211,7 @@ export const GameView: React.FC<GameViewProps> = ({
           heatmapMode={heatmap}
           showPaxRoute={paxRoute}
           paxTerminal={paxTerminal}
-          paxTargetStand={missionId === 'passenger_blast' ? '4' : paxStand}
+          paxTargetStand={scene.paxTargetStand ?? (missionId === 'passenger_blast' ? '4' : paxStand)}
           jetBlastShowOverlay={showBlast}
           driveInputRef={driveInputRef}
           driveClearanceRef={clearanceRef}
@@ -290,6 +293,8 @@ export const GameView: React.FC<GameViewProps> = ({
               <StairsMission key={runKey} {...missionProps} />
             ) : missionId === 'handover' ? (
               <HandoverMission key={runKey} {...missionProps} />
+            ) : missionId === 'teamwork' ? (
+              <TeamworkMission key={runKey} {...missionProps} role={role} />
             ) : missionId === 'marshalling' ? (
               <MarshallingMission key={runKey} {...missionProps} />
             ) : (
